@@ -8,6 +8,7 @@ const loaders = {
   stairs: () => import('./games/stairs.js'),
   memory: () => import('./games/memory.js'),
   numbers: () => import('./games/numbers.js'),
+  parking: () => import('./games/parking.js'),
 };
 
 /** 한 라운드 실행: 카운트다운 → 게임 → (완료/시간종료) → onSubmit({score, cleared, time_ms}) */

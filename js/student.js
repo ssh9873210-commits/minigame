@@ -19,7 +19,7 @@ function show(id) {
 const params = new URLSearchParams(location.search);
 let B, me = null, room = null, runner = null, runnerRound = null, unsub = null, lastPhaseKey = '';
 
-// ---------- 미리보기: index.html?play=1 (1~5) ----------
+// ---------- 미리보기: index.html?play=1 (1~6) ----------
 if (params.has('play')) {
   const gi = Math.max(0, Math.min(GAMES.length - 1, Number(params.get('play')) - 1));
   show('play');

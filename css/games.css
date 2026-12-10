@@ -71,3 +71,21 @@
 .mk-key span.dn { top: auto; bottom: -14px; }
 .am-list { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; color: #fff; font-size: 17px; margin: 0; padding: 8px 16px 14px; }
 .am-list b { display: inline-block; background: #00c853; border-radius: 999px; min-width: 24px; text-align: center; margin-right: 4px; }
+
+/* ---------- 주차장 탈출 ---------- */
+.g-park { display: flex; align-items: center; justify-content: center; }
+.pk-wrap { position: relative; }
+.pk-board { position: relative; background: #8a6d4f; border-radius: 22px; box-shadow: 0 8px 0 #5e4834, 0 14px 30px rgba(0,0,0,.35); }
+.pk-lot { position: absolute; border-radius: 10px; background-color: #5b6270;
+  background-image: linear-gradient(rgba(255,255,255,.16) 2px, transparent 2px), linear-gradient(90deg, rgba(255,255,255,.16) 2px, transparent 2px);
+  background-size: var(--s) var(--s); background-position: -1px -1px; touch-action: none; }
+.pk-exit { position: absolute; left: calc(100% - var(--pad)); display: flex; align-items: center; justify-content: center; gap: 4px; flex-direction: column;
+  background: repeating-linear-gradient(90deg, #5b6270 0 12px, #646c7b 12px 24px); border-radius: 0 12px 12px 0; color: #ffe14d; font-weight: 700; line-height: 1; }
+.pk-exit span { font-size: 15px; letter-spacing: 1px; background: #2e7d32; color: #fff; padding: 3px 6px; border-radius: 6px; }
+.pk-exit b { font-size: 30px; animation: pkArrow 1s ease-in-out infinite; }
+@keyframes pkArrow { 50% { transform: translateX(6px); } }
+.pk-car { position: absolute; cursor: grab; touch-action: none; transition: left .14s ease-out, top .14s ease-out; filter: drop-shadow(0 2px 0 rgba(0,0,0,.15)); z-index: 1; }
+.pk-car svg { display: block; pointer-events: none; }
+.pk-car.drag { transition: none; cursor: grabbing; z-index: 3; filter: drop-shadow(0 6px 6px rgba(0,0,0,.35)) brightness(1.06); }
+.pk-car.hero { z-index: 2; }
+.pk-car.out { transition: left .6s ease-in; }

@@ -8,7 +8,7 @@
 .join-url { font-size: 22px; color: var(--green); word-break: break-all; margin: 6px 0; user-select: text; }
 .games-card { flex: 2 1 560px; }
 .gc-title { font-size: 24px; margin-bottom: 10px; }
-.game-cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.game-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .gcard { background: #fff; border: 3px solid var(--cream-d); border-radius: 18px; padding: 12px 6px; text-align: center; cursor: pointer; font-family: inherit; font-size: 18px; color: var(--ink); box-shadow: 0 5px 0 var(--cream-d); transition: transform .1s; position: relative; }
 .gcard:hover { transform: translateY(-3px); border-color: var(--green-l); }
 .gcard .e { font-size: 44px; display: block; }
