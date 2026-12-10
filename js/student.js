@@ -85,7 +85,7 @@ function render() {
   switch (s.phase) {
     case 'intro': {
       const g = GAMES[s.game];
-      $('introTitle').textContent = `${g.emoji} ${s.game + 1}번째 게임 · ${g.title}`;
+      $('introTitle').innerHTML = `<span class="nw">${g.emoji} ${s.game + 1}번째 게임</span> · <span class="nw">${g.title}</span>`;
       $('introRules').innerHTML = g.rules.map((x) => `<li>${esc(x)}</li>`).join('') + (s.fast && g.id === 'memory' ? '<li>⚡ 빠른 테스트 모드: 관찰 10초 · 찾기 30초</li>' : '');
       show('intro'); sfx.bells(); break;
     }

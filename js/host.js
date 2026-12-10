@@ -99,7 +99,7 @@ $('toFinal').onclick = () => setState({ phase: 'final', board: rankBoard(players
 // ---------- 게임 소개 ----------
 function renderIntro() {
   const g = GAMES[state.game];
-  $('introTitle').textContent = `${g.emoji} ${state.game + 1}번째 게임 · ${g.title}`;
+  $('introTitle').innerHTML = `<span class="nw">${g.emoji} ${state.game + 1}번째 게임</span> · <span class="nw">${g.title}</span>`;
   $('introRules').innerHTML = g.rules.map((x) => `<li>${esc(x)}</li>`).join('') + (state.fast && g.id === 'memory' ? '<li>⚡ 빠른 테스트 모드: 관찰 10초 · 찾기 30초</li>' : '');
   show('intro');
 }

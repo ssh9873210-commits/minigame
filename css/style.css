@@ -6,6 +6,11 @@
   font-family: 'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* 읽기 편한 글자: 한글 단어 중간에서 줄이 바뀌지 않게, 줄 간격·자간 정리 */
+body { word-break: keep-all; overflow-wrap: break-word; line-break: strict; line-height: 1.4; letter-spacing: .01em; }
+h1, h2, h3, .logo, .game-title, .big-msg, .am-title { text-wrap: balance; letter-spacing: 0; line-height: 1.25; }
+p, li, .muted, .card { text-wrap: pretty; }
+.nw { white-space: nowrap; }
 html, body { margin: 0; height: 100%; }
 body {
   color: var(--ink); overflow: hidden; user-select: none; -webkit-user-select: none;
@@ -56,9 +61,11 @@ input.big:focus { border-color: var(--green-l); }
 @keyframes bob { 50% { transform: translateY(-10px) rotate(-3deg); } }
 .big-msg { font-size: clamp(24px, 4vw, 40px); color: #fff; text-align: center; text-shadow: 0 3px 0 rgba(0,0,0,.3); margin: 12px 0; }
 .me-chip { background: var(--red); color: #fff; padding: 6px 18px; border-radius: 999px; font-size: 22px; box-shadow: var(--shadow); }
-.rules { text-align: left; font-size: 22px; line-height: 1.6; margin: 0; padding-left: 26px; }
+.rules { text-align: left; font-size: clamp(18px, 4.6vw, 22px); line-height: 1.5; margin: 0; padding-left: 1.4em; }
+.rules li { padding-left: .15em; }
+.rules li + li { margin-top: .55em; }
 .rules li::marker { content: '🎄 '; }
-.game-title { font-size: clamp(30px, 5vw, 54px); color: var(--red); margin: 0 0 10px; text-align: center; }
+.game-title { font-size: clamp(26px, 5vw, 54px); color: var(--red); margin: 0 0 16px; text-align: center; }
 
 /* 게임 화면 */
 #play { padding: 0; justify-content: flex-start; align-items: stretch; }
