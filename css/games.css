@@ -12,9 +12,9 @@
 .found-dots { display: flex; gap: 6px; }
 .found-dots i { width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.25); border: 2px solid rgba(255,255,255,.5); transition: .3s; }
 .found-dots i.on { background: var(--gold); border-color: #fff; transform: scale(1.15); box-shadow: 0 0 10px var(--gold); }
-.mem-banner { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 5; background: var(--red); color: #fff; padding: 8px 22px; border-radius: 999px; font-size: 24px; box-shadow: var(--shadow); white-space: nowrap; }
 .mem-gap { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; z-index: 6; }
-.mem-gap b { font-size: 160px; text-shadow: 0 8px 0 var(--red-d); animation: cd 1s ease-out infinite; }
+.mem-gap b { font-size: 200px; line-height: 1; color: #fff; text-shadow: 0 8px 0 var(--red-d); animation: gapnum .5s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes gapnum { from { transform: scale(2); opacity: 0; } }
 
 /* ---------- 게임 캔버스 ---------- */
 .g-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
@@ -42,3 +42,20 @@
 @keyframes numpop { from { transform: scale(0) rotate(-20deg); } }
 .num-cell .ghost { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--gold); animation: ghostup .5s ease-out forwards; pointer-events: none; text-shadow: 0 0 8px #fff; }
 @keyframes ghostup { to { transform: translateY(-40px) scale(1.6); opacity: 0; } }
+
+/* ---------- 표시하기 (틀린 그림 / 달라진 곳) ---------- */
+.mk { position: absolute; width: 46px; height: 46px; transform: translate(-50%,-50%); border-radius: 50%; border: 4px solid #ff2d55; box-shadow: 0 0 0 2px #fff, inset 0 0 0 2px #fff; pointer-events: none; animation: mkin .25s cubic-bezier(.3,1.7,.5,1) both; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: bold; color: #ff1744; text-shadow: 0 0 4px #fff; }
+@keyframes mkin { from { transform: translate(-50%,-50%) scale(1.8); opacity: 0; } }
+.mk.ok { border-color: #00c853; background: rgba(0,200,83,.18); animation: mkok .5s both; }
+.mk.ok::after { content: '✔'; color: #00a344; font-size: 24px; text-shadow: 0 0 4px #fff; }
+.mk.bad { border-color: #9e9e9e; background: rgba(255,255,255,.45); animation: mkok .5s both; }
+@keyframes mkok { 40% { transform: translate(-50%,-50%) scale(1.35); } }
+.mk-miss { position: absolute; transform: translate(-50%,-50%); border: 3px dashed #ffd600; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0,0,0,.35); pointer-events: none; animation: mkok .6s .3s both; min-width: 30px; min-height: 30px; }
+.mk-info { color: #fff; font-size: 24px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.mk-info b { color: var(--gold); font-size: 30px; }
+.mk-legend { font-size: 16px; display: inline-flex; gap: 6px; align-items: center; opacity: .9; }
+.mk-legend i { display: inline-block; width: 16px; height: 16px; border-radius: 50%; border: 3px solid #00c853; margin-left: 6px; }
+.mk-legend i.bad { border-color: #9e9e9e; } .mk-legend i.miss { border: 3px dashed #ffd600; }
+.mk-toast { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); background: rgba(0,0,0,.75); color: #fff; padding: 10px 20px; border-radius: 14px; font-size: 20px; opacity: 0; pointer-events: none; z-index: 8; white-space: nowrap; }
+.mk-toast.show { animation: toast 1.8s; }
+@keyframes toast { 10%, 80% { opacity: 1; } }

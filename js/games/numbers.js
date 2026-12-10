@@ -15,7 +15,6 @@ export default function create(stage, ctx) {
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); press(b, e); });
     return b;
   });
-  function tier(b, v) { b.classList.toggle('tier2', v > 25 && v <= 50); b.classList.toggle('tier3', v > 50); }
   function layout() {
     const W = stage.clientWidth - 40, H = stage.clientHeight - 100;
     const s = Math.floor(Math.min(W, H, 620) / 5) - 8;
@@ -36,7 +35,7 @@ export default function create(stage, ctx) {
       const nv = v <= 25 ? v + 25 : 51 + randInt(decoy, 49);
       b.dataset.v = nv;
       const sp = b.querySelector('span'); sp.textContent = nv;
-      b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); tier(b, nv);
+      b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
       next++;
       ctx.setProgress(`${next - 1} / 50`);
       if (next > 50) { active = false; nextEl.textContent = '🎉'; ctx.finish({ score: 50, cleared: true }); return; }

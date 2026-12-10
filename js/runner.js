@@ -65,18 +65,18 @@ async function start({ root, gameIdx, seed, storeKey, onSubmit, preview = false 
     const time_ms = timeout ? def.limitMs : Math.min(def.limitMs, Math.round(ctx.elapsed()));
     game.stop && game.stop();
     const out = { score: res.score | 0, cleared: !!res.cleared, time_ms };
-    if (res.cleared) { sfx.win(); confetti(140); } else if (timeout) sfx.bells();
+    if (res.cleared) { sfx.win(); confetti(140); } else if (timeout && !res.reviewMs) sfx.bells();
     const ov = document.createElement('div'); ov.className = 'overlay-msg';
     ov.innerHTML = `<div class="big-msg">${timeout ? '⏰ 시간 종료!' : res.cleared ? '🎉 완료!' : '📮 제출 완료!'}</div>
       <div class="card center" style="font-size:24px">${recordText(def, out)}<div class="muted" style="font-size:18px;margin-top:8px">${preview ? '미리보기 모드' : '다른 친구들을 기다리는 중... 🎄'}</div></div>`;
-    setTimeout(() => stage.appendChild(ov), res.cleared ? 900 : 200);
+    setTimeout(() => stage.appendChild(ov), res.reviewMs || (res.cleared ? 900 : 200));
     onSubmit && onSubmit(out);
   }
 }
 
 export function recordText(def, r) {
-  if (def.rank === 'scoreTime') return `찾은 개수 <b>${r.score}</b>개 · ${fmtTime(r.time_ms)}`;
-  if (def.rank === 'score') return `찾은 개수 <b>${r.score}</b>개`;
+  if (def.rank === 'scoreTime') return `정답 <b>${r.score}</b>개 · ${fmtTime(r.time_ms)}`;
+  if (def.rank === 'score') return `정답 <b>${r.score}</b>개`;
   return r.cleared ? `기록 <b>${fmtTime(r.time_ms)}</b>` : `아쉽게 미완료 (${def.id === 'stairs' ? '최고 ' + r.score + '칸' : def.id === 'numbers' ? r.score + '까지' : '다음엔 꼭!'})`;
 }
 

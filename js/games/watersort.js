@@ -1,7 +1,7 @@
 import { generate, canMove, CAP } from './watersort-gen.js';
 
-const COLORS = ['#e53935', '#fb8c00', '#fdd835', '#7cb342', '#00897b', '#4fc3f7', '#3949ab', '#8e24aa', '#f06292'];
-const SYMS = ['★', '●', '▲', '♥', '◆', '❄', '■', '♣', '✿']; // 색약 친구를 위한 작은 무늬
+const COLORS = ['#e53935', '#fb8c00', '#fdd835', '#9ccc65', '#2e7d32', '#26c6da', '#1e88e5', '#283593', '#8e24aa', '#f48fb1', '#795548'];
+const NCOL = COLORS.length, NBOT = NCOL + 1; // 11색 + 빈 병 1개, 병마다 5층
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
 // ---- 기하: 볼록다각형을 y>=L 로 자르기 + 넓이 ----
@@ -18,7 +18,7 @@ function clipBelow(poly, L) {
 function area(p) { let s = 0; for (let k = 0; k < p.length; k++) { const a = p[k], b = p[(k + 1) % p.length]; s += a[0] * b[1] - b[0] * a[1]; } return Math.abs(s) / 2; }
 
 export default function create(stage, ctx) {
-  const init = generate(ctx.seed);
+  const init = generate(ctx.seed, NCOL, NBOT);
   let st = init.map((b) => b.slice());
   const N = st.length;
   const history = [];
@@ -44,8 +44,8 @@ export default function create(stage, ctx) {
     cv.width = W * dpr; cv.height = H * dpr;
     const rows = W / H > 2.3 ? 1 : 2, per = Math.ceil(N / rows);
     const slotW = W / per, rowH = (H - 70) / rows;
-    bw = Math.min(slotW * 0.5, rowH * 0.24, 90);
-    bh = bw * 3.4;
+    bw = Math.min(slotW * 0.52, rowH * 0.23, 84);
+    bh = bw * 3.6;
     homes = [];
     for (let k = 0; k < N; k++) {
       const row = Math.floor(k / per), col = k % per;
@@ -90,11 +90,6 @@ export default function create(stage, ctx) {
       cum += L.a;
       const lev = levelFor(wp, cum * ua);
       g.fillStyle = COLORS[L.c]; g.fillRect(minX, lev, maxX - minX, prevL - lev + 0.6);
-      // 무늬
-      if (L.a > 0.6 && Math.abs(th) < 0.3) {
-        g.fillStyle = 'rgba(255,255,255,.55)'; g.font = `${Math.floor(bw * 0.32)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-        const cx = (minX + maxX) / 2; for (let q = 0; q < Math.round(L.a); q++) g.fillText(SYMS[L.c], cx, prevL - (prevL - lev) * (q + 0.5) / Math.round(L.a));
-      }
       // 수면 하이라이트
       g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(minX, lev, maxX - minX, 3);
       prevL = lev;
@@ -206,9 +201,9 @@ export default function create(stage, ctx) {
     const b = st[A.j];
     if (b.length === CAP && b.every((x) => x === b[0]) && !complete.has(A.j)) {
       complete.add(A.j); pops.push({ k: A.j, c: b[0], t0: performance.now() }); ctx.sfx.good();
-      ctx.setProgress(`완성 ${complete.size} / 9`);
+      ctx.setProgress(`완성 ${complete.size} / ${NCOL}`);
     }
-    if (!won && complete.size === 9 && !anims.length) { won = true; active = false; setTimeout(() => ctx.finish({ score: 9, cleared: true }), 350); }
+    if (!won && complete.size === NCOL && !anims.length) { won = true; active = false; setTimeout(() => ctx.finish({ score: NCOL, cleared: true }), 350); }
   }
 
   function hit(px, py) {
@@ -237,10 +232,10 @@ export default function create(stage, ctx) {
       sel = st[k].length && !complete.has(k) ? k : -1;
     }
   });
-  function recomputeComplete() { complete.clear(); st.forEach((b, k) => { if (b.length === CAP && b.every((x) => x === b[0])) complete.add(k); }); ctx.setProgress(`완성 ${complete.size} / 9`); }
+  function recomputeComplete() { complete.clear(); st.forEach((b, k) => { if (b.length === CAP && b.every((x) => x === b[0])) complete.add(k); }); ctx.setProgress(`완성 ${complete.size} / ${NCOL}`); }
   undoBtn.onclick = () => { if (!active || anims.length || !history.length) return; st = history.pop(); sel = -1; recomputeComplete(); ctx.sfx.tap(); };
   resetBtn.onclick = () => { if (!active || anims.length) return; history.length = 0; st = init.map((b) => b.slice()); sel = -1; recomputeComplete(); ctx.sfx.tap(); };
-  ctx.setProgress('완성 0 / 9');
+  ctx.setProgress(`완성 0 / ${NCOL}`);
   raf = requestAnimationFrame(frame);
   return {
     start() { active = true; },

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>미니게임 올림픽 미리보기</title>
-<meta name="claude:search" content="크리스마스 테마의 교실용 미니게임 5종 미리보기 페이지입니다. 틀린 그림 찾기, 물 색깔 분류(Water Sort), 계단 오르기, 달라진 그림 찾기, 1 to 50 숫자 누르기를 혼자 바로 해볼 수 있습니다. 초록 체크무늬 배경에 눈이 내리고 전구 장식이 달린 화면입니다.">
+<meta name="claude:search" content="크리스마스 테마의 교실용 미니게임 5종 미리보기 페이지입니다. 틀린 그림 찾기, 물 색깔 분류(Water Sort), 계단 오르기, 달라진 곳 찾기, 1 to 50 숫자 누르기를 혼자 바로 해볼 수 있습니다. 초록 체크무늬 배경에 눈이 내리고 전구 장식이 달린 화면입니다.">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/games.css">
 <style>
@@ -52,7 +52,7 @@ import { fmtTime } from './js/scoring.js';
   $('bear').src = bearDataURL(220, { arm: 0.7, mood: 'yay' });
   $('muteBtn').textContent = isMuted() ? '🔇' : '🔊';
   $('muteBtn').onclick = () => ($('muteBtn').textContent = toggleMute() ? '🔇' : '🔊');
-  $('grid').innerHTML = GAMES.map((g, i) => `<button class="pv-card" data-i="${i}"><span class="e">${g.emoji}</span><span class="n">${i + 1}번째 게임</span><span class="t">${g.title}</span><span class="d">${g.rules.slice(0, 2).join(' ')}</span><span class="lim">${g.id === 'memory' ? '관찰 2:00 · 찾기 1:30' : g.id === 'numbers' ? '15명 완주 시 종료' : '제한 ' + fmtTime(g.limitMs).slice(0, -3)}</span></button>`).join('');
+  $('grid').innerHTML = GAMES.map((g, i) => `<button class="pv-card" data-i="${i}"><span class="e">${g.emoji}</span><span class="n">${i + 1}번째 게임</span><span class="t">${g.title}</span><span class="d">${g.rules.slice(0, 2).join(' ')}</span><span class="lim">${g.id === 'memory' ? '관찰 1:30 · 찾기 1:30' : g.id === 'numbers' ? '15명 완주 시 종료' : g.id === 'water' ? '제한 2:00 · 15명 완성 시 종료' : '제한 ' + fmtTime(g.limitMs).slice(0, -3)}</span></button>`).join('');
   let run = null;
   function open(i) {
     $('hub').classList.remove('on'); $('playWrap').classList.add('on');

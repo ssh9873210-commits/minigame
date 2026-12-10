@@ -1,7 +1,7 @@
 import { rng, randInt } from '../rng.js';
 import { drawBear } from '../bear.js';
 
-const TOTAL = 100;
+const TOTAL = 150;
 
 export default function create(stage, ctx) {
   // 계단 생성 (같은 시드 → 같은 계단)
@@ -18,7 +18,7 @@ export default function create(stage, ctx) {
 
   const cv = document.createElement('canvas'); cv.className = 'g-canvas';
   const ctrl = document.createElement('div'); ctrl.className = 'st-ctrl';
-  ctrl.innerHTML = `<button class="l">◀<small>왼쪽 (←)</small></button><button class="r">▶<small>오른쪽 (→)</small></button>`;
+  ctrl.innerHTML = `<button class="l" aria-label="왼쪽">◀</button><button class="r" aria-label="오른쪽">▶</button>`;
   stage.append(cv, ctrl);
   const g = cv.getContext('2d');
   const [bl, br] = ctrl.querySelectorAll('button');
@@ -50,7 +50,6 @@ export default function create(stage, ctx) {
     if (dirAt(next) === d) {
       pos = next; best = Math.max(best, pos);
       hopQ.push(pos); ctx.sfx.step(pos);
-      ctx.setProgress(`${pos} / ${TOTAL}`);
       if (pos === TOTAL) { won = true; ctx.finish({ score: TOTAL, cleared: true }); }
     } else {
       // 실패! (버퍼에 남은 점프는 바로 반영)
@@ -109,7 +108,7 @@ export default function create(stage, ctx) {
       fy = t < 0.15 ? Math.sin((t / 0.15) * Math.PI / 2) * 0.5 : 0.5 - (t - 0.15) ** 2 * 30;
       rot = fall.dir * t * 9; mood = 'oops'; squash = 1;
       if (t > 0.35 && !msg) msg = { text: '앗! 처음부터 다시! ❄️', t0: now };
-      if (t > 1.05) { fall = null; pos = 0; vis = { x: 0, y: 0 }; ctx.setProgress(`0 / ${TOTAL} (최고 ${best})`); }
+      if (t > 1.05) { fall = null; pos = 0; vis = { x: 0, y: 0 }; }
     }
     // --- 카메라 ---
     const tx = fall ? fall.x0 : vis.x, ty = fall ? fall.y0 : vis.y;
@@ -159,10 +158,6 @@ export default function create(stage, ctx) {
     g.fillStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.roundRect(gx - 7, gy0, 14, gy1 - gy0, 7); g.fill();
     const fr = pos / TOTAL; g.fillStyle = '#f6c544'; g.beginPath(); g.roundRect(gx - 7, gy1 - (gy1 - gy0) * fr, 14, (gy1 - gy0) * fr, 7); g.fill();
     g.font = '22px Jua, sans-serif'; g.textAlign = 'center'; g.fillText('⭐', gx, gy0 - 2);
-    // 층수
-    g.fillStyle = '#fff'; g.font = `${Math.round(sh * 0.9)}px Jua, sans-serif`; g.textAlign = 'left';
-    g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,.35)'; g.strokeText(`${pos}`, 18, sh * 1.1); g.fillText(`${pos}`, 18, sh * 1.1);
-    g.font = `${Math.round(sh * 0.36)}px Jua, sans-serif`; g.fillText(`/ ${TOTAL} 계단 · 최고 ${best}`, 20, sh * 1.6);
     if (msg) {
       const t = (now - msg.t0) / 1200; if (t > 1) msg = null; else {
         g.globalAlpha = Math.min(1, (1 - t) * 3); g.font = `${Math.round(sh * 0.7)}px Jua, sans-serif`; g.textAlign = 'center';
@@ -190,11 +185,6 @@ export default function create(stage, ctx) {
     for (let k = 0; k <= 6; k++) { const px = x - w / 2 + (w * k) / 6; g.quadraticCurveTo(px - w / 12, y + th * (k % 2 ? 0.42 : 0.3), px, y + th * 0.22); }
     g.lineTo(x + w / 2 + 2, y - 3); g.quadraticCurveTo(x, y - 8, x - w / 2 - 2, y - 3); g.closePath(); g.fill();
     g.strokeStyle = 'rgba(74,43,23,.5)'; g.lineWidth = 1.5; g.stroke();
-    if (i % 10 === 0 && i > 0 && !goal) {
-      g.fillStyle = '#fff'; g.font = `${Math.round(sh * 0.32)}px Jua, sans-serif`; g.textAlign = 'center';
-      g.fillStyle = '#e53935'; g.beginPath(); g.roundRect(x - sh * 0.36, y + th * 0.34, sh * 0.72, sh * 0.38, 6); g.fill();
-      g.fillStyle = '#fff'; g.fillText(i, x, y + th * 0.34 + sh * 0.3);
-    }
     if (goal) {
       const bob = Math.sin(now / 300) * 4;
       g.font = `${Math.round(sh * 1.1)}px serif`; g.textAlign = 'center'; g.fillText('⭐', x, y - sh * 1.3 + bob);
@@ -204,7 +194,6 @@ export default function create(stage, ctx) {
     if (i === 0) { g.fillStyle = '#fff'; g.font = `${Math.round(sh * 0.32)}px Jua, sans-serif`; g.textAlign = 'center'; g.fillText('START', x, y + th * 0.7); }
   }
 
-  ctx.setProgress(`0 / ${TOTAL}`);
   raf = requestAnimationFrame(frame);
   return {
     start() { active = true; },
