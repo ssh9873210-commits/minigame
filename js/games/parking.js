@@ -15,9 +15,9 @@ function dark(hex, t) {
 }
 
 /** 위에서 본 자동차 (가로 그림, 앞=오른쪽). 세로 차는 회전 */
-const W2 = ['sedan', 'compact', 'taxi', 'police', 'sports', 'jeep', 'van'];
+const W2 = ['sedan', 'compact', 'taxi', 'police', 'sports', 'van', 'convertible', 'ambulance', 'pickup', 'icecream', 'racer'];
 const W3 = ['box', 'gift', 'bus', 'tanker'];
-const BODY2 = { sedan: ['#7ec8e3', '#8bd17c', '#c79bf2', '#ff9fb2', '#9fb4ff'], compact: ['#ffa94d', '#6fd3c4', '#e7a6f0', '#b8e06a'], sports: ['#3d8bfd', '#ff8a3d', '#21b573'], jeep: ['#7d9a5b', '#c9a227', '#5f7a8a'], van: ['#f4f1ea', '#a7d8f0'] };
+const BODY2 = { sedan: ['#7ec8e3', '#8bd17c'], compact: ['#ffa94d', '#e7a6f0'], sports: ['#3d8bfd', '#ff8a3d'], van: ['#a7d8f0', '#b8e06a'], convertible: ['#6fd3c4', '#ffd166'], pickup: ['#9fb4ff', '#c79bf2'], icecream: ['#ff9fb2'], racer: ['#8e5cf7', '#21b573'], ambulance: ['#ffffff'] };
 const BODY3 = { box: ['#4a90e2', '#2fb59a', '#9b6ad6'], gift: ['#2e9e5b', '#3d7bd9'], bus: ['#f2b632', '#3aa676'], tanker: ['#e07b39', '#5c6bc0'] };
 
 function wheels(L, xs) { return xs.map((f) => `<rect x="${L * f - 13}" y="5" width="26" height="14" rx="6" fill="#2b2b33"/><rect x="${L * f - 13}" y="81" width="26" height="14" rx="6" fill="#2b2b33"/>`).join(''); }
@@ -40,16 +40,47 @@ function draw(kind, len, color, hero) {
         <ellipse cx="${L * 0.47}" cy="50" rx="${L * 0.22}" ry="30" fill="${roof}" stroke="${ln}" stroke-width="3"/>
         <path d="M${L * 0.66} 30 q10 20 0 40" fill="none" stroke="${GLD}" stroke-width="9" stroke-linecap="round"/>
         <circle cx="${L - 22}" cy="26" r="6" fill="#fff6b0"/><circle cx="${L - 22}" cy="74" r="6" fill="#fff6b0"/>`;
-    } else if (kind === 'jeep') {
-      s += wheels(L, [0.22, 0.76]) + `<rect x="10" y="10" width="${L - 18}" height="80" rx="12" fill="${color}" stroke="${ln}" stroke-width="4"/>
-        <rect x="${L * 0.2}" y="20" width="${L * 0.5}" height="60" rx="8" fill="${roof}" stroke="${ln}" stroke-width="3"/>
-        ${[0, 1, 2, 3].map((k) => `<line x1="${L * 0.24 + k * L * 0.13}" y1="24" x2="${L * 0.24 + k * L * 0.13}" y2="76" stroke="${ln}" stroke-width="3"/>`).join('')}
-        <rect x="${L * 0.7}" y="24" width="10" height="52" rx="4" fill="${GLD}"/>
-        <circle cx="16" cy="50" r="15" fill="#2b2b33"/><circle cx="16" cy="50" r="7" fill="#777"/>` + lights(L);
+    } else if (kind === 'convertible') { // 지붕 없는 오픈카: 좌석이 보임
+      s += wheels(L, [0.22, 0.76]) + `<rect x="6" y="12" width="${L - 12}" height="76" rx="30" fill="${color}" stroke="${ln}" stroke-width="4"/>
+        <rect x="${L * 0.2}" y="20" width="${L * 0.48}" height="60" rx="14" fill="#6b4f3a"/>
+        <rect x="${L * 0.24}" y="25" width="${L * 0.13}" height="50" rx="10" fill="#e9d3b5"/>
+        <rect x="${L * 0.46}" y="25" width="${L * 0.12}" height="22" rx="8" fill="#e9d3b5"/><rect x="${L * 0.46}" y="53" width="${L * 0.12}" height="22" rx="8" fill="#e9d3b5"/>
+        <circle cx="${L * 0.63}" cy="36" r="7" fill="none" stroke="#2b2b33" stroke-width="3.5"/>
+        <path d="M${L * 0.72} 20 q14 30 0 60" fill="none" stroke="${GLD}" stroke-width="7" stroke-linecap="round"/>` + lights(L);
+    } else if (kind === 'ambulance') { // 흰 구급차: 지붕에 빨간 십자
+      s += wheels(L, [0.22, 0.78]) + `<rect x="6" y="11" width="${L - 12}" height="78" rx="14" fill="#fff" stroke="#b9bec8" stroke-width="4"/>
+        <rect x="10" y="15" width="${L * 0.7}" height="8" rx="3" fill="#ff4d4d"/><rect x="10" y="77" width="${L * 0.7}" height="8" rx="3" fill="#ff4d4d"/>
+        <rect x="${L * 0.16}" y="27" width="${L * 0.32}" height="46" rx="6" fill="#f2f4f8" stroke="#d6dae2" stroke-width="2"/>
+        <path d="M${L * 0.32 - 7} 34 h14 v9 h9 v14 h-9 v9 h-14 v-9 h-9 v-14 h9z" fill="#ff3b3b"/>
+        <rect x="${L * 0.6}" y="31" width="12" height="19" rx="3" fill="#ff3b3b"/><rect x="${L * 0.6}" y="50" width="12" height="19" rx="3" fill="#2f7bff"/>
+        <path d="M${L * 0.75} 24 q14 26 0 52" fill="none" stroke="${GLD}" stroke-width="10" stroke-linecap="round"/>` + lights(L);
+    } else if (kind === 'pickup') { // 작은 트럭: 짐칸에 크리스마스 트리
+      s += wheels(L, [0.2, 0.78]) + `<rect x="6" y="11" width="${L - 12}" height="78" rx="18" fill="${color}" stroke="${ln}" stroke-width="4"/>
+        <rect x="14" y="19" width="${L * 0.46}" height="62" rx="6" fill="${dark(color, 0.25)}"/>
+        <circle cx="${14 + L * 0.23}" cy="50" r="26" fill="#2e8b4e"/><circle cx="${14 + L * 0.23}" cy="50" r="18" fill="#3fae62"/><circle cx="${14 + L * 0.23}" cy="50" r="10" fill="#57c878"/>
+        <circle cx="${L * 0.2}" cy="36" r="3.5" fill="#ff5a5a"/><circle cx="${L * 0.36}" cy="58" r="3.5" fill="#ffe14d"/><circle cx="${L * 0.22}" cy="66" r="3.5" fill="#7ec8e3"/>
+        <path d="M${14 + L * 0.23} 42 l3 6 6.5 1 -5 4.5 1.5 6.5 -6 -3.5 -6 3.5 1.5 -6.5 -5 -4.5 6.5 -1z" fill="#ffe14d"/>
+        ` + cabin(L * 0.6, L * 0.24, roof, ln, 14) + lights(L);
+    } else if (kind === 'icecream') { // 아이스크림 차: 지붕에 콘, 줄무늬 차양
+      s += wheels(L, [0.22, 0.78]) + `<rect x="6" y="11" width="${L - 12}" height="78" rx="20" fill="${color}" stroke="${ln}" stroke-width="4"/>
+        ${[0, 1, 2, 3, 4, 5, 6].map((k) => `<rect x="${16 + k * L * 0.085}" y="12" width="${L * 0.085}" height="12" fill="${k % 2 ? '#fff' : color}"/><rect x="${16 + k * L * 0.085}" y="76" width="${L * 0.085}" height="12" fill="${k % 2 ? '#fff' : color}"/>`).join('')}
+        <rect x="16" y="26" width="${L * 0.58}" height="48" rx="10" fill="#fff4f7"/>
+        <path d="M${L * 0.12} 50 L${L * 0.38} 38 L${L * 0.38} 62z" fill="#e0a65a" stroke="#b87a35" stroke-width="2"/>
+        <circle cx="${L * 0.42}" cy="44" r="10" fill="#ffd1dc"/><circle cx="${L * 0.42}" cy="57" r="10" fill="#fff1b8"/><circle cx="${L * 0.5}" cy="50" r="10" fill="#c58b5a"/><circle cx="${L * 0.56}" cy="50" r="5" fill="#ff3b4a"/>
+        <path d="M${L * 0.76} 24 q14 26 0 52" fill="none" stroke="${GLD}" stroke-width="10" stroke-linecap="round"/>` + lights(L);
+    } else if (kind === 'racer') { // 경주용 차: 바퀴가 드러난 날렵한 차
+      s += `<rect x="${L * 0.12}" y="4" width="34" height="22" rx="7" fill="#2b2b33"/><rect x="${L * 0.12}" y="74" width="34" height="22" rx="7" fill="#2b2b33"/>
+        <rect x="${L * 0.7}" y="8" width="30" height="20" rx="7" fill="#2b2b33"/><rect x="${L * 0.7}" y="72" width="30" height="20" rx="7" fill="#2b2b33"/>
+        <rect x="8" y="14" width="18" height="72" rx="5" fill="${ln}"/>
+        <rect x="${L - 26}" y="16" width="16" height="68" rx="5" fill="${ln}"/>
+        <path d="M18 34 Q${L * 0.3} 28 ${L * 0.6} 36 L${L - 14} 44 L${L - 14} 56 L${L * 0.6} 64 Q${L * 0.3} 72 18 66z" fill="${color}" stroke="${ln}" stroke-width="3.5"/>
+        <circle cx="${L * 0.44}" cy="50" r="11" fill="#ffe14d" stroke="#2b2b33" stroke-width="3"/>
+        <circle cx="${L * 0.24}" cy="50" r="11" fill="#fff"/><text x="${L * 0.24}" y="55" font-size="14" font-weight="700" text-anchor="middle" fill="#222" font-family="sans-serif">7</text>`;
     } else if (kind === 'van') {
       s += wheels(L, [0.22, 0.78]) + `<rect x="6" y="11" width="${L - 12}" height="78" rx="18" fill="${color}" stroke="${ln}" stroke-width="4"/>
         <rect x="14" y="20" width="${L * 0.66}" height="60" rx="10" fill="${mix(color, 0.5)}" stroke="${ln}" stroke-width="3"/>
-        <rect x="${L * 0.3}" y="36" width="${L * 0.12}" height="28" rx="4" fill="${GL}"/>
+        <line x1="20" y1="28" x2="${L * 0.66}" y2="28" stroke="${ln}" stroke-width="3"/><line x1="20" y1="72" x2="${L * 0.66}" y2="72" stroke="${ln}" stroke-width="3"/>
+        <rect x="${L * 0.22}" y="36" width="${L * 0.24}" height="28" rx="6" fill="${GL}" stroke="${ln}" stroke-width="2"/>
         <path d="M${L * 0.73} 24 q14 26 0 52" fill="none" stroke="${GLD}" stroke-width="10" stroke-linecap="round"/>` + lights(L);
     } else {
       const c = kind === 'taxi' ? '#ffcc33' : kind === 'police' ? '#f5f7fb' : color, cl = dark(c, 0.3);
@@ -111,12 +142,11 @@ export default function create(stage, ctx) {
   let pos = init.slice(), history = [], moves = 0, active = false, won = false, S = 60, PAD = 10;
   // 차 종류: 같은 종류가 겹치지 않게 돌아가며
   const k2 = shuffle(r, W2.slice()), k3 = shuffle(r, W3.slice()); let a2 = 0, a3 = 0;
-  const used = {};
   cars.forEach((c) => {
     if (c.hero) { c.kind = 'sedan'; c.color = '#ff3b4a'; c.flip = false; return; }
     c.kind = c.len === 3 ? k3[a3++ % k3.length] : k2[a2++ % k2.length];
     const pal = (c.len === 3 ? BODY3 : BODY2)[c.kind] || ['#ccc'];
-    c.color = pal[(used[c.kind] = (used[c.kind] || 0) + 1) % pal.length];
+    c.color = pal[randInt(r, pal.length)];
     c.flip = randInt(r, 2) === 1;
   });
   stage.classList.add('g-park');
