@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>미니게임 올림픽 미리보기</title>
+<meta name="claude:search" content="크리스마스 테마의 교실용 미니게임 5종 미리보기 페이지입니다. 틀린 그림 찾기, 물 색깔 분류(Water Sort), 계단 오르기, 달라진 그림 찾기, 1 to 50 숫자 누르기를 혼자 바로 해볼 수 있습니다. 초록 체크무늬 배경에 눈이 내리고 전구 장식이 달린 화면입니다.">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/games.css">
+<style>
+/* VOICE: 들뜬 연말 교실 파티 / IDEA: 크리스마스 선물 상자처럼 고르는 게임 목록
+   PICTURE: 곰 캐릭터 + 다섯 개의 게임 선물 카드 / COLOUR: 트리 초록, 산타 빨강, 금색
+   TYPE: Jua / LAYOUT: 제목 → 카드 격자 → 선택하면 전체 화면 게임 */
+#hub { overflow-y: auto; justify-content: flex-start; padding-top: 48px; }
+.pv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; width: min(1180px, 94vw); margin-top: 14px; }
+.pv-card { font-family: inherit; text-align: left; cursor: pointer; border: 4px solid #fff; background: var(--cream); border-radius: 22px; padding: 18px; color: var(--ink); box-shadow: 0 8px 0 var(--cream-d), 0 14px 30px rgba(0,0,0,.3); transition: transform .12s; display: flex; flex-direction: column; gap: 6px; min-height: 44px; }
+.pv-card:hover, .pv-card:focus-visible { transform: translateY(-4px); outline: 3px solid var(--gold); }
+.pv-card .e { font-size: 46px; line-height: 1; }
+.pv-card .n { color: var(--red); font-size: 15px; }
+.pv-card .t { font-size: 24px; }
+.pv-card .d { font-size: 15px; color: #6d5a4b; line-height: 1.45; }
+.pv-card .lim { margin-top: auto; align-self: flex-start; background: var(--green-l); color: #fff; border-radius: 10px; padding: 2px 10px; font-size: 14px; }
+.pv-note { color: #fff; opacity: .85; text-align: center; max-width: 640px; margin: 18px 0 30px; font-size: 16px; line-height: 1.6; }
+.pv-back { position: fixed; right: 10px; top: 62px; z-index: 40; opacity: .92; }
+#playWrap { padding: 0; justify-content: flex-start; align-items: stretch; }
+@media (max-width: 600px) { #hub { padding-top: 40px; } }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="lights"></div>
+<div class="app">
+  <section class="screen on" id="hub">
+    <h1 class="logo">미니게임 올림픽<small>✨ 게임 미리보기 ✨</small></h1>
+    <img class="wait-bear" id="bear" alt="산타모자를 쓴 곰 캐릭터" style="width:130px;height:130px">
+    <div class="pv-grid" id="grid"></div>
+    <p class="pv-note">게임을 누르면 3, 2, 1 카운트다운 후 시작해요. 실제 수업에서는 선생님 화면(host.html)이 게임을 시작하고, 결과는 Supabase로 모여 순위와 점수가 매겨져요. 이 미리보기에서는 혼자서 게임만 해볼 수 있어요.</p>
+  </section>
+  <section class="screen" id="playWrap"></section>
+</div>
+<button class="btn ghost mute-btn" id="muteBtn" aria-label="소리 켜기/끄기">🔊</button>
+<button class="btn small gold pv-back" id="back" hidden>← 게임 목록</button>
+<script type="module">
+import { GAMES } from './js/games/index.js';
+import { runGame } from './js/runner.js';
+import { startSnow, toggleMute, isMuted } from './js/fx.js';
+import { bearDataURL } from './js/bear.js';
+import { fmtTime } from './js/scoring.js';
+{
+  const $ = (id) => document.getElementById(id);
+  const snow = startSnow($('snow'));
+  $('bear').src = bearDataURL(220, { arm: 0.7, mood: 'yay' });
+  $('muteBtn').textContent = isMuted() ? '🔇' : '🔊';
+  $('muteBtn').onclick = () => ($('muteBtn').textContent = toggleMute() ? '🔇' : '🔊');
+  $('grid').innerHTML = GAMES.map((g, i) => `<button class="pv-card" data-i="${i}"><span class="e">${g.emoji}</span><span class="n">${i + 1}번째 게임</span><span class="t">${g.title}</span><span class="d">${g.rules.slice(0, 2).join(' ')}</span><span class="lim">${g.id === 'memory' ? '관찰 2:00 · 찾기 1:30' : g.id === 'numbers' ? '15명 완주 시 종료' : '제한 ' + fmtTime(g.limitMs).slice(0, -3)}</span></button>`).join('');
+  let run = null;
+  function open(i) {
+    $('hub').classList.remove('on'); $('playWrap').classList.add('on');
+    document.body.classList.add('playing'); snow.stop(); $('back').hidden = false;
+    run = runGame({ root: $('playWrap'), gameIdx: i, seed: Math.floor(Math.random() * 1e9), preview: true });
+  }
+  function close() {
+    run && run.destroy(); run = null;
+    $('playWrap').classList.remove('on'); $('hub').classList.add('on');
+    document.body.classList.remove('playing'); snow.resume(); $('back').hidden = true;
+  }
+  $('grid').addEventListener('click', (e) => { const b = e.target.closest('.pv-card'); if (b) open(Number(b.dataset.i)); });
+  $('back').onclick = close;
+}
+</script>
+</body>
+</html>

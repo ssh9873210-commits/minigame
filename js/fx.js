@@ -1,8 +1,9 @@
 // 효과: 눈 내리는 배경, 폭죽(컨페티), 효과음(WebAudio, 파일 없음)
 let actx = null;
-let muted = localStorage.getItem('mg_muted') === '1';
+const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+let muted = ls.get('mg_muted') === '1';
 export const isMuted = () => muted;
-export function toggleMute() { muted = !muted; localStorage.setItem('mg_muted', muted ? '1' : '0'); return muted; }
+export function toggleMute() { muted = !muted; ls.set('mg_muted', muted ? '1' : '0'); return muted; }
 function ac() {
   if (!actx && navigator.userActivation && !navigator.userActivation.hasBeenActive) return null;
   if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } }

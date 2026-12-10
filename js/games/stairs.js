@@ -27,7 +27,7 @@ export default function create(stage, ctx) {
   function layout() {
     dpr = Math.min(2, window.devicePixelRatio || 1);
     W = stage.clientWidth; H = stage.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
-    sh = Math.max(34, Math.min(H / 10.5, 78)); sw = sh * 1.55;
+    sh = Math.max(34, Math.min(H / 10.5, 78)); sw = Math.min(sh * 1.55, W / 4.6);
   }
   const ro = new ResizeObserver(layout); ro.observe(stage); layout();
 
