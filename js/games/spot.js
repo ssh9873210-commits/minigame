@@ -1,5 +1,5 @@
 import { SPOT } from '../puzzles.js';
-import { makePic, makeMarker } from './finder.js';
+import { makePic, makeMarker, showAnswerView } from './finder.js';
 
 export default function create(stage, ctx) {
   const P = SPOT, aspect = P.w / P.h, total = P.zones.length;
@@ -55,24 +55,7 @@ export function confirmBox(html, yes) {
   document.body.appendChild(m);
 }
 
-/** 내 답 확인하기: 내가 표시한 곳 + 정답 공개 (결과 화면에서 사용) */
-export function showAnswers(list) {
-  const P = SPOT, aspect = P.w / P.h, total = P.zones.length;
-  const m = document.createElement('div'); m.className = 'answer-modal';
-  m.innerHTML = `<div class="am-head"><span class="am-title">🔍 내 답 확인</span><span class="mk-info"></span><button class="btn small">닫기 ✕</button></div><div class="spot-wrap"></div>`;
-  const wrap = m.querySelector('.spot-wrap'), info = m.querySelector('.mk-info');
-  const A = makePic(P.a, aspect), B = makePic(P.b, aspect); wrap.append(A, B);
-  document.body.appendChild(m);
-  const mk = makeMarker({ pics: [A, B], zones: P.zones, max: total, sfx: { tap() {}, pop() {}, bad() {} } });
-  mk.load(list || []);
-  const r = mk.review();
-  info.innerHTML = `정답 <b>${r.score}</b>개 / ${total}개 <span class="mk-legend"><i class="ok"></i>정답 <i class="bad"></i>오답 <i class="miss"></i>못 찾은 곳</span>`;
-  function layout() {
-    const W = innerWidth - 24, H = innerHeight - m.querySelector('.am-head').offsetHeight - 24, gap = 10;
-    const side = Math.min((W - gap) / 2, H * aspect), stack = Math.min(W, ((H - gap) / 2) * aspect);
-    const horiz = side >= stack; wrap.style.flexDirection = horiz ? 'row' : 'column';
-    A.style.width = B.style.width = Math.floor(horiz ? side : stack) + 'px';
-  }
-  layout(); addEventListener('resize', layout);
-  m.querySelector('button').onclick = () => { removeEventListener('resize', layout); m.remove(); };
-}
+/** 내 답 확인하기 (결과 화면에서 사용) */
+export function showAnswers(list) { showAnswerView({ P: SPOT, marks: list || [], title: '🔍 내 답 확인' }); }
+/** 정답 공개 (선생님 화면) */
+export function showKey() { showAnswerView({ P: SPOT, title: '🔍 틀린 그림 찾기 정답' }); }

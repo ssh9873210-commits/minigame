@@ -65,3 +65,9 @@
 .am-head { display: flex; align-items: center; gap: 14px; padding: 10px 16px; background: rgba(0,0,0,.25); color: #fff; flex-wrap: wrap; }
 .am-title { font-size: 24px; flex: 1; }
 .answer-modal .spot-wrap { flex: 1; }
+
+.mk-key { position: absolute; transform: translate(-50%,-50%); border: 4px solid #00e676; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 12px rgba(0,230,118,.8); pointer-events: none; animation: mkok .6s both; min-width: 30px; min-height: 30px; }
+.mk-key span { position: absolute; left: 50%; top: -14px; transform: translateX(-50%); background: #00c853; color: #fff; border: 2px solid #fff; border-radius: 999px; min-width: 26px; height: 26px; line-height: 22px; text-align: center; font-size: 16px; }
+.mk-key span.dn { top: auto; bottom: -14px; }
+.am-list { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; color: #fff; font-size: 17px; margin: 0; padding: 8px 16px 14px; }
+.am-list b { display: inline-block; background: #00c853; border-radius: 999px; min-width: 24px; text-align: center; margin-right: 4px; }

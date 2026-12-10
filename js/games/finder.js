@@ -78,3 +78,45 @@ export function makeMarker({ pics, zones, max, sfx, onChange, toastEl }) {
     },
   };
 }
+
+/**
+ * 정답 화면 (전체 화면)
+ * - marks 있음: 내 답 확인 (정답 ✔ / 오답 ✕ / 못 찾은 곳)
+ * - marks 없음: 정답 공개 (번호 + 바뀐 내용 목록) → 선생님 화면용
+ */
+export function showAnswerView({ P, both = true, marks = null, title }) {
+  const aspect = P.w / P.h, total = P.zones.length;
+  const m = document.createElement('div'); m.className = 'answer-modal';
+  m.innerHTML = `<div class="am-head"><span class="am-title">${title}</span><span class="mk-info"></span><button class="btn small">닫기 ✕</button></div><div class="spot-wrap"></div><ul class="am-list" hidden></ul>`;
+  const wrap = m.querySelector('.spot-wrap'), info = m.querySelector('.mk-info'), list = m.querySelector('.am-list');
+  const pics = (both ? [P.a, P.b] : [P.b]).map((src) => makePic(src, aspect));
+  wrap.append(...pics);
+  document.body.appendChild(m);
+  if (marks) {
+    const mk = makeMarker({ pics, zones: P.zones, max: total, sfx: { tap() {}, pop() {}, bad() {} } });
+    mk.load(marks);
+    const r = mk.review();
+    info.innerHTML = `정답 <b>${r.score}</b>개 / ${total}개 <span class="mk-legend"><i class="ok"></i>정답 <i class="bad"></i>오답 <i class="miss"></i>못 찾은 곳</span>`;
+  } else {
+    P.zones.forEach((z, i) => pics.forEach((p) => {
+      const el = document.createElement('div'); el.className = 'mk-key';
+      el.style.left = z.x * 100 + '%'; el.style.top = z.y * 100 + '%';
+      el.style.width = z.rx * 2 * 100 + '%'; el.style.height = z.ry * 2 * 100 + '%';
+      el.style.animationDelay = i * 120 + 'ms';
+      el.innerHTML = `<span${z.y - z.ry < 0.07 ? ' class="dn"' : ''}>${i + 1}</span>`;
+      p.appendChild(el);
+    }));
+    info.innerHTML = `정답 ${total}곳`;
+    list.hidden = false;
+    list.innerHTML = P.zones.map((z, i) => `<li><b>${i + 1}</b> ${z.name.replace(/[&<>]/g, '')}</li>`).join('');
+  }
+  function layout() {
+    const W = innerWidth - 24, H = innerHeight - m.querySelector('.am-head').offsetHeight - (list.hidden ? 0 : list.offsetHeight) - 24, gap = 10;
+    if (pics.length === 1) { pics[0].style.width = Math.floor(Math.min(W, H * aspect)) + 'px'; return; }
+    const side = Math.min((W - gap) / 2, H * aspect), stack = Math.min(W, ((H - gap) / 2) * aspect);
+    const horiz = side >= stack; wrap.style.flexDirection = horiz ? 'row' : 'column';
+    pics.forEach((p) => (p.style.width = Math.floor(horiz ? side : stack) + 'px'));
+  }
+  layout(); addEventListener('resize', layout);
+  m.querySelector('button').onclick = () => { removeEventListener('resize', layout); m.remove(); };
+}

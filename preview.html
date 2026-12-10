@@ -23,6 +23,8 @@
 .pv-note { color: #fff; opacity: .85; text-align: center; max-width: 640px; margin: 18px 0 30px; font-size: 16px; line-height: 1.6; }
 .pv-fast { color: #fff; font-size: 18px; display: flex; align-items: center; gap: 8px; margin-top: 10px; background: rgba(0,0,0,.2); padding: 8px 16px; border-radius: 14px; cursor: pointer; min-height: 44px; }
 .pv-fast input { width: 22px; height: 22px; }
+.pv-meta { margin-top: 14px; display: inline-block; background: var(--green-l); color: #fff; border-radius: 12px; padding: 4px 14px; font-size: 18px; }
+#pvIntro { overflow-y: auto; }
 .pv-back { position: fixed; right: 10px; top: 62px; z-index: 40; opacity: .92; }
 #playWrap { padding: 0; justify-content: flex-start; align-items: stretch; }
 @media (max-width: 600px) { #hub { padding-top: 40px; } }
@@ -39,12 +41,23 @@
     <div class="pv-grid" id="grid"></div>
     <p class="pv-note">게임을 누르면 3, 2, 1 카운트다운 후 시작해요. 실제 게임에서는 선생님이 시작할 때 정한 번호로 문제를 만들기 때문에 모든 학생이 똑같은 물병 배치·계단·숫자판을 받아요. 실제 수업에서는 선생님 화면(host.html)이 게임을 시작하고, 결과는 Supabase로 모여 순위와 점수가 매겨져요. 이 미리보기에서는 혼자서 게임만 해볼 수 있어요.</p>
   </section>
+  <section class="screen" id="pvIntro">
+    <div class="card" style="width:min(680px,94vw)">
+      <h2 class="game-title" id="pvTitle" style="font-size:clamp(26px,4.4vw,40px);word-break:keep-all"></h2>
+      <ul class="rules" id="pvRules"></ul>
+      <div class="pv-meta" id="pvMeta"></div>
+    </div>
+    <div class="row" style="margin-top:22px;flex-wrap:wrap;justify-content:center">
+      <button class="btn ghost" id="pvBack">← 목록</button>
+      <button class="btn green" id="pvStart" style="font-size:30px;padding:14px 44px">▶ 시작!</button>
+    </div>
+  </section>
   <section class="screen" id="playWrap"></section>
 </div>
 <button class="btn ghost mute-btn" id="muteBtn" aria-label="소리 켜기/끄기">🔊</button>
 <button class="btn small gold pv-back" id="back" hidden>← 게임 목록</button>
 <script type="module">
-import { GAMES } from './js/games/index.js';
+import { GAMES, gameDef } from './js/games/index.js';
 import { runGame } from './js/runner.js';
 import { startSnow, toggleMute, isMuted } from './js/fx.js';
 import { bearDataURL } from './js/bear.js';
@@ -57,6 +70,16 @@ import { fmtTime } from './js/scoring.js';
   $('muteBtn').onclick = () => ($('muteBtn').textContent = toggleMute() ? '🔇' : '🔊');
   $('grid').innerHTML = GAMES.map((g, i) => `<button class="pv-card" data-i="${i}"><span class="e">${g.emoji}</span><span class="n">${i + 1}번째 게임</span><span class="t">${g.title}</span><span class="d">${g.rules.slice(0, 2).join(' ')}</span><span class="lim">${g.id === 'memory' ? '관찰 1:30 · 찾기 1:30' : '제한 ' + fmtTime(g.limitMs).slice(0, -3) + (g.endAfter ? ' · 15명 완주 시 종료' : '')}</span></button>`).join('');
   let run = null;
+  let cur = 0;
+  function intro(i) {
+    cur = i; const g = gameDef(i, $('fast').checked);
+    $('pvTitle').textContent = `${g.emoji} ${i + 1}번째 게임 · ${g.title}`;
+    $('pvRules').innerHTML = g.rules.map((x) => `<li>${x}</li>`).join('') + (g.fast ? '<li>⚡ 빠른 테스트: 관찰 10초 · 찾기 30초</li>' : '');
+    $('pvMeta').textContent = g.id === 'memory' ? `관찰 ${fmtTime(g.observeMs).slice(0, -3)} → 5초 → 찾기 ${fmtTime(g.findMs).slice(0, -3)}` : `제한 시간 ${fmtTime(g.limitMs).slice(0, -3)}${g.endAfter ? ' · 15명 완주 시 종료' : ''}`;
+    $('hub').classList.remove('on'); $('pvIntro').classList.add('on'); window.scrollTo(0, 0);
+  }
+  $('pvBack').onclick = () => { $('pvIntro').classList.remove('on'); $('hub').classList.add('on'); };
+  $('pvStart').onclick = () => { $('pvIntro').classList.remove('on'); open(cur); };
   function open(i) {
     $('hub').classList.remove('on'); $('playWrap').classList.add('on');
     document.body.classList.add('playing'); snow.stop(); $('back').hidden = false;
@@ -67,7 +90,7 @@ import { fmtTime } from './js/scoring.js';
     $('playWrap').classList.remove('on'); $('hub').classList.add('on');
     document.body.classList.remove('playing'); snow.resume(); $('back').hidden = true;
   }
-  $('grid').addEventListener('click', (e) => { const b = e.target.closest('.pv-card'); if (b) open(Number(b.dataset.i)); });
+  $('grid').addEventListener('click', (e) => { const b = e.target.closest('.pv-card'); if (b) intro(Number(b.dataset.i)); });
   $('back').onclick = close;
 }
 </script>

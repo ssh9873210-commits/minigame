@@ -178,12 +178,18 @@ function podium(el, top) {
 }
 function renderResult() {
   const g = GAMES[state.game];
+  $('showKey').hidden = !(g.id === 'spot' || g.id === 'memory');
   $('resTitle').textContent = `${g.emoji} ${g.title} 결과`;
   const rr = state.roundResult || [];
   podium($('podium'), rr.filter((x) => x.rank));
   $('resList').innerHTML = rr.map((x, i) => `<li style="animation-delay:${Math.min(i, 25) * 50}ms"><span class="rk">${x.rank ? x.rank + '등' : '-'}</span><span>${esc(x.name)}</span><span class="sub">${esc(x.text)}</span><span class="pts">+${x.pts}</span></li>`).join('');
   show('result'); confetti(180); sfx.win();
 }
+$('showKey').onclick = async () => {
+  const g = GAMES[state.game];
+  const mod = g.id === 'spot' ? await import('./games/spot.js') : await import('./games/memory.js');
+  mod.showKey();
+};
 $('toBoard').onclick = () => setState({ phase: 'leaderboard' });
 
 function renderBoard() {

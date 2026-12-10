@@ -1,5 +1,5 @@
 import { MEMORY } from '../puzzles.js';
-import { makePic, makeMarker } from './finder.js';
+import { makePic, makeMarker, showAnswerView } from './finder.js';
 import { fmtTime } from '../scoring.js';
 
 const REVIEW_MS = 4500;
@@ -72,3 +72,6 @@ export default function create(stage, ctx) {
     destroy() { dead = true; cancelAnimationFrame(raf); ro.disconnect(); },
   };
 }
+
+/** 정답 공개 (선생님 화면): 원래 그림과 달라진 그림을 나란히 */
+export function showKey() { showAnswerView({ P: MEMORY, title: '🧠 달라진 곳 찾기 정답' }); }
