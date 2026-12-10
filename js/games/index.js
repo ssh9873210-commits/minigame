@@ -1,7 +1,7 @@
 // 게임 목록 (순서 = 진행 순서)
 export const GAMES = [
-  { id: 'spot', title: '틀린 그림 찾기', emoji: '🔍', limitMs: 120000, rank: 'scoreTime',
-    rules: ['두 그림에서 다른 곳 10군데를 찾아 터치해 표시하세요.', '표시를 다시 누르면 지워져요. (최대 10개)', '정답은 [정답 제출] 또는 시간 종료 후에 공개돼요!', '많이 맞힌 순 → 빨리 제출한 순으로 순위가 정해져요.'] },
+  { id: 'spot', title: '틀린 그림 찾기', emoji: '🔍', limitMs: 120000, rank: 'scoreTime', hideAnswers: true,
+    rules: ['두 그림에서 다른 곳 10군데를 찾아 터치해 표시하세요.', '표시를 다시 누르면 지워져요. (최대 10개)', '정답은 이 게임이 모두 끝난 뒤 결과 화면에서 공개돼요!', '많이 맞힌 순 → 빨리 제출한 순으로 순위가 정해져요.'] },
   { id: 'water', title: 'Water Sort!', emoji: '🧪', limitMs: 120000, rank: 'clearTime', endAfter: 15,
     rules: ['병을 눌러 고르고, 옮길 병을 누르면 물이 부어져요.', '같은 색 위에만, 또는 빈 병에만 부을 수 있어요.', '11가지 색을 한 병에 한 색씩 모으면 성공!', '먼저 정리한 순서대로 순위! 15명이 완성하면 끝!'] },
   { id: 'stairs', title: '계단 오르기', emoji: '🪜', limitMs: 90000, rank: 'clearTime', endAfter: 15,
@@ -12,3 +12,11 @@ export const GAMES = [
   { id: 'numbers', title: '1 to 50', emoji: '🔢', limitMs: 120000, rank: 'clearTime', endAfter: 15,
     rules: ['1부터 50까지 순서대로 누르세요.', '숫자를 누르면 그 자리에 새 숫자가 나타나요.', '틀린 숫자를 누르면 잠깐 멈춰요.', '15명이 완주하거나 2분이 지나면 끝! (못 하면 1점)'] },
 ];
+
+// 빠른 테스트 모드: 달라진 곳 찾기 관찰 10초 · 찾기 30초
+export const FAST = { observeMs: 10000, findMs: 30000 };
+export function gameDef(i, fast) {
+  const g = GAMES[i];
+  if (!fast || g.id !== 'memory') return g;
+  return { ...g, observeMs: FAST.observeMs, findMs: FAST.findMs, limitMs: FAST.observeMs + g.gapMs + FAST.findMs, fast: true };
+}

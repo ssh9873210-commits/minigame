@@ -59,3 +59,9 @@
 .mk-toast { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); background: rgba(0,0,0,.75); color: #fff; padding: 10px 20px; border-radius: 14px; font-size: 20px; opacity: 0; pointer-events: none; z-index: 8; white-space: nowrap; }
 .mk-toast.show { animation: toast 1.8s; }
 @keyframes toast { 10%, 80% { opacity: 1; } }
+
+/* 내 답 확인 */
+.answer-modal { position: fixed; inset: 0; z-index: 70; background: var(--green-d); display: flex; flex-direction: column; }
+.am-head { display: flex; align-items: center; gap: 14px; padding: 10px 16px; background: rgba(0,0,0,.25); color: #fff; flex-wrap: wrap; }
+.am-title { font-size: 24px; flex: 1; }
+.answer-modal .spot-wrap { flex: 1; }

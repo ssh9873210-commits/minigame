@@ -1,7 +1,7 @@
 import { getBackend } from './backend.js';
 import { startSnow, toggleMute, isMuted, sfx, confetti, esc } from './fx.js';
 import { bearDataURL } from './bear.js';
-import { GAMES } from './games/index.js';
+import { GAMES, gameDef } from './games/index.js';
 import { rankRound, rankBoard, fmtTime, resultText } from './scoring.js';
 
 const $ = (id) => document.getElementById(id);
@@ -50,7 +50,7 @@ async function open(r) {
   unsubs.push(B.onResults(code, (row) => { if (state.phase === 'playing' && row.round === state.round && !results.has(row.player_id)) { results.set(row.player_id, row); onResult(); } }));
   if (state.phase === 'playing') { // 새로고침 복구
     results = new Map((await B.listResults(code, state.round)).map((x) => [x.player_id, x]));
-    playStart = performance.now() - Math.min(Date.now() - (state.startedAt || Date.now()), GAMES[state.game].limitMs);
+    playStart = performance.now() - Math.min(Date.now() - (state.startedAt || Date.now()), gameDef(state.game, state.fast).limitMs);
   }
   render();
 }
@@ -62,6 +62,7 @@ async function setState(patch) {
 }
 
 function render() {
+  $('hFast').hidden = !state.fast;
   $('hCount').textContent = players.length;
   cancelAnimationFrame(timerRaf);
   switch (state.phase) {
@@ -99,7 +100,7 @@ $('toFinal').onclick = () => setState({ phase: 'final', board: rankBoard(players
 function renderIntro() {
   const g = GAMES[state.game];
   $('introTitle').textContent = `${g.emoji} ${state.game + 1}번째 게임 · ${g.title}`;
-  $('introRules').innerHTML = g.rules.map((x) => `<li>${esc(x)}</li>`).join('');
+  $('introRules').innerHTML = g.rules.map((x) => `<li>${esc(x)}</li>`).join('') + (state.fast && g.id === 'memory' ? '<li>⚡ 빠른 테스트 모드: 관찰 10초 · 찾기 30초</li>' : '');
   show('intro');
 }
 $('introBack').onclick = () => setState({ phase: 'lobby' });
@@ -114,7 +115,7 @@ $('startGame').onclick = async () => {
 
 // ---------- 진행 중 ----------
 function renderPlaying() {
-  const g = GAMES[state.game];
+  const g = gameDef(state.game, state.fast);
   $('playTitle').textContent = `${g.emoji} ${g.title}`;
   $('statLabel').textContent = g.endAfter ? `완주 (${g.endAfter}명이면 종료)` : '제출';
   renderLive(); show('playing');
@@ -138,7 +139,10 @@ function renderLive() {
   updatePlayCount();
   const arr = [...results.values()].sort((a, b) => b.cleared - a.cleared || (g.rank === 'clearTime' ? a.time_ms - b.time_ms : b.score - a.score || a.time_ms - b.time_ms));
   const name = (id) => players.find((p) => p.id === id)?.nickname || '?';
-  $('liveList').innerHTML = arr.map((r, i) => `<li style="animation-delay:0ms"><span class="rk">✔</span><span>${esc(name(r.player_id))}</span><span class="sub">${esc(resultText(g, r))}</span><span></span></li>`).join('');
+  // 틀린 그림 찾기는 진행 중에 정답 개수를 숨김 (제출 순서만 표시)
+  if (g.hideAnswers) arr.sort((a, b) => a.time_ms - b.time_ms);
+  const txt = (r) => g.hideAnswers ? (r.time_ms >= g.limitMs ? '제출 · 시간 종료' : '제출 · ' + fmtTime(r.time_ms)) : resultText(g, r);
+  $('liveList').innerHTML = arr.map((r, i) => `<li style="animation-delay:0ms"><span class="rk">✔</span><span>${esc(name(r.player_id))}</span><span class="sub">${esc(txt(r))}</span><span></span></li>`).join('');
 }
 function onResult() {
   sfx.tap(); renderLive();
@@ -203,6 +207,9 @@ $('toLobby').onclick = () => setState({ phase: 'lobby' });
 $('hMenu').onclick = () => ($('menu').hidden = false);
 $('mClose').onclick = () => ($('menu').hidden = true);
 $('mLobby').onclick = () => { $('menu').hidden = true; finalizing = false; setState({ phase: 'lobby' }); };
+function fastLabel() { $('mFast').textContent = state && state.fast ? '⚡ 빠른 테스트 모드 끄기' : '⚡ 빠른 테스트 모드 켜기 (달라진 곳 찾기 관찰 10초)'; $('hFast').hidden = !(state && state.fast); }
+$('hMenu').addEventListener('click', fastLabel);
+$('mFast').onclick = async () => { await setState({ fast: !state.fast }); fastLabel(); };
 $('mReset').onclick = async () => {
   if (!confirm('모든 학생의 점수를 0점으로 만들까요?')) return;
   players = await B.listPlayers(code); players.forEach((p) => (p.total = 0));

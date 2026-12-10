@@ -27,3 +27,4 @@
 .rank-list.live { max-height: 44vh; }
 .host .rank-list { width: min(900px, 94vw); }
 .host .rank-list li { font-size: 26px; }
+.hfast { background: var(--gold); color: var(--ink); border-radius: 10px; padding: 2px 10px; font-size: 18px; }

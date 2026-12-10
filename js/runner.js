@@ -1,6 +1,6 @@
 import { sfx, confetti } from './fx.js';
 import { fmtTime } from './scoring.js';
-import { GAMES } from './games/index.js';
+import { gameDef } from './games/index.js';
 
 const loaders = {
   spot: () => import('./games/spot.js'),
@@ -17,8 +17,8 @@ export function runGame(opts) {
   return ctl;
 }
 
-async function start({ root, gameIdx, seed, storeKey, onSubmit, preview = false }, ctl) {
-  const def = GAMES[gameIdx];
+async function start({ root, gameIdx, seed, storeKey, onSubmit, preview = false, fast = false }, ctl) {
+  const def = gameDef(gameIdx, fast);
   root.innerHTML = `
     <div class="hud"><span class="title">${def.emoji} ${def.title}</span><span class="prog" hidden></span><span class="timer">--:--</span></div>
     <div class="tbar"><i></i></div>
@@ -65,16 +65,19 @@ async function start({ root, gameIdx, seed, storeKey, onSubmit, preview = false 
     const time_ms = timeout ? def.limitMs : Math.min(def.limitMs, Math.round(ctx.elapsed()));
     game.stop && game.stop();
     const out = { score: res.score | 0, cleared: !!res.cleared, time_ms };
+    if (res.marks) out.marks = res.marks;
     if (res.cleared) { sfx.win(); confetti(140); } else if (timeout && !res.reviewMs) sfx.bells();
     const ov = document.createElement('div'); ov.className = 'overlay-msg';
     ov.innerHTML = `<div class="big-msg">${timeout ? '⏰ 시간 종료!' : res.cleared ? '🎉 완료!' : '📮 제출 완료!'}</div>
-      <div class="card center" style="font-size:24px">${recordText(def, out)}<div class="muted" style="font-size:18px;margin-top:8px">${preview ? '미리보기 모드' : '다른 친구들을 기다리는 중... 🎄'}</div></div>`;
+      <div class="card center" style="font-size:24px">${recordText(def, out)}${res.revealLater ? '<div style="font-size:19px;margin-top:6px;color:var(--green)">🤫 정답은 게임이 모두 끝나면 공개돼요!</div>' : ''}<div class="muted" style="font-size:18px;margin-top:8px">${preview ? '미리보기 모드' : '다른 친구들을 기다리는 중... 🎄'}</div>${preview && res.revealLater ? '<button class="btn small gold" style="margin-top:12px">(미리보기) 정답 확인하기</button>' : ''}</div>`;
+    const rb = ov.querySelector('button'); if (rb) rb.onclick = () => game.reveal && game.reveal();
     setTimeout(() => stage.appendChild(ov), res.reviewMs || (res.cleared ? 900 : 200));
     onSubmit && onSubmit(out);
   }
 }
 
 export function recordText(def, r) {
+  if (def.hideAnswers) return `표시 <b>${(r.marks || []).length}</b>곳 제출 · ${fmtTime(r.time_ms)}`;
   if (def.rank === 'scoreTime') return `정답 <b>${r.score}</b>개 · ${fmtTime(r.time_ms)}`;
   if (def.rank === 'score') return `정답 <b>${r.score}</b>개`;
   return r.cleared ? `기록 <b>${fmtTime(r.time_ms)}</b>` : `아쉽게 미완료 (${def.id === 'stairs' ? '최고 ' + r.score + '칸' : def.id === 'numbers' ? r.score + '까지' : '다음엔 꼭!'})`;

@@ -21,6 +21,8 @@
 .pv-card .d { font-size: 15px; color: #6d5a4b; line-height: 1.45; }
 .pv-card .lim { margin-top: auto; align-self: flex-start; background: var(--green-l); color: #fff; border-radius: 10px; padding: 2px 10px; font-size: 14px; }
 .pv-note { color: #fff; opacity: .85; text-align: center; max-width: 640px; margin: 18px 0 30px; font-size: 16px; line-height: 1.6; }
+.pv-fast { color: #fff; font-size: 18px; display: flex; align-items: center; gap: 8px; margin-top: 10px; background: rgba(0,0,0,.2); padding: 8px 16px; border-radius: 14px; cursor: pointer; min-height: 44px; }
+.pv-fast input { width: 22px; height: 22px; }
 .pv-back { position: fixed; right: 10px; top: 62px; z-index: 40; opacity: .92; }
 #playWrap { padding: 0; justify-content: flex-start; align-items: stretch; }
 @media (max-width: 600px) { #hub { padding-top: 40px; } }
@@ -33,6 +35,7 @@
   <section class="screen on" id="hub">
     <h1 class="logo">미니게임 올림픽<small>✨ 게임 미리보기 ✨</small></h1>
     <img class="wait-bear" id="bear" alt="산타모자를 쓴 곰 캐릭터" style="width:130px;height:130px">
+    <label class="pv-fast"><input type="checkbox" id="fast"> ⚡ 빠른 테스트 (달라진 곳 찾기: 관찰 10초 · 찾기 30초)</label>
     <div class="pv-grid" id="grid"></div>
     <p class="pv-note">게임을 누르면 3, 2, 1 카운트다운 후 시작해요. 실제 게임에서는 선생님이 시작할 때 정한 번호로 문제를 만들기 때문에 모든 학생이 똑같은 물병 배치·계단·숫자판을 받아요. 실제 수업에서는 선생님 화면(host.html)이 게임을 시작하고, 결과는 Supabase로 모여 순위와 점수가 매겨져요. 이 미리보기에서는 혼자서 게임만 해볼 수 있어요.</p>
   </section>
@@ -57,7 +60,7 @@ import { fmtTime } from './js/scoring.js';
   function open(i) {
     $('hub').classList.remove('on'); $('playWrap').classList.add('on');
     document.body.classList.add('playing'); snow.stop(); $('back').hidden = false;
-    run = runGame({ root: $('playWrap'), gameIdx: i, seed: 20261225, preview: true });
+    run = runGame({ root: $('playWrap'), gameIdx: i, seed: 20261225, preview: true, fast: $('fast').checked });
   }
   function close() {
     run && run.destroy(); run = null;

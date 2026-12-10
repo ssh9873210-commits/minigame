@@ -42,21 +42,28 @@ export function makeMarker({ pics, zones, max, sfx, onChange, toastEl }) {
     toastEl.textContent = t; toastEl.classList.remove('show'); void toastEl.offsetWidth; toastEl.classList.add('show');
   }
   pics.forEach((p) => p.addEventListener('pointerdown', onTap));
+  function grade() {
+    const credited = new Set(), oks = [];
+    for (const m of marks) {
+      const zi = zones.findIndex((z, i) => !credited.has(i) && inZone(z, m.x, m.y));
+      oks.push(zi >= 0); if (zi >= 0) credited.add(zi);
+    }
+    return { score: credited.size, credited, oks };
+  }
   return {
     get count() { return marks.length; },
     enable(v) { enabled = v; },
+    /** 표시 위치 목록 (저장용) */
+    list: () => marks.map((m) => [Math.round(m.x * 1e4) / 1e4, Math.round(m.y * 1e4) / 1e4]),
+    load(list) { list.forEach(([x, y]) => add(x, y)); onChange && onChange(marks.length); },
+    /** 채점만 (화면에 공개하지 않음) */
+    evaluate() { return grade().score; },
     /** 채점 + 정답 공개. 한 정답 구역은 한 번만 인정 */
     review() {
       if (reviewed) return reviewed;
       enabled = false;
-      const credited = new Set();
-      let score = 0;
-      for (const m of marks) {
-        const zi = zones.findIndex((z, i) => !credited.has(i) && inZone(z, m.x, m.y));
-        const ok = zi >= 0;
-        if (ok) { credited.add(zi); score++; }
-        m.els.forEach((el) => { el.classList.add(ok ? 'ok' : 'bad'); el.textContent = ok ? '' : '✕'; });
-      }
+      const { score, credited, oks } = grade();
+      marks.forEach((m, k) => { const ok = oks[k]; m.els.forEach((el) => { el.classList.add(ok ? 'ok' : 'bad'); el.textContent = ok ? '' : '✕'; }); });
       zones.forEach((z, i) => {
         if (credited.has(i)) return;
         pics.forEach((p) => {

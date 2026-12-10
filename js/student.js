@@ -23,7 +23,7 @@ let B, me = null, room = null, runner = null, runnerRound = null, unsub = null, 
 if (params.has('play')) {
   const gi = Math.max(0, Math.min(GAMES.length - 1, Number(params.get('play')) - 1));
   show('play');
-  runGame({ root: $('play'), gameIdx: gi, seed: Number(params.get('seed')) || 12345, preview: true, onSubmit: (r) => console.log('result', r) });
+  runGame({ root: $('play'), gameIdx: gi, seed: Number(params.get('seed')) || 12345, preview: true, fast: params.has('fast'), onSubmit: (r) => console.log('result', r) });
 } else {
   init();
 }
@@ -86,7 +86,7 @@ function render() {
     case 'intro': {
       const g = GAMES[s.game];
       $('introTitle').textContent = `${g.emoji} ${s.game + 1}번째 게임 · ${g.title}`;
-      $('introRules').innerHTML = g.rules.map((x) => `<li>${esc(x)}</li>`).join('');
+      $('introRules').innerHTML = g.rules.map((x) => `<li>${esc(x)}</li>`).join('') + (s.fast && g.id === 'memory' ? '<li>⚡ 빠른 테스트 모드: 관찰 10초 · 찾기 30초</li>' : '');
       show('intro'); sfx.bells(); break;
     }
     case 'playing': {
@@ -96,7 +96,7 @@ function render() {
       show('play');
       runnerRound = s.round;
       runner = runGame({
-        root: $('play'), gameIdx: s.game, seed: s.seed, storeKey: `mg_start_${me.room_code}_${s.round}`,
+        root: $('play'), gameIdx: s.game, seed: s.seed, fast: !!s.fast, storeKey: `mg_start_${me.room_code}_${s.round}`,
         onSubmit: async (res) => {
           localStorage.setItem(doneKey(s.round), JSON.stringify(res));
           const row = { room_code: me.room_code, round: s.round, player_id: me.id, score: res.score, cleared: res.cleared, time_ms: res.time_ms };
@@ -122,6 +122,12 @@ function renderResult(s) {
   $('resMine').innerHTML = mine
     ? `${mine.rank ? `<b>${mine.rank}등</b>` : '<b>완주 실패</b>'} · ${esc(mine.text)}<br><span style="color:var(--green)">+${mine.pts}점 획득!</span>`
     : '이번 게임에는 참여하지 않았어요';
+  // 틀린 그림 찾기: 내 답 확인 (정답은 게임이 끝난 뒤에만 공개)
+  const saved = JSON.parse(localStorage.getItem(doneKey(s.round)) || 'null');
+  if (g.hideAnswers && saved && saved.marks) {
+    $('resMine').insertAdjacentHTML('beforeend', '<br><button class="btn small gold" id="myAns" style="margin-top:10px">🔍 내 답 확인하기</button>');
+    $('myAns').onclick = async () => (await import('./games/spot.js')).showAnswers(saved.marks);
+  }
   $('resList').innerHTML = rr.map((x, i) => li(x.rank ? x.rank + '등' : '-', x.name, x.text, '+' + x.pts, x.id === me.id, i)).join('');
   show('result');
   if (mine && mine.rank && mine.rank <= 3) { confetti(160); sfx.win(); } else sfx.bells();
