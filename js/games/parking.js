@@ -15,9 +15,9 @@ function dark(hex, t) {
 }
 
 /** 위에서 본 자동차 (가로 그림, 앞=오른쪽). 세로 차는 회전 */
-const W2 = ['sedan', 'compact', 'taxi', 'police', 'sports', 'van', 'convertible', 'ambulance', 'pickup', 'icecream', 'racer'];
+const W2 = ['sedan', 'compact', 'taxi', 'police', 'sports', 'van', 'convertible', 'ambulance', 'pickup', 'icecream', 'sedan2'];
 const W3 = ['box', 'gift', 'bus', 'tanker'];
-const BODY2 = { sedan: ['#7ec8e3', '#8bd17c'], compact: ['#ffa94d', '#e7a6f0'], sports: ['#3d8bfd', '#ff8a3d'], van: ['#a7d8f0', '#b8e06a'], convertible: ['#6fd3c4', '#ffd166'], pickup: ['#9fb4ff', '#c79bf2'], icecream: ['#ff9fb2'], racer: ['#8e5cf7', '#21b573'], ambulance: ['#ffffff'] };
+const BODY2 = { sedan: ['#7ec8e3', '#8bd17c'], compact: ['#ffa94d', '#e7a6f0'], sports: ['#3d8bfd', '#ff8a3d'], van: ['#a7d8f0', '#b8e06a'], convertible: ['#6fd3c4', '#ffd166'], pickup: ['#9fb4ff', '#ffb38a'], icecream: ['#ff9fb2'], sedan2: ['#c79bf2'], ambulance: ['#ffffff'] };
 const BODY3 = { box: ['#4a90e2', '#2fb59a', '#9b6ad6'], gift: ['#2e9e5b', '#3d7bd9'], bus: ['#f2b632', '#3aa676'], tanker: ['#e07b39', '#5c6bc0'] };
 
 function wheels(L, xs) { return xs.map((f) => `<rect x="${L * f - 13}" y="5" width="26" height="14" rx="6" fill="#2b2b33"/><rect x="${L * f - 13}" y="81" width="26" height="14" rx="6" fill="#2b2b33"/>`).join(''); }
@@ -68,14 +68,6 @@ function draw(kind, len, color, hero) {
         <path d="M${L * 0.12} 50 L${L * 0.38} 38 L${L * 0.38} 62z" fill="#e0a65a" stroke="#b87a35" stroke-width="2"/>
         <circle cx="${L * 0.42}" cy="44" r="10" fill="#ffd1dc"/><circle cx="${L * 0.42}" cy="57" r="10" fill="#fff1b8"/><circle cx="${L * 0.5}" cy="50" r="10" fill="#c58b5a"/><circle cx="${L * 0.56}" cy="50" r="5" fill="#ff3b4a"/>
         <path d="M${L * 0.76} 24 q14 26 0 52" fill="none" stroke="${GLD}" stroke-width="10" stroke-linecap="round"/>` + lights(L);
-    } else if (kind === 'racer') { // 경주용 차: 바퀴가 드러난 날렵한 차
-      s += `<rect x="${L * 0.12}" y="4" width="34" height="22" rx="7" fill="#2b2b33"/><rect x="${L * 0.12}" y="74" width="34" height="22" rx="7" fill="#2b2b33"/>
-        <rect x="${L * 0.7}" y="8" width="30" height="20" rx="7" fill="#2b2b33"/><rect x="${L * 0.7}" y="72" width="30" height="20" rx="7" fill="#2b2b33"/>
-        <rect x="8" y="14" width="18" height="72" rx="5" fill="${ln}"/>
-        <rect x="${L - 26}" y="16" width="16" height="68" rx="5" fill="${ln}"/>
-        <path d="M18 34 Q${L * 0.3} 28 ${L * 0.6} 36 L${L - 14} 44 L${L - 14} 56 L${L * 0.6} 64 Q${L * 0.3} 72 18 66z" fill="${color}" stroke="${ln}" stroke-width="3.5"/>
-        <circle cx="${L * 0.44}" cy="50" r="11" fill="#ffe14d" stroke="#2b2b33" stroke-width="3"/>
-        <circle cx="${L * 0.24}" cy="50" r="11" fill="#fff"/><text x="${L * 0.24}" y="55" font-size="14" font-weight="700" text-anchor="middle" fill="#222" font-family="sans-serif">7</text>`;
     } else if (kind === 'van') {
       s += wheels(L, [0.22, 0.78]) + `<rect x="6" y="11" width="${L - 12}" height="78" rx="18" fill="${color}" stroke="${ln}" stroke-width="4"/>
         <rect x="14" y="20" width="${L * 0.66}" height="60" rx="10" fill="${mix(color, 0.5)}" stroke="${ln}" stroke-width="3"/>
