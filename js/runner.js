@@ -9,6 +9,7 @@ const loaders = {
   memory: () => import('./games/memory.js'),
   numbers: () => import('./games/numbers.js'),
   parking: () => import('./games/parking.js'),
+  cube: () => import('./games/cube.js'),
 };
 
 /** 한 라운드 실행: 카운트다운 → 게임 → (완료/시간종료) → onSubmit({score, cleared, time_ms}) */
@@ -67,17 +68,20 @@ async function start({ root, gameIdx, seed, storeKey, onSubmit, preview = false,
     game.stop && game.stop();
     const out = { score: res.score | 0, cleared: !!res.cleared, time_ms };
     if (res.marks) out.marks = res.marks;
-    if (res.cleared) { sfx.win(); confetti(140); } else if (timeout && !res.reviewMs) sfx.bells();
+    // 정답 여부를 숨기는 게임은 맞아도 축하 효과 없음
+    const celebrate = res.cleared && !res.revealLater;
+    if (celebrate) { sfx.win(); confetti(140); } else if (timeout && !res.reviewMs) sfx.bells();
     const ov = document.createElement('div'); ov.className = 'overlay-msg';
-    ov.innerHTML = `<div class="big-msg">${timeout ? '⏰ 시간 종료!' : res.cleared ? '🎉 완료!' : '📮 제출 완료!'}</div>
+    ov.innerHTML = `<div class="big-msg">${timeout ? '⏰ 시간 종료!' : celebrate ? '🎉 완료!' : '📮 제출 완료!'}</div>
       <div class="card center" style="font-size:24px">${recordText(def, out)}${res.revealLater ? '<div style="font-size:19px;margin-top:6px;color:var(--green)">🤫 정답은 게임이 모두 끝나면 공개돼요!</div>' : ''}<div class="muted" style="font-size:18px;margin-top:8px">${preview ? '미리보기 모드' : '다른 친구들을 기다리는 중... 🎄'}</div>${preview && res.revealLater ? '<button class="btn small gold" style="margin-top:12px">(미리보기) 정답 확인하기</button>' : ''}</div>`;
     const rb = ov.querySelector('button'); if (rb) rb.onclick = () => game.reveal && game.reveal();
-    setTimeout(() => stage.appendChild(ov), res.reviewMs || (res.cleared ? 900 : 200));
+    setTimeout(() => stage.appendChild(ov), res.reviewMs || (celebrate ? 900 : 200));
     onSubmit && onSubmit(out);
   }
 }
 
 export function recordText(def, r) {
+  if (def.id === 'cube') return r.score > 0 ? `내 답 <b>${r.score}</b>개 · ${fmtTime(r.time_ms)}` : '시간 안에 제출하지 못했어요';
   if (def.hideAnswers) return `표시 <b>${(r.marks || []).length}</b>곳 제출 · ${fmtTime(r.time_ms)}`;
   if (def.rank === 'scoreTime') return `정답 <b>${r.score}</b>개 · ${fmtTime(r.time_ms)}`;
   if (def.rank === 'score') return `정답 <b>${r.score}</b>개`;

@@ -19,7 +19,7 @@ function show(id) {
 const params = new URLSearchParams(location.search);
 let B, me = null, room = null, runner = null, runnerRound = null, unsub = null, lastPhaseKey = '';
 
-// ---------- 미리보기: index.html?play=1 (1~6) ----------
+// ---------- 미리보기: index.html?play=1 (1~7) ----------
 if (params.has('play')) {
   const gi = Math.max(0, Math.min(GAMES.length - 1, Number(params.get('play')) - 1));
   show('play');
@@ -120,7 +120,7 @@ function renderResult(s) {
   const rr = s.roundResult || [];
   const mine = rr.find((x) => x.id === me.id);
   $('resMine').innerHTML = mine
-    ? `${mine.rank ? `<b>${mine.rank}등</b>` : '<b>완주 실패</b>'} · ${esc(mine.text)}<br><span style="color:var(--green)">+${mine.pts}점 획득!</span>`
+    ? `${mine.rank ? `<b>${mine.rank}등</b>` : g.id === 'cube' ? '<b>아쉬워요!</b>' : '<b>완주 실패</b>'} · ${esc(mine.text)}<br><span style="color:var(--green)">+${mine.pts}점 획득!</span>`
     : '이번 게임에는 참여하지 않았어요';
   // 틀린 그림 찾기: 내 답 확인 (정답은 게임이 끝난 뒤에만 공개)
   const saved = JSON.parse(localStorage.getItem(doneKey(s.round)) || 'null');

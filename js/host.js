@@ -178,7 +178,7 @@ function podium(el, top) {
 }
 function renderResult() {
   const g = GAMES[state.game];
-  $('showKey').hidden = !(g.id === 'spot' || g.id === 'memory');
+  $('showKey').hidden = !['spot', 'memory', 'cube'].includes(g.id);
   $('resTitle').textContent = `${g.emoji} ${g.title} 결과`;
   const rr = state.roundResult || [];
   podium($('podium'), rr.filter((x) => x.rank));
@@ -187,7 +187,7 @@ function renderResult() {
 }
 $('showKey').onclick = async () => {
   const g = GAMES[state.game];
-  const mod = g.id === 'spot' ? await import('./games/spot.js') : await import('./games/memory.js');
+  const mod = g.id === 'spot' ? await import('./games/spot.js') : g.id === 'cube' ? await import('./games/cube.js') : await import('./games/memory.js');
   mod.showKey();
 };
 $('toBoard').onclick = () => setState({ phase: 'leaderboard' });

@@ -14,8 +14,9 @@ export function fmtTime(ms) {
 }
 
 export function resultText(game, r) {
-  if (!r) return game.rank === 'clearTime' ? '미완주' : '미제출';
+  if (!r) return game.rank === 'clearTime' && !game.hideAnswers ? '미완주' : '미제출';
   const t = fmtTime(r.time_ms);
+  if (game.id === 'cube') return r.score > 0 ? `${r.cleared ? '정답' : '오답'} ${r.score}개 · ${t}` : '미제출';
   switch (game.rank) {
     case 'scoreTime': return `${r.score}개 · ${r.time_ms >= game.limitMs ? '시간 종료' : t}`;
     case 'score': return `${r.score}개`;
