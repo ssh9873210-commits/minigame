@@ -1,0 +1,213 @@
+import { getBackend } from './backend.js';
+import { startSnow, toggleMute, isMuted, sfx, confetti, esc } from './fx.js';
+import { bearDataURL } from './bear.js';
+import { GAMES } from './games/index.js';
+import { rankRound, rankBoard, fmtTime, resultText } from './scoring.js';
+
+const $ = (id) => document.getElementById(id);
+startSnow($('snow'), 90);
+$('setupBear').src = bearDataURL(220, { arm: 0.8, mood: 'yay' });
+$('muteBtn').textContent = isMuted() ? '🔇' : '🔊';
+$('muteBtn').onclick = () => ($('muteBtn').textContent = toggleMute() ? '🔇' : '🔊');
+
+const COUNTDOWN_MS = 3700, GRACE_MS = 5000;
+let B, code = null, state = null, players = [], results = new Map(), unsubs = [], playStart = 0, timerRaf = 0, finalizing = false;
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id));
+  $('hbar').hidden = id === 'setup';
+}
+
+(async function init() {
+  B = await getBackend();
+  $('modeBadge').textContent = B.mode === 'local' ? '로컬 테스트 모드 (config.js에 Supabase 키를 넣으면 온라인 모드)' : 'Supabase 연결됨';
+  const saved = localStorage.getItem('mg_host');
+  if (saved) {
+    const r = await B.getRoom(saved).catch(() => null);
+    if (r) { $('resumeBox').hidden = false; $('resumeRoom').textContent = `▶ 이어서 진행 (코드 ${saved})`; $('resumeRoom').onclick = () => open(r); }
+  }
+  show('setup');
+})();
+
+$('newRoom').onclick = async () => {
+  try {
+    let c;
+    for (let i = 0; i < 10; i++) { c = String(1000 + Math.floor(Math.random() * 9000)); if (!(await B.getRoom(c))) break; }
+    const r = await B.createRoom(c, { phase: 'lobby', round: 0, game: null, done: [], board: [] });
+    localStorage.setItem('mg_host', c);
+    open(r);
+  } catch (e) { console.error(e); $('setupErr').textContent = '방 만들기 실패: ' + (e.message || e); }
+};
+
+async function open(r) {
+  code = r.code; state = r.state;
+  unsubs.forEach((u) => u()); unsubs = [];
+  players = await B.listPlayers(code);
+  $('hCode').textContent = code; $('codeBig').textContent = code;
+  const url = new URL('index.html', location.href); url.search = '';
+  $('joinUrl').textContent = url.href.replace(/index\.html$/, '');
+  unsubs.push(B.onPlayers(code, (p) => { if (!players.find((x) => x.id === p.id)) { players.push(p); sfx.pop(); renderPlayers(true); updatePlayCount(); } }));
+  unsubs.push(B.onResults(code, (row) => { if (state.phase === 'playing' && row.round === state.round && !results.has(row.player_id)) { results.set(row.player_id, row); onResult(); } }));
+  if (state.phase === 'playing') { // 새로고침 복구
+    results = new Map((await B.listResults(code, state.round)).map((x) => [x.player_id, x]));
+    playStart = performance.now() - Math.min(Date.now() - (state.startedAt || Date.now()), GAMES[state.game].limitMs);
+  }
+  render();
+}
+
+async function setState(patch) {
+  state = { ...state, ...patch };
+  await B.setState(code, state);
+  render();
+}
+
+function render() {
+  $('hCount').textContent = players.length;
+  cancelAnimationFrame(timerRaf);
+  switch (state.phase) {
+    case 'intro': return renderIntro();
+    case 'playing': return renderPlaying();
+    case 'round_result': return renderResult();
+    case 'leaderboard': case 'final': return renderBoard();
+    default: return renderLobby();
+  }
+}
+
+// ---------- 로비 ----------
+function renderLobby() {
+  $('gameCards').innerHTML = GAMES.map((g, i) => `<button class="gcard ${state.done.includes(i) ? 'done' : ''}" data-i="${i}"><span class="n">${i + 1}번째</span><span class="e">${g.emoji}</span>${g.title}</button>`).join('');
+  $('gameCards').querySelectorAll('.gcard').forEach((b) => (b.onclick = () => setState({ phase: 'intro', game: Number(b.dataset.i) })));
+  renderPlayers(false);
+  show('lobby');
+}
+function renderPlayers(animLast) {
+  $('hCount').textContent = players.length;
+  const tot = new Map((state.board || []).map((b) => [b.id, b]));
+  $('players').innerHTML = players.length
+    ? players.map((p, i) => `<span class="pchip" style="${animLast && i < players.length - 1 ? 'animation:none' : ''}">🎅 ${esc(p.nickname)} ${tot.get(p.id) ? `<small>${p.total}점</small>` : ''}<button data-id="${p.id}" title="내보내기">✕</button></span>`).join('')
+    : '<div class="big-msg muted">친구들이 들어오기를 기다리는 중... ❄️</div>';
+  $('players').querySelectorAll('button[data-id]').forEach((b) => (b.onclick = async () => {
+    const p = players.find((x) => x.id === b.dataset.id);
+    if (!p || !confirm(`'${p.nickname}' 학생을 내보낼까요? (점수도 사라져요)`)) return;
+    await B.removePlayer(p.id); players = players.filter((x) => x.id !== p.id); renderPlayers(false);
+  }));
+}
+$('showBoard').onclick = () => setState({ phase: 'leaderboard', board: rankBoard(players, ranksOf(state.board)) });
+$('toFinal').onclick = () => setState({ phase: 'final', board: rankBoard(players, ranksOf(state.board)) });
+
+// ---------- 게임 소개 ----------
+function renderIntro() {
+  const g = GAMES[state.game];
+  $('introTitle').textContent = `${g.emoji} ${state.game + 1}번째 게임 · ${g.title}`;
+  $('introRules').innerHTML = g.rules.map((x) => `<li>${esc(x)}</li>`).join('');
+  show('intro');
+}
+$('introBack').onclick = () => setState({ phase: 'lobby' });
+$('startGame').onclick = async () => {
+  $('startGame').disabled = true;
+  results = new Map(); finalizing = false;
+  playStart = performance.now();
+  await setState({ phase: 'playing', round: (state.round || 0) + 1, seed: Math.floor(Math.random() * 1e9), startedAt: Date.now() });
+  $('startGame').disabled = false;
+  sfx.go();
+};
+
+// ---------- 진행 중 ----------
+function renderPlaying() {
+  const g = GAMES[state.game];
+  $('playTitle').textContent = `${g.emoji} ${g.title}`;
+  $('statLabel').textContent = g.endAfter ? `완주 (${g.endAfter}명이면 종료)` : '제출';
+  renderLive(); show('playing');
+  const tick = () => {
+    const el = performance.now() - playStart - COUNTDOWN_MS;
+    const left = g.limitMs - Math.max(0, el);
+    $('playTimer').textContent = el < 0 ? '준비' : fmtTime(Math.max(0, left)).slice(0, -3);
+    if (left < -GRACE_MS) return finalize();
+    timerRaf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+function updatePlayCount() {
+  if (state.phase !== 'playing') return;
+  const g = GAMES[state.game];
+  const n = g.endAfter ? [...results.values()].filter((r) => r.cleared).length : results.size;
+  $('playCount').textContent = `${n} / ${players.length}`;
+}
+function renderLive() {
+  const g = GAMES[state.game];
+  updatePlayCount();
+  const arr = [...results.values()].sort((a, b) => b.cleared - a.cleared || (g.rank === 'clearTime' ? a.time_ms - b.time_ms : b.score - a.score || a.time_ms - b.time_ms));
+  const name = (id) => players.find((p) => p.id === id)?.nickname || '?';
+  $('liveList').innerHTML = arr.map((r, i) => `<li style="animation-delay:0ms"><span class="rk">✔</span><span>${esc(name(r.player_id))}</span><span class="sub">${esc(resultText(g, r))}</span><span></span></li>`).join('');
+}
+function onResult() {
+  sfx.tap(); renderLive();
+  const g = GAMES[state.game];
+  const cleared = [...results.values()].filter((r) => r.cleared).length;
+  if (results.size >= players.length) setTimeout(finalize, 1200);
+  else if (g.endAfter && cleared >= g.endAfter) setTimeout(finalize, 800);
+}
+$('endNow').onclick = () => { if (confirm('지금 게임을 끝내고 결과를 집계할까요?\n(아직 제출하지 않은 학생은 기록이 없는 것으로 처리돼요)')) finalize(); };
+
+async function finalize() {
+  if (finalizing || state.phase !== 'playing') return;
+  finalizing = true; cancelAnimationFrame(timerRaf);
+  try {
+    const fresh = await B.listResults(code, state.round);
+    for (const r of fresh) results.set(r.player_id, r);
+    players = await B.listPlayers(code);
+    const prev = players.some((p) => p.total > 0) ? ranksOf(rankBoard(players)) : {};
+    const rr = rankRound(state.game, players, [...results.values()]);
+    const pts = new Map(rr.map((x) => [x.id, x.pts]));
+    for (const p of players) p.total = (p.total || 0) + (pts.get(p.id) || 0);
+    await B.saveTotals(players);
+    const done = [...new Set([...(state.done || []), state.game])];
+    await setState({ phase: 'round_result', roundResult: rr, board: rankBoard(players, prev), done });
+  } catch (e) { console.error(e); alert('결과 집계 중 오류: ' + (e.message || e)); finalizing = false; }
+}
+const ranksOf = (board) => Object.fromEntries((board || []).map((b) => [b.id, b.rank]));
+
+// ---------- 결과 ----------
+function podium(el, top) {
+  const order = [top[1], top[0], top[2]];
+  el.innerHTML = order.map((x, i) => x ? `<div class="p"><div class="nm">${esc(x.name)}</div><b>${[2, 1, 3][i]}</b></div>` : '<div class="p"></div>').join('');
+}
+function renderResult() {
+  const g = GAMES[state.game];
+  $('resTitle').textContent = `${g.emoji} ${g.title} 결과`;
+  const rr = state.roundResult || [];
+  podium($('podium'), rr.filter((x) => x.rank));
+  $('resList').innerHTML = rr.map((x, i) => `<li style="animation-delay:${Math.min(i, 25) * 50}ms"><span class="rk">${x.rank ? x.rank + '등' : '-'}</span><span>${esc(x.name)}</span><span class="sub">${esc(x.text)}</span><span class="pts">+${x.pts}</span></li>`).join('');
+  show('result'); confetti(180); sfx.win();
+}
+$('toBoard').onclick = () => setState({ phase: 'leaderboard' });
+
+function renderBoard() {
+  const final = state.phase === 'final';
+  $('boardTitle').textContent = final ? '🎉 최종 순위 🎉' : '🏆 누적 순위';
+  const bd = state.board || [];
+  podium($('boardPodium'), bd);
+  $('boardPodium').hidden = !final;
+  $('boardList').innerHTML = bd.map((x, i) => {
+    const d = x.prev ? x.prev - x.rank : 0;
+    const delta = d > 0 ? `<span class="delta up">▲${d}</span>` : d < 0 ? `<span class="delta down">▼${-d}</span>` : '<span class="delta muted">-</span>';
+    return `<li style="animation-delay:${Math.min(i, 25) * 50}ms"><span class="rk">${x.rank}등</span><span>${esc(x.name)}</span>${delta}<span class="pts">${x.total}점</span></li>`;
+  }).join('');
+  $('toLobby').textContent = final ? '로비로' : '다음 게임 ▶';
+  show('board');
+  if (final) { confetti(300); setTimeout(() => confetti(200, 0.2), 700); setTimeout(() => confetti(200, 0.8), 1200); sfx.win(); } else sfx.bells();
+}
+$('toLobby').onclick = () => setState({ phase: 'lobby' });
+
+// ---------- 메뉴 ----------
+$('hMenu').onclick = () => ($('menu').hidden = false);
+$('mClose').onclick = () => ($('menu').hidden = true);
+$('mLobby').onclick = () => { $('menu').hidden = true; finalizing = false; setState({ phase: 'lobby' }); };
+$('mReset').onclick = async () => {
+  if (!confirm('모든 학생의 점수를 0점으로 만들까요?')) return;
+  players = await B.listPlayers(code); players.forEach((p) => (p.total = 0));
+  await B.saveTotals(players);
+  $('menu').hidden = true;
+  setState({ phase: 'lobby', board: [], done: [] });
+};
+$('mNew').onclick = () => { if (confirm('지금 방을 닫고 새 방을 만들까요?')) { localStorage.removeItem('mg_host'); location.reload(); } };

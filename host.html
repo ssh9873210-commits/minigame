@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>미니게임 올림픽 - 선생님 화면 🎄</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/host.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎅</text></svg>">
+</head>
+<body class="host">
+<canvas id="snow"></canvas>
+<div class="lights"></div>
+<div class="app">
+  <header class="hbar" id="hbar" hidden>
+    <span class="hlogo">🎄 미니게임 올림픽</span>
+    <span class="hcode">게임 코드 <b id="hCode"></b></span>
+    <span class="hcount">👥 <b id="hCount">0</b>명</span>
+    <button class="btn ghost" id="hMenu">⚙️</button>
+  </header>
+
+  <section class="screen" id="setup">
+    <h1 class="logo">미니게임 올림픽<small>선생님(호스트) 화면</small></h1>
+    <img class="wait-bear" id="setupBear" alt="">
+    <div class="card center" style="width:min(460px,92vw)">
+      <button class="btn wide" id="newRoom">🎁 새 게임방 만들기</button>
+      <div id="resumeBox" hidden style="margin-top:14px"><button class="btn green wide" id="resumeRoom"></button></div>
+      <div class="err" id="setupErr"></div>
+    </div>
+  </section>
+
+  <section class="screen" id="lobby">
+    <div class="lobby-top">
+      <div class="card code-card">
+        <div class="muted">아래 주소로 접속해서 코드를 입력하세요</div>
+        <div class="join-url" id="joinUrl"></div>
+        <div class="code-big" id="codeBig"></div>
+      </div>
+      <div class="card games-card">
+        <div class="gc-title">게임 선택 <span class="muted" style="font-size:16px">(눌러서 시작)</span></div>
+        <div class="game-cards" id="gameCards"></div>
+        <div class="row" style="justify-content:flex-end;margin-top:10px;gap:8px">
+          <button class="btn small gold" id="showBoard">🏆 누적 순위</button>
+          <button class="btn small green" id="toFinal">🎉 최종 시상식</button>
+        </div>
+      </div>
+    </div>
+    <div class="players" id="players"></div>
+  </section>
+
+  <section class="screen" id="intro">
+    <div class="card" style="width:min(820px,94vw)">
+      <h2 class="game-title" id="introTitle"></h2>
+      <ul class="rules" id="introRules" style="font-size:28px"></ul>
+    </div>
+    <div class="row" style="margin-top:22px">
+      <button class="btn ghost" id="introBack">← 뒤로</button>
+      <button class="btn green" id="startGame" style="font-size:34px;padding:16px 50px">▶ 시작!</button>
+    </div>
+  </section>
+
+  <section class="screen" id="playing">
+    <h2 class="logo" id="playTitle" style="font-size:44px"></h2>
+    <div class="play-stats">
+      <div class="card stat"><div class="muted">남은 시간</div><div class="stat-v" id="playTimer">--</div></div>
+      <div class="card stat"><div class="muted" id="statLabel">제출</div><div class="stat-v" id="playCount">0 / 0</div></div>
+    </div>
+    <ol class="rank-list live" id="liveList"></ol>
+    <div class="row" style="margin-top:12px"><button class="btn small" id="endNow">⏹ 지금 종료하고 결과 보기</button></div>
+  </section>
+
+  <section class="screen" id="result">
+    <h2 class="logo" id="resTitle" style="font-size:44px"></h2>
+    <div class="podium" id="podium"></div>
+    <ol class="rank-list" id="resList"></ol>
+    <div class="row" style="margin-top:12px"><button class="btn gold" id="toBoard">🏆 누적 순위 보기</button></div>
+  </section>
+
+  <section class="screen" id="board">
+    <h2 class="logo" id="boardTitle" style="font-size:44px">🏆 누적 순위</h2>
+    <div class="podium" id="boardPodium"></div>
+    <ol class="rank-list" id="boardList"></ol>
+    <div class="row" style="margin-top:12px"><button class="btn green" id="toLobby">다음 게임 ▶</button></div>
+  </section>
+</div>
+<button class="btn ghost mute-btn" id="muteBtn">🔊</button>
+<div class="mode-badge" id="modeBadge"></div>
+<div class="modal" id="menu" hidden>
+  <div class="card">
+    <div style="margin-bottom:12px">⚙️ 설정</div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <button class="btn small green" id="mLobby">로비(게임 선택)로 이동</button>
+      <button class="btn small gold" id="mReset">점수 모두 0점으로 초기화</button>
+      <button class="btn small" id="mNew">방 닫고 새 방 만들기</button>
+      <button class="btn small ghost" style="color:var(--ink)" id="mClose">닫기</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="js/host.js"></script>
+</body>
+</html>

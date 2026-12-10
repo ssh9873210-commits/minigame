@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>미니게임 올림픽 🎄</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/games.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="lights"></div>
+<div class="app">
+  <!-- 입장 -->
+  <section class="screen" id="join">
+    <h1 class="logo">미니게임 올림픽<small>✨ Merry Christmas & Happy New Year ✨</small></h1>
+    <img class="wait-bear" id="joinBear" alt="">
+    <form class="card ribbon" id="joinForm" style="width:min(420px,92vw)">
+      <div class="field"><label>게임 코드</label><input class="big" id="code" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="0000"></div>
+      <div class="field"><label>닉네임</label><input class="big" id="nick" maxlength="10" autocomplete="off" placeholder="이름을 입력해요"></div>
+      <button class="btn wide" type="submit">입장하기 🎁</button>
+      <div class="err" id="joinErr"></div>
+    </form>
+  </section>
+  <!-- 대기 -->
+  <section class="screen" id="wait">
+    <img class="wait-bear" id="waitBear" alt="">
+    <div class="big-msg" id="waitMsg">선생님이 게임을 시작할 때까지 기다려요</div>
+    <div class="me-chip" id="meChip"></div>
+    <div class="muted center" style="color:#fff;margin-top:14px" id="meTotal"></div>
+  </section>
+  <!-- 게임 소개 -->
+  <section class="screen" id="intro">
+    <div class="card" style="width:min(640px,94vw)">
+      <h2 class="game-title" id="introTitle"></h2>
+      <ul class="rules" id="introRules"></ul>
+    </div>
+    <div class="big-msg">곧 시작해요! 준비~ 🎅</div>
+  </section>
+  <!-- 플레이 -->
+  <section class="screen" id="play"></section>
+  <!-- 라운드 결과 -->
+  <section class="screen" id="result">
+    <h2 class="logo" style="font-size:40px" id="resTitle"></h2>
+    <div class="card" style="padding:16px 22px;margin-bottom:14px"><div class="myres" id="resMine"></div></div>
+    <ol class="rank-list" id="resList"></ol>
+  </section>
+  <!-- 누적 순위 -->
+  <section class="screen" id="board">
+    <h2 class="logo" style="font-size:40px" id="boardTitle">🏆 누적 순위</h2>
+    <div class="card" style="padding:16px 22px;margin-bottom:14px"><div class="myres" id="boardMine"></div></div>
+    <ol class="rank-list" id="boardList"></ol>
+  </section>
+</div>
+<button class="btn ghost mute-btn" id="muteBtn">🔊</button>
+<div class="mode-badge" id="modeBadge"></div>
+<script type="module" src="js/student.js"></script>
+</body>
+</html>

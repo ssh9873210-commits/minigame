@@ -1,0 +1,29 @@
+.hbar { display: flex; align-items: center; gap: 18px; padding: 14px 18px 8px; color: #fff; font-size: 22px; z-index: 3; }
+.hbar .hlogo { flex: 1; font-size: 26px; text-shadow: 0 2px 0 var(--red-d); }
+.hbar .hcode b { background: var(--cream); color: var(--red); border-radius: 10px; padding: 2px 12px; font-size: 28px; letter-spacing: 3px; }
+.host .screen { padding-top: 8px; }
+.lobby-top { display: flex; gap: 18px; width: min(1200px, 96vw); align-items: stretch; flex-wrap: wrap; justify-content: center; }
+.code-card { text-align: center; flex: 1 1 320px; }
+.code-big { font-size: 110px; color: var(--red); letter-spacing: 14px; line-height: 1.1; text-shadow: 0 5px 0 var(--cream-d); }
+.join-url { font-size: 22px; color: var(--green); word-break: break-all; margin: 6px 0; user-select: text; }
+.games-card { flex: 2 1 560px; }
+.gc-title { font-size: 24px; margin-bottom: 10px; }
+.game-cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.gcard { background: #fff; border: 3px solid var(--cream-d); border-radius: 18px; padding: 12px 6px; text-align: center; cursor: pointer; font-family: inherit; font-size: 18px; color: var(--ink); box-shadow: 0 5px 0 var(--cream-d); transition: transform .1s; position: relative; }
+.gcard:hover { transform: translateY(-3px); border-color: var(--green-l); }
+.gcard .e { font-size: 44px; display: block; }
+.gcard .n { color: var(--red); font-size: 15px; }
+.gcard.done { background: #e9f6ee; }
+.gcard.done::after { content: '✔'; position: absolute; top: -10px; right: -8px; background: var(--green-l); color: #fff; width: 30px; height: 30px; border-radius: 50%; line-height: 30px; font-size: 18px; }
+.players { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 20px; width: min(1200px, 96vw); max-height: 34vh; overflow: auto; padding: 6px; }
+.pchip { background: #fff; border-radius: 999px; padding: 8px 14px 8px 18px; font-size: 22px; box-shadow: 0 4px 0 var(--cream-d); animation: popIn .4s cubic-bezier(.3,1.6,.5,1) both; display: flex; align-items: center; gap: 8px; }
+.pchip small { color: var(--green); }
+.pchip button { border: 0; background: #f2dede; color: var(--red); border-radius: 50%; width: 24px; height: 24px; cursor: pointer; font-size: 14px; opacity: .35; }
+.pchip:hover button { opacity: 1; }
+@keyframes popIn { from { transform: scale(0); } }
+.play-stats { display: flex; gap: 18px; margin-bottom: 14px; }
+.stat { text-align: center; min-width: 240px; padding: 14px 22px; }
+.stat-v { font-size: 56px; color: var(--red); font-variant-numeric: tabular-nums; }
+.rank-list.live { max-height: 44vh; }
+.host .rank-list { width: min(900px, 94vw); }
+.host .rank-list li { font-size: 26px; }

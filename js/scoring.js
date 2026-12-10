@@ -1,0 +1,62 @@
+import { GAMES } from './games/index.js';
+
+// 점수표
+const TABLE_STD = [[1, 6], [3, 5], [6, 4], [10, 3], [15, 2]]; // 16등~ 1점
+const TABLE_MEM = [[1, 5], [3, 4], [6, 3], [10, 2]];          // 11등~ 1점
+export function pointsFor(rank, table) {
+  for (const [maxRank, pts] of table) if (rank <= maxRank) return pts;
+  return 1;
+}
+
+export function fmtTime(ms) {
+  const s = ms / 1000, m = Math.floor(s / 60), r = s - m * 60;
+  return `${m}:${r.toFixed(2).padStart(5, '0')}`;
+}
+
+export function resultText(game, r) {
+  if (!r) return game.rank === 'clearTime' ? '미완주' : '미제출';
+  const t = fmtTime(r.time_ms);
+  switch (game.rank) {
+    case 'scoreTime': return `${r.score}개 · ${r.time_ms >= game.limitMs ? '시간 종료' : t}`;
+    case 'score': return `${r.score}개`;
+    default: return r.cleared ? `완주 ${t}` : (game.id === 'stairs' ? `최고 ${r.score}칸` : game.id === 'numbers' ? `${r.score}까지` : '미완료');
+  }
+}
+
+/** 라운드 순위 계산. 공동순위(1,1,3...) 방식 */
+export function rankRound(gameIdx, players, results) {
+  const game = GAMES[gameIdx];
+  const byId = new Map(results.map((r) => [r.player_id, r]));
+  const rows = players.map((p) => ({ id: p.id, name: p.nickname, r: byId.get(p.id) || null }));
+  const table = game.table === 'memory' ? TABLE_MEM : TABLE_STD;
+  const q = (ms) => Math.round(ms / 10); // 0.01초 단위로 비교
+  let cmp, eligible;
+  if (game.rank === 'scoreTime') {
+    // 많이 찾은 순 → 빨리 제출한 순 (시간 종료면 같은 시간 → 공동순위)
+    const key = (x) => [x.r ? x.r.score : -1, x.r ? q(Math.min(x.r.time_ms, game.limitMs)) : 1e12];
+    cmp = (a, b) => { const A = key(a), B = key(b); return B[0] - A[0] || A[1] - B[1]; };
+    eligible = () => true;
+  } else if (game.rank === 'score') {
+    cmp = (a, b) => (b.r ? b.r.score : -1) - (a.r ? a.r.score : -1);
+    eligible = () => true;
+  } else { // clearTime: 완주한 사람만 시간순, 나머지 1점
+    cmp = (a, b) => q(a.r.time_ms) - q(b.r.time_ms);
+    eligible = (x) => x.r && x.r.cleared;
+  }
+  const ok = rows.filter(eligible).sort(cmp);
+  const rest = rows.filter((x) => !eligible(x));
+  ok.forEach((x, i) => {
+    x.rank = i > 0 && cmp(ok[i - 1], x) === 0 ? ok[i - 1].rank : i + 1;
+    x.pts = pointsFor(x.rank, table);
+  });
+  // 미완주자: 기록이 있으면 참고용으로 정렬 (점수는 1점)
+  rest.sort((a, b) => (b.r ? b.r.score : -1) - (a.r ? a.r.score : -1));
+  rest.forEach((x) => { x.rank = null; x.pts = 1; });
+  return [...ok, ...rest].map((x) => ({ id: x.id, name: x.name, rank: x.rank, pts: x.pts, text: resultText(game, x.r) }));
+}
+
+export function rankBoard(players, prevRanks = {}) {
+  const sorted = [...players].sort((a, b) => b.total - a.total || a.nickname.localeCompare(b.nickname));
+  sorted.forEach((p, i) => { p._rank = i > 0 && sorted[i - 1].total === p.total ? sorted[i - 1]._rank : i + 1; });
+  return sorted.map((p) => ({ id: p.id, name: p.nickname, total: p.total, rank: p._rank, prev: prevRanks[p.id] ?? null }));
+}
