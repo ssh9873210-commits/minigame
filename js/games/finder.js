@@ -30,7 +30,7 @@ export function makeMarker({ pics, zones, max, sfx, onChange, toastEl }) {
     e.preventDefault();
     if (!enabled) return;
     const pic = e.currentTarget, [x, y] = relPos(pic, e);
-    const w = pic.clientWidth, h = pic.clientHeight, R = 26; // 표시 반지름(px)
+    const w = pic.clientWidth, h = pic.clientHeight, R = 20; // 표시를 지울 때 인정 범위(px)
     const hit = marks.findIndex((m) => Math.hypot((m.x - x) * w, (m.y - y) * h) < R);
     if (hit >= 0) { remove(hit); sfx.tap(); }
     else if (marks.length >= max) { sfx.bad(); toast(`표시는 ${max}개까지! 지우고 다시 표시해요`); return; }

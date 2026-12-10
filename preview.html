@@ -34,7 +34,7 @@
     <h1 class="logo">미니게임 올림픽<small>✨ 게임 미리보기 ✨</small></h1>
     <img class="wait-bear" id="bear" alt="산타모자를 쓴 곰 캐릭터" style="width:130px;height:130px">
     <div class="pv-grid" id="grid"></div>
-    <p class="pv-note">게임을 누르면 3, 2, 1 카운트다운 후 시작해요. 실제 수업에서는 선생님 화면(host.html)이 게임을 시작하고, 결과는 Supabase로 모여 순위와 점수가 매겨져요. 이 미리보기에서는 혼자서 게임만 해볼 수 있어요.</p>
+    <p class="pv-note">게임을 누르면 3, 2, 1 카운트다운 후 시작해요. 실제 게임에서는 선생님이 시작할 때 정한 번호로 문제를 만들기 때문에 모든 학생이 똑같은 물병 배치·계단·숫자판을 받아요. 실제 수업에서는 선생님 화면(host.html)이 게임을 시작하고, 결과는 Supabase로 모여 순위와 점수가 매겨져요. 이 미리보기에서는 혼자서 게임만 해볼 수 있어요.</p>
   </section>
   <section class="screen" id="playWrap"></section>
 </div>
@@ -52,12 +52,12 @@ import { fmtTime } from './js/scoring.js';
   $('bear').src = bearDataURL(220, { arm: 0.7, mood: 'yay' });
   $('muteBtn').textContent = isMuted() ? '🔇' : '🔊';
   $('muteBtn').onclick = () => ($('muteBtn').textContent = toggleMute() ? '🔇' : '🔊');
-  $('grid').innerHTML = GAMES.map((g, i) => `<button class="pv-card" data-i="${i}"><span class="e">${g.emoji}</span><span class="n">${i + 1}번째 게임</span><span class="t">${g.title}</span><span class="d">${g.rules.slice(0, 2).join(' ')}</span><span class="lim">${g.id === 'memory' ? '관찰 1:30 · 찾기 1:30' : g.id === 'numbers' ? '15명 완주 시 종료' : g.id === 'water' ? '제한 2:00 · 15명 완성 시 종료' : '제한 ' + fmtTime(g.limitMs).slice(0, -3)}</span></button>`).join('');
+  $('grid').innerHTML = GAMES.map((g, i) => `<button class="pv-card" data-i="${i}"><span class="e">${g.emoji}</span><span class="n">${i + 1}번째 게임</span><span class="t">${g.title}</span><span class="d">${g.rules.slice(0, 2).join(' ')}</span><span class="lim">${g.id === 'memory' ? '관찰 1:30 · 찾기 1:30' : '제한 ' + fmtTime(g.limitMs).slice(0, -3) + (g.endAfter ? ' · 15명 완주 시 종료' : '')}</span></button>`).join('');
   let run = null;
   function open(i) {
     $('hub').classList.remove('on'); $('playWrap').classList.add('on');
     document.body.classList.add('playing'); snow.stop(); $('back').hidden = false;
-    run = runGame({ root: $('playWrap'), gameIdx: i, seed: Math.floor(Math.random() * 1e9), preview: true });
+    run = runGame({ root: $('playWrap'), gameIdx: i, seed: 20261225, preview: true });
   }
   function close() {
     run && run.destroy(); run = null;

@@ -44,10 +44,10 @@
 @keyframes ghostup { to { transform: translateY(-40px) scale(1.6); opacity: 0; } }
 
 /* ---------- 표시하기 (틀린 그림 / 달라진 곳) ---------- */
-.mk { position: absolute; width: 46px; height: 46px; transform: translate(-50%,-50%); border-radius: 50%; border: 4px solid #ff2d55; box-shadow: 0 0 0 2px #fff, inset 0 0 0 2px #fff; pointer-events: none; animation: mkin .25s cubic-bezier(.3,1.7,.5,1) both; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: bold; color: #ff1744; text-shadow: 0 0 4px #fff; }
+.mk { position: absolute; width: 32px; height: 32px; transform: translate(-50%,-50%); border-radius: 50%; border: 3px solid #ff2d55; box-shadow: 0 0 0 1.5px #fff, inset 0 0 0 1.5px #fff; pointer-events: none; animation: mkin .25s cubic-bezier(.3,1.7,.5,1) both; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: bold; color: #ff1744; text-shadow: 0 0 4px #fff; }
 @keyframes mkin { from { transform: translate(-50%,-50%) scale(1.8); opacity: 0; } }
 .mk.ok { border-color: #00c853; background: rgba(0,200,83,.18); animation: mkok .5s both; }
-.mk.ok::after { content: '✔'; color: #00a344; font-size: 24px; text-shadow: 0 0 4px #fff; }
+.mk.ok::after { content: '✔'; color: #00a344; font-size: 17px; text-shadow: 0 0 4px #fff; }
 .mk.bad { border-color: #9e9e9e; background: rgba(255,255,255,.45); animation: mkok .5s both; }
 @keyframes mkok { 40% { transform: translate(-50%,-50%) scale(1.35); } }
 .mk-miss { position: absolute; transform: translate(-50%,-50%); border: 3px dashed #ffd600; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0,0,0,.35); pointer-events: none; animation: mkok .6s .3s both; min-width: 30px; min-height: 30px; }
