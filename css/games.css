@@ -94,6 +94,8 @@
 .g-cube { display: flex; gap: 16px; padding: 12px; align-items: stretch; justify-content: center; }
 .cb-view { flex: 1 1 auto; min-width: 0; position: relative; background: radial-gradient(circle at 50% 40%, rgba(255,255,255,.18), rgba(255,255,255,.04)); border-radius: 22px; }
 .cb-view canvas, .cb-keywrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cb-view.hidden-model canvas { visibility: hidden; }
+.cb-view.hidden-model::after { content: '🧊'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 90px; opacity: .5; }
 .cb-pad { flex: 0 0 300px; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
 .cb-ans { background: #fff; color: var(--ink); border-radius: 18px; padding: 12px; text-align: center; font-size: 24px; box-shadow: 0 5px 0 var(--cream-d); }
 .cb-ans b { display: inline-block; min-width: 70px; color: var(--red); font-size: 40px; }
@@ -104,7 +106,9 @@
 .cb-note { color: #fff; text-align: center; font-size: 16px; opacity: .9; }
 @media (max-aspect-ratio: 1/1) {
   .g-cube { flex-direction: column; }
-  .cb-pad { flex: 0 0 auto; gap: 8px; }
+  .cb-view.hidden-model canvas { visibility: hidden; }
+.cb-view.hidden-model::after { content: '🧊'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 90px; opacity: .5; }
+.cb-pad { flex: 0 0 auto; gap: 8px; }
   .cb-keys button { height: 50px; font-size: 26px; }
   .cb-ans { padding: 6px; font-size: 20px; } .cb-ans b { font-size: 32px; }
 }

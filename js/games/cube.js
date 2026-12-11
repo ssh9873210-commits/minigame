@@ -79,10 +79,13 @@ export default function create(stage, ctx) {
       <div class="cb-note">⚠️ 한 번 제출하면 바꿀 수 없어요</div></div>`;
   const cv = stage.querySelector('canvas'), C = setupCanvas(cv), valEl = stage.querySelector('.cb-val');
   const ro = new ResizeObserver(() => C.size()); ro.observe(cv); C.size();
+  // 시작 전(카운트다운 동안)에는 모형을 숨김: 미리 추리하지 못하게
+  const view = stage.querySelector('.cb-view'); view.classList.add('hidden-model');
+  let tStart = 0;
   (function loop(t) {
     if (dead) return;
     C.g.clearRect(0, 0, C.W, C.H);
-    drawModel(C.g, C.W, C.H, model, ((t - t0) / ROTATE_MS) * Math.PI * 2 + 0.6);
+    if (active || submitted) drawModel(C.g, C.W, C.H, model, ((t - tStart) / ROTATE_MS) * Math.PI * 2 + 0.6);
     raf = requestAnimationFrame(loop);
   })(t0);
   function show() { valEl.textContent = val || '?'; }
@@ -104,7 +107,7 @@ export default function create(stage, ctx) {
   const onKey = (e) => { if (/^[0-9]$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('del'); else if (e.key === 'Enter') press('ok'); };
   addEventListener('keydown', onKey);
   return {
-    start() { active = true; },
+    start() { active = true; tStart = performance.now(); view.classList.remove('hidden-model'); },
     snapshot: () => ({ score: 0, cleared: false }), // 시간 안에 제출 못 함
     stop() { active = false; document.querySelectorAll('.modal.cfm').forEach((x) => x.remove()); },
     reveal() { showKey(); },
