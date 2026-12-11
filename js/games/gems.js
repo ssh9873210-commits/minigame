@@ -48,7 +48,6 @@ export function gemSVG(kind) {
     <path d="M30 40 Q40 32 54 34" fill="none" stroke="#c9cdd2" stroke-width="5" stroke-linecap="round"/>
     <path d="M56 52 L64 60 L60 70 M40 58 L46 64" fill="none" stroke="#5f656d" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 }
-const LABEL = { R: '빨강!', G: '1개', P: '2개', S: '꽝' };
 const PEBBLES = '<i class="pb a"></i><i class="pb b"></i><i class="pb c"></i>';
 
 /** 덮여 있는 바위 (모양 3가지, 내용과 무관) */
@@ -67,7 +66,7 @@ function rockSVG(v) {
 
 function faceHTML(k) {
   const hint = k === 'G' || k === 'P';
-  return `${PEBBLES}${gemSVG(k)}${hint ? '<i class="ar u"></i><i class="ar d"></i><i class="ar l"></i><i class="ar r"></i>' : ''}<em>${LABEL[k]}</em>`;
+  return `${PEBBLES}${gemSVG(k)}${hint ? '<i class="ar u"></i><i class="ar d"></i><i class="ar l"></i><i class="ar r"></i>' : ''}`;
 }
 
 export default function create(stage, ctx) {

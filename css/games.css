@@ -160,14 +160,14 @@
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: radial-gradient(ellipse at 50% 52%, #0d0804 0 40%, #2a1a0d 62%, #4a3220 80%, #5e4128); box-shadow: inset 0 4px 8px #000; }
 .gm-cell.open .gm-face { opacity: 1; transform: scale(1); }
-.gm-face svg { width: 50%; height: 50%; position: relative; z-index: 1; filter: drop-shadow(0 3px 2px rgba(0,0,0,.6)); }
+.gm-face svg { width: 64%; height: 64%; position: relative; z-index: 1; filter: drop-shadow(0 3px 2px rgba(0,0,0,.6)); }
 .gm-face em { position: relative; z-index: 1; font-style: normal; color: #fff; white-space: nowrap; font-size: 1.25em; line-height: 1; margin-bottom: .35em; text-shadow: 0 2px 0 #000; }
 .gm-face.kR { box-shadow: inset 0 4px 8px #000, 0 0 0 3px #ff4d5e, 0 0 20px rgba(255,77,94,.7); }
 .gm-face.kR svg { animation: gemglow 1.6s ease-in-out infinite alternate; }
 @keyframes gemglow { to { filter: drop-shadow(0 0 8px #ff6b78) drop-shadow(0 3px 2px rgba(0,0,0,.6)); } }
 .gm-face.kG { box-shadow: inset 0 4px 8px #000, 0 0 0 3px #22c46c; }
 .gm-face.kP { box-shadow: inset 0 4px 8px #000, 0 0 0 3px #b07aff; }
-.gm-face.kS svg { width: 42%; height: 42%; opacity: .85; }
+.gm-face.kS svg { width: 52%; height: 52%; opacity: .85; }
 .gm-face.kG em { color: #8ff0b8; } .gm-face.kP em { color: #d6b6ff; } .gm-face.kR em { color: #ffb3ba; } .gm-face.kS em { color: #a8957f; }
 .gm-face .pb { position: absolute; border-radius: 45% 55% 50% 40%; background: #6e5640; box-shadow: inset -2px -2px 0 #3f3022; }
 .gm-face .pb.a { width: 14%; height: 10%; left: 10%; bottom: 12%; } .gm-face .pb.b { width: 10%; height: 8%; right: 14%; bottom: 10%; } .gm-face .pb.c { width: 8%; height: 7%; right: 22%; top: 12%; }
