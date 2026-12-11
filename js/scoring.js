@@ -20,7 +20,7 @@ export function resultText(game, r) {
   switch (game.rank) {
     case 'scoreTime': return `${r.score}개 · ${r.time_ms >= game.limitMs ? '시간 종료' : t}`;
     case 'score': return `${r.score}개`;
-    default: return r.cleared ? `완주 ${t}` : (game.id === 'stairs' ? `최고 ${r.score}칸` : game.id === 'numbers' ? `${r.score}까지` : '미완료');
+    default: return r.cleared ? `완주 ${t}` : (game.id === 'stairs' ? `최고 ${r.score}칸` : game.id === 'numbers' ? `${r.score}까지` : game.id === 'gems' ? `빨강 ${r.score}개` : '미완료');
   }
 }
 
