@@ -2,7 +2,7 @@
 import { rng, randInt, shuffle } from '../rng.js';
 import { burst } from '../fx.js';
 
-const N = 5, COOL_MS = 7000;
+const N = 5, COOL_MS = 7000, DIG_MS = 340;
 const nb = (i) => { const r = Math.floor(i / N), c = i % N, out = []; if (r > 0) out.push(i - N); if (r < N - 1) out.push(i + N); if (c > 0) out.push(i - 1); if (c < N - 1) out.push(i + 1); return out; };
 
 /** 배치 만들기: R 빨강 3, G 초록 3 (상하좌우 빨강 정확히 1), P 보라 1 (정확히 2), S 돌 */
@@ -49,22 +49,37 @@ export function gemSVG(kind) {
     <path d="M56 52 L64 60 L60 70 M40 58 L46 64" fill="none" stroke="#5f656d" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 }
 const LABEL = { R: '빨강!', G: '1개', P: '2개', S: '꽝' };
+const PEBBLES = '<i class="pb a"></i><i class="pb b"></i><i class="pb c"></i>';
+
+/** 덮여 있는 바위 (모양 3가지, 내용과 무관) */
+const ROCKS = [
+  ['8,18 30,4 70,6 94,22 96,70 78,96 26,94 4,74', '30,4 70,6 60,40 34,36', '94,22 96,70 66,60 60,40 70,6', 'M34 36 L46 58 L40 74 M60 40 L66 60'],
+  ['4,26 22,6 62,4 92,14 96,58 86,90 44,96 8,84', '22,6 62,4 56,34 26,30', '92,14 96,58 70,52 56,34 62,4', 'M26 30 L38 50 M56 34 L50 56 L58 72'],
+  ['6,40 18,10 52,4 86,10 96,44 90,84 56,96 14,90', '18,10 52,4 48,32 20,38', '86,10 96,44 72,50 48,32 52,4', 'M20 38 L36 54 L30 70 M48 32 L58 54'],
+];
+function rockSVG(v) {
+  const [o, top, side, cr] = ROCKS[v];
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points="${o}" fill="#7b6650" stroke="#3f3022" stroke-width="3" stroke-linejoin="round"/>
+    <polygon points="${top}" fill="#9c8468"/><polygon points="${side}" fill="#6a5641"/>
+    <path d="${cr}" fill="none" stroke="#3f3022" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="${70 - v * 12}" cy="${76 - v * 6}" r="3" fill="#5a4836"/><circle cx="${24 + v * 8}" cy="${62 + v * 4}" r="2.2" fill="#a8927a"/></svg>`;
+}
 
 function faceHTML(k) {
   const hint = k === 'G' || k === 'P';
-  return `${gemSVG(k)}${hint ? '<i class="ar u"></i><i class="ar d"></i><i class="ar l"></i><i class="ar r"></i>' : ''}<em>${LABEL[k]}</em>`;
+  return `${PEBBLES}${gemSVG(k)}${hint ? '<i class="ar u"></i><i class="ar d"></i><i class="ar l"></i><i class="ar r"></i>' : ''}<em>${LABEL[k]}</em>`;
 }
 
 export default function create(stage, ctx) {
   const cells = makeBoard(ctx.seed);
   let active = false, found = 0, lockUntil = 0, opened = 0;
   stage.classList.add('g-gems');
-  stage.innerHTML = `<div class="gm-top"><span class="gm-found">${'<b class="gm-slot"></b>'.repeat(3)}</span><span class="gm-cool"><i></i><span>지금 열 수 있어요!</span></span></div>
-    <div class="gm-grid">${cells.map((k, i) => `<button class="gm-cell" data-i="${i}"><span class="gm-cover"></span><span class="gm-face k${k}">${faceHTML(k)}</span></button>`).join('')}</div>`;
+  stage.innerHTML = `<div class="gm-lamp l"></div><div class="gm-lamp r"></div><div class="gm-top"><span class="gm-found">${'<b class="gm-slot"></b>'.repeat(3)}</span><span class="gm-cool"><i></i><span>⛏️ 곡괭이 준비 완료!</span></span></div>
+    <div class="gm-grid">${cells.map((k, i) => `<button class="gm-cell" data-i="${i}"><span class="gm-cover" style="--fx:${(i * 5) % 4 < 2 ? 1 : -1};--fy:${(i * 3) % 5 < 3 ? 1 : -1}">${rockSVG((i * 7 + Math.floor(i / 5)) % 3)}</span><span class="gm-face k${k}">${faceHTML(k)}</span></button>`).join('')}</div>`;
   const grid = stage.querySelector('.gm-grid'), btns = [...grid.children], slots = [...stage.querySelectorAll('.gm-slot')];
   const coolEl = stage.querySelector('.gm-cool'), coolBar = coolEl.querySelector('i'), coolTxt = coolEl.querySelector('span');
   function layout() {
-    const W = stage.clientWidth - 24, H = stage.clientHeight - 90;
+    const W = stage.clientWidth - 50, H = stage.clientHeight - 110;
     const s = Math.floor(Math.min(W, H, 640) / N) - 8;
     grid.style.gridTemplateColumns = `repeat(${N}, ${s}px)`;
     btns.forEach((b) => { b.style.width = b.style.height = s + 'px'; b.style.fontSize = Math.max(11, Math.floor(s * 0.17)) + 'px'; });
@@ -76,34 +91,46 @@ export default function create(stage, ctx) {
     const left = lockUntil - performance.now();
     if (left <= 0 || !active) {
       grid.classList.remove('locked'); coolEl.classList.remove('wait');
-      coolBar.style.transform = 'scaleX(0)'; coolTxt.textContent = active ? '지금 열 수 있어요!' : '';
+      coolBar.style.transform = 'scaleX(0)'; coolTxt.textContent = active ? '⛏️ 곡괭이 준비 완료!' : '';
       if (active && opened) ctx.sfx.tap();
       return;
     }
     coolBar.style.transform = `scaleX(${left / COOL_MS})`;
-    coolTxt.textContent = `${Math.ceil(left / 1000)}초 뒤에 열 수 있어요`;
+    coolTxt.textContent = `😮‍💨 숨 고르는 중… ${Math.ceil(left / 1000)}초`;
     raf = requestAnimationFrame(coolTick);
   }
   function open(b) {
     const i = Number(b.dataset.i);
-    if (!active || b.classList.contains('open')) return;
+    if (!active || b.classList.contains('dug')) return;
     if (performance.now() < lockUntil) { coolEl.classList.remove('shake'); void coolEl.offsetWidth; coolEl.classList.add('shake'); return; }
-    b.classList.add('open'); opened++;
+    b.classList.add('dug'); opened++;
     const k = cells[i];
+    dig(b, k);
     if (k === 'R') {
-      slots[found].classList.add('on'); found++;
-      ctx.sfx.good();
-      const rc = b.getBoundingClientRect(), gr = grid.getBoundingClientRect();
-      burst(grid, rc.left - gr.left + rc.width / 2, rc.top - gr.top + rc.height / 2, '#ff4d5e', 18);
+      found++;
+      const slot = slots[found - 1]; setTimeout(() => slot.classList.add('on'), DIG_MS);
       ctx.setProgress(`💎 ${found} / 3`);
-      if (found >= 3) { active = false; cancelAnimationFrame(raf); coolEl.classList.remove('wait'); coolTxt.textContent = '🎉 모두 찾았어요!'; setTimeout(revealAll, 500); ctx.finish({ score: 3, cleared: true }); return; }
-    } else if (k === 'S') ctx.sfx.pop(); else ctx.sfx.tap();
+      if (found >= 3) { active = false; cancelAnimationFrame(raf); coolEl.classList.remove('wait'); coolTxt.textContent = '🎉 모두 찾았어요!'; setTimeout(revealAll, 900); ctx.finish({ score: 3, cleared: true }); return; }
+    }
     lockUntil = performance.now() + COOL_MS;
     grid.classList.add('locked'); coolEl.classList.add('wait');
     cancelAnimationFrame(raf); coolTick();
   }
+  // 곡괭이질 → 바위가 부서지며 보석 등장
+  function dig(b, k) {
+    const pick = document.createElement('span'); pick.className = 'gm-pick'; pick.textContent = '⛏️'; b.appendChild(pick);
+    ctx.sfx.step(2); setTimeout(() => ctx.sfx.step(5), 170);
+    setTimeout(() => {
+      pick.remove(); b.classList.add('open');
+      const rc = b.getBoundingClientRect(), gr = grid.getBoundingClientRect(), x = rc.left - gr.left + rc.width / 2, y = rc.top - gr.top + rc.height / 2;
+      burst(grid, x, y, '#8a6f52', 14);
+      if (k === 'R') { ctx.sfx.good(); burst(grid, x, y, '#ff4d5e', 18); }
+      else if (k === 'S') ctx.sfx.pop();
+      else { ctx.sfx.tap(); burst(grid, x, y, k === 'G' ? '#5fe39a' : '#c08bff', 10); }
+    }, DIG_MS);
+  }
   btns.forEach((b) => b.addEventListener('click', () => open(b)));
-  function revealAll() { btns.forEach((b) => { if (!b.classList.contains('open')) b.classList.add('open', 'late'); }); }
+  function revealAll() { btns.forEach((b) => { if (!b.classList.contains('dug')) b.classList.add('dug', 'open', 'late'); }); }
   ctx.setProgress('💎 0 / 3');
   return {
     start() { active = true; coolTick(); },
