@@ -1,15 +1,15 @@
 // 큐브 세기: 천천히 회전하는 큐브 모형을 보고 큐브 개수를 맞히기 (한 번만 제출, 정답 여부는 끝난 뒤 공개)
 import { confirmBox } from './spot.js';
 
-// 위에서 본 칸별 높이 (행 1~5, 열 1~5) — 계단 + (5,5) 기둥
+// 위에서 본 칸별 높이 (행 1~5, 열 1~5) — 계단 + (5,5) 기둥, 3열은 1층만 남김
 export const HEIGHTS = [
-  [5, 5, 5, 5, 5],
-  [4, 4, 4, 4, 4],
-  [3, 3, 3, 3, 3],
-  [2, 2, 2, 2, 2],
+  [5, 5, 1, 5, 5],
+  [4, 4, 1, 4, 4],
+  [3, 3, 1, 3, 3],
+  [2, 2, 1, 2, 2],
   [1, 1, 1, 1, 5],
 ];
-export const ANSWER = HEIGHTS.flat().reduce((a, b) => a + b, 0); // 79
+export const ANSWER = HEIGHTS.flat().reduce((a, b) => a + b, 0); // 69
 const ROTATE_MS = 20000, TILT = (27 * Math.PI) / 180;
 
 function buildCubes(H) {
