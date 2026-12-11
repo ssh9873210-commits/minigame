@@ -117,7 +117,7 @@ $('startGame').onclick = async () => {
 function renderPlaying() {
   const g = gameDef(state.game, state.fast);
   $('playTitle').textContent = `${g.emoji} ${g.title}`;
-  $('statLabel').textContent = g.endAfter ? `완주 (${g.endAfter}명이면 종료)` : '제출';
+  $('statLabel').textContent = g.endAfter ? `성공 (${g.endAfter}명이면 종료)` : '제출';
   renderLive(); show('playing');
   const tick = () => {
     const el = performance.now() - playStart - COUNTDOWN_MS;
