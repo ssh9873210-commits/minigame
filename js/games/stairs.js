@@ -48,7 +48,7 @@ export default function create(stage, ctx) {
     facing = d;
     const next = pos + 1;
     if (dirAt(next) === d) {
-      pos = next; best = Math.max(best, pos);
+      pos = next;
       hopQ.push(pos); ctx.sfx.step(pos);
     } else {
       // 실패! (버퍼에 남은 점프는 바로 반영)
@@ -152,6 +152,11 @@ export default function create(stage, ctx) {
     // 눈
     g.fillStyle = 'rgba(255,255,255,.8)';
     for (const f of flakes) { f.y += 0.0012 * f.s; if (f.y > 1) f.y = 0; g.beginPath(); g.arc(((f.x * W + Math.sin(now / 900 + f.y * 9) * 12) + W) % W, f.y * H, f.r, 0, 7); g.fill(); }
+    // 현재 높이
+    const cur = fall ? 0 : pos;
+    g.font = `${Math.round(Math.min(64, sh * 0.9))}px Jua, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'top';
+    g.lineWidth = 7; g.strokeStyle = 'rgba(20,30,60,.85)'; g.strokeText(`${cur}계단`, W / 2, 14);
+    g.fillStyle = '#ffe27a'; g.fillText(`${cur}계단`, W / 2, 14); g.textBaseline = 'alphabetic';
     if (msg) {
       const t = (now - msg.t0) / 1200; if (t > 1) msg = null; else {
         g.globalAlpha = Math.min(1, (1 - t) * 3); g.font = `${Math.round(sh * 0.7)}px Jua, sans-serif`; g.textAlign = 'center';
@@ -185,19 +190,14 @@ export default function create(stage, ctx) {
       g.fillStyle = '#e53935'; g.beginPath(); g.roundRect(x - sh * 0.9, y + th * 0.25, sh * 1.8, sh * 0.45, 8); g.fill();
       g.fillStyle = '#fff'; g.font = `${Math.round(sh * 0.36)}px Jua, sans-serif`; g.fillText('GOAL!', x, y + th * 0.25 + sh * 0.35);
     }
-    // 내 최고 기록 위치에 깃발
-    if (i === best && best > 0 && pos < best) {
-      const wave = Math.sin(now / 250) * 3;
-      g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(x + w * 0.3, y); g.lineTo(x + w * 0.3, y - sh * 0.9); g.stroke();
-      g.fillStyle = '#f6c544'; g.beginPath(); g.moveTo(x + w * 0.3, y - sh * 0.9); g.lineTo(x + w * 0.3 + sh * 0.5, y - sh * 0.75 + wave); g.lineTo(x + w * 0.3, y - sh * 0.58); g.fill();
-    }
     if (i === 0) { g.fillStyle = '#fff'; g.font = `${Math.round(sh * 0.32)}px Jua, sans-serif`; g.textAlign = 'center'; g.fillText('START', x, y + th * 0.7); }
   }
 
   raf = requestAnimationFrame(frame);
   return {
     start() { active = true; },
-    snapshot: () => ({ score: best, cleared: false }),
+    // 기록은 남지 않음: 끝나는 순간의 현재 높이 (떨어지는 중이면 0)
+    snapshot: () => ({ score: fall ? 0 : pos, cleared: false }),
     stop() { active = false; },
     destroy() { dead = true; cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('keydown', onKey); },
   };

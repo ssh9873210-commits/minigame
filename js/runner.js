@@ -85,7 +85,7 @@ export function recordText(def, r) {
   if (def.id === 'cube') return r.score > 0 ? `내 답 <b>${r.score}</b>개 · ${fmtTime(r.time_ms)}` : '시간 안에 제출하지 못했어요';
   if (def.hideAnswers) return `표시 <b>${(r.marks || []).length}</b>곳 제출 · ${fmtTime(r.time_ms)}`;
   if (def.rank === 'scoreTime') return `정답 <b>${r.score}</b>개 · ${fmtTime(r.time_ms)}`;
-  if (def.id === 'stairs') return `최고 <b>${r.score}</b>계단`;
+  if (def.id === 'stairs') return `<b>${r.score}</b>계단`;
   if (def.rank === 'score') return `정답 <b>${r.score}</b>개`;
   return r.cleared ? `기록 <b>${fmtTime(r.time_ms)}</b>` : `아쉽게 미완료 (${def.id === 'stairs' ? '최고 ' + r.score + '칸' : def.id === 'numbers' ? r.score + '까지' : def.id === 'gems' ? '빨간 보석 ' + r.score + '개' : '다음엔 꼭!'})`;
 }
