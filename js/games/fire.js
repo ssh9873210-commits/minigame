@@ -324,11 +324,12 @@ export default function create(stage, ctx) {
     if (!deadNow) {
       const inv = el < safeUntil, alpha = inv ? 0.35 + 0.65 * (Math.sin(now / 45) > 0 ? 1 : 0) : 1;
       g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(bx, by - 2, C * 0.3, C * 0.08, 0, 0, 7); g.fill();
-      g.globalAlpha = alpha; drawBear(g, bx, by, C * 0.82, { face, squash: 1 + Math.sin(now / 200) * 0.03, mood: 'happy' }); g.globalAlpha = 1;
+      g.globalAlpha = alpha; const mv = Math.min(1, Math.hypot(px - vis.x, py - vis.y) * 3); // 이동 중이면 깡총 + 앞으로 숙임
+      drawBear(g, bx, by - mv * C * 0.08, C * 0.82, { face, squash: 1 + Math.sin(now / 200) * 0.03 + mv * 0.06, rot: face * mv * 0.14, mood: 'happy', look: 'army' }); g.globalAlpha = 1;
       if (inv) { g.strokeStyle = 'rgba(120,200,255,.8)'; g.lineWidth = 3; g.beginPath(); g.arc(bx, by - C * 0.4, C * 0.48, 0, 7); g.stroke(); }
     } else {
       const u = Math.min(1, (el - (deadUntil - DEAD_MS)) / 700);
-      g.globalAlpha = Math.max(0.25, 1 - u); drawBear(g, bx, by - u * C * 0.3, C * 0.82, { face, rot: u * 1.2, mood: 'oops' }); g.globalAlpha = 1;
+      g.globalAlpha = Math.max(0.25, 1 - u); drawBear(g, bx, by - u * C * 0.3, C * 0.82, { face, rot: face * u * 0.5, squash: 1 - u * 0.12, mood: 'oops', look: 'army' }); g.globalAlpha = 1;
     }
     g.restore();
     // 부활 대기 안내

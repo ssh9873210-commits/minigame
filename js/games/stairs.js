@@ -88,8 +88,7 @@ export default function create(stage, ctx) {
       vis.x = a.x + (b.x - a.x) * t;
       vis.y = hop.from + t + Math.sin(t * Math.PI) * 0.55;
       squash = t < 0.2 ? 1.18 : t < 0.8 ? 1.06 : 0.86;
-      leg = Math.sin(t * Math.PI) * (hop.to % 2 ? 1 : -1);
-      arm = -Math.sin(t * Math.PI) * 0.9;
+      rot = facing * 0.16 * Math.sin(t * Math.PI); // 뛰는 방향으로 몸을 살짝 숙임
       if (t >= 1) {
         vis = { x: b.x, y: hop.to }; hop = null; lastLand = now;
         for (let k = 0; k < 4; k++) parts.push({ x: b.x + (Math.random() - 0.5) * 0.4, y: hop ? 0 : vis.y, vx: (Math.random() - 0.5) * 0.02, vy: Math.random() * 0.02, t0: now });
@@ -148,7 +147,7 @@ export default function create(stage, ctx) {
     const bx = SX(vis.x + P.fx), by = SY(vis.y + P.fy);
     if (!fall) { g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(SX(vis.x), SY(Math.floor(vis.y + 0.001)) + 2, sh * 0.42, sh * 0.1, 0, 0, 7); g.fill(); }
     const blink = now > blinkAt && now < blinkAt + 120; if (now > blinkAt + 120) blinkAt = now + 1800 + Math.random() * 2500;
-    drawBear(g, bx, by + 2, sh * 1.25, { face: facing, squash: P.squash, leg: P.leg, arm: P.arm, rot: P.rot, mood: P.mood, blink });
+    drawBear(g, bx, by + 2, sh * 1.25, { face: facing, squash: P.squash, rot: P.rot, mood: P.mood, look: 'run' });
     // 눈
     g.fillStyle = 'rgba(255,255,255,.8)';
     for (const f of flakes) { f.y += 0.0012 * f.s; if (f.y > 1) f.y = 0; g.beginPath(); g.arc(((f.x * W + Math.sin(now / 900 + f.y * 9) * 12) + W) % W, f.y * H, f.r, 0, 7); g.fill(); }
