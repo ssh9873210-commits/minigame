@@ -20,7 +20,8 @@ export function makeRounds(seed) {
     for (;;) {
       const balloons = Array.from({ length: 25 }, () => {
         const c = randInt(r, NC); let w = randInt(r, NC - 1); if (w >= c) w++;
-        return { c, w };
+        const rest = [...Array(NC).keys()].filter((k) => k !== c && k !== w);
+        return { c, w, ink: rest[randInt(r, rest.length)] }; // 글자 색: 풍선 색·글자 뜻과 모두 다름
       });
       const tc = randInt(r, NC); let tw = randInt(r, NC - 1); if (tw >= tc) tw++;
       const hit = (b) => (type === 'color' ? b.c === tc : type === 'word' ? b.w === tw : b.c === tc && b.w === tw);
@@ -74,7 +75,7 @@ export default function create(stage, ctx) {
     grid.style.visibility = 'hidden'; layout(); // 문제 글 길이에 맞춰 판 크기 다시 계산
     q.balloons.forEach((b, k) => {
       const el = cells[k]; el.className = 'bl-b'; el.disabled = false;
-      el.innerHTML = `${balloonSVG(COLORS[b.c])}<span class="bl-w">${COLORS[b.w].word}</span>`;
+      el.innerHTML = `${balloonSVG(COLORS[b.c])}<span class="bl-w" style="color:${COLORS[b.ink].c}">${COLORS[b.w].word}</span>`;
     });
     ctx.sfx.count();
   }

@@ -205,7 +205,7 @@
 .bl-grid { display: grid; gap: 2px; justify-content: center; }
 .bl-b { position: relative; border: 0; padding: 0; background: none; cursor: pointer; font-family: inherit; touch-action: manipulation; animation: bob 3s ease-in-out infinite; transition: transform .15s, opacity .25s; }
 .bl-b .bl-svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 4px 3px rgba(0,0,0,.18)); }
-.bl-b .bl-w { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); background: rgba(255,255,255,.92); color: #222; border-radius: 10px; padding: .05em .35em; white-space: nowrap; pointer-events: none; }
+.bl-b .bl-w { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); font-size: 1.35em; white-space: nowrap; pointer-events: none; paint-order: stroke fill; -webkit-text-stroke: .2em #fff; text-shadow: 0 2px 3px rgba(0,0,0,.35); }
 .bl-b:active { transform: scale(.94); }
 .bl-b.popped { animation: blpop .25s ease-out forwards; }
 .bl-b.popped-bad { animation: blbad .45s ease-out forwards; }
