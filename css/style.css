@@ -61,9 +61,10 @@ input.big:focus { border-color: var(--green-l); }
 @keyframes bob { 50% { transform: translateY(-10px) rotate(-3deg); } }
 .big-msg { font-size: clamp(24px, 4vw, 40px); color: #fff; text-align: center; text-shadow: 0 3px 0 rgba(0,0,0,.3); margin: 12px 0; }
 .me-chip { background: var(--red); color: #fff; padding: 6px 18px; border-radius: 999px; font-size: 22px; box-shadow: var(--shadow); }
-.rules { text-align: left; font-size: clamp(18px, 4.6vw, 22px); line-height: 1.5; margin: 0; padding-left: 1.4em; }
+.rules { text-align: left; font-size: clamp(17px, 4.4vw, 22px); line-height: 1.55; letter-spacing: -0.01em; word-spacing: 0.04em; margin: 0; padding-left: 1.4em; }
 .rules li { padding-left: .15em; }
-.rules li + li { margin-top: .55em; }
+.rules li + li { margin-top: .8em; }
+.rules .ln { display: block; text-wrap: balance; }
 .rules li::marker { content: '🎄 '; }
 .game-title { font-size: clamp(26px, 5vw, 54px); color: var(--red); margin: 0 0 16px; text-align: center; }
 

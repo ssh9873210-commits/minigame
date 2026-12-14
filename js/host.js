@@ -1,7 +1,7 @@
 import { getBackend } from './backend.js';
 import { startSnow, toggleMute, isMuted, sfx, confetti, esc } from './fx.js';
 import { bearDataURL } from './bear.js';
-import { GAMES, gameDef } from './games/index.js';
+import { GAMES, gameDef, ruleHTML } from './games/index.js';
 import { rankRound, rankBoard, fmtTime, resultText } from './scoring.js';
 
 const $ = (id) => document.getElementById(id);
@@ -100,7 +100,7 @@ $('toFinal').onclick = () => setState({ phase: 'final', board: rankBoard(players
 function renderIntro() {
   const g = GAMES[state.game];
   $('introTitle').innerHTML = `<span class="nw">${g.emoji} ${state.game + 1}번째 게임</span> · <span class="nw">${g.title}</span>`;
-  $('introRules').innerHTML = g.rules.map((x) => `<li>${esc(x)}</li>`).join('') + (state.fast && g.id === 'memory' ? '<li>⚡ 빠른 테스트 모드: 관찰 10초 · 찾기 30초</li>' : '');
+  $('introRules').innerHTML = g.rules.map((x) => `<li>${ruleHTML(x, esc)}</li>`).join('') + (state.fast && g.id === 'memory' ? '<li>⚡ 빠른 테스트 모드: 관찰 10초 · 찾기 30초</li>' : '');
   show('intro');
 }
 $('introBack').onclick = () => setState({ phase: 'lobby' });

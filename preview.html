@@ -57,7 +57,7 @@
 <button class="btn ghost mute-btn" id="muteBtn" aria-label="소리 켜기/끄기">🔊</button>
 <button class="btn small gold pv-back" id="back" hidden>← 게임 목록</button>
 <script type="module">
-import { GAMES, gameDef } from './js/games/index.js';
+import { GAMES, gameDef, ruleHTML } from './js/games/index.js';
 import { runGame } from './js/runner.js';
 import { startSnow, toggleMute, isMuted } from './js/fx.js';
 import { bearDataURL } from './js/bear.js';
@@ -68,13 +68,13 @@ import { fmtTime } from './js/scoring.js';
   $('bear').src = bearDataURL(220, { arm: 0.7, mood: 'yay' });
   $('muteBtn').textContent = isMuted() ? '🔇' : '🔊';
   $('muteBtn').onclick = () => ($('muteBtn').textContent = toggleMute() ? '🔇' : '🔊');
-  $('grid').innerHTML = GAMES.map((g, i) => `<button class="pv-card" data-i="${i}"><span class="e">${g.emoji}</span><span class="n">${i + 1}번째 게임</span><span class="t">${g.title}</span><span class="d">${g.rules.slice(0, 2).join(' ')}</span><span class="lim">${g.id === 'memory' ? '<span class="nw">관찰 1:30</span> · <span class="nw">찾기 1:30</span>' : '<span class="nw">제한 ' + fmtTime(g.limitMs).slice(0, -3) + '</span>' + (g.endAfter ? ' · <span class="nw">15명 성공 시 종료</span>' : '')}</span></button>`).join('');
+  $('grid').innerHTML = GAMES.map((g, i) => `<button class="pv-card" data-i="${i}"><span class="e">${g.emoji}</span><span class="n">${i + 1}번째 게임</span><span class="t">${g.title}</span><span class="d">${g.rules.slice(0, 2).join(' ').replace(/\n/g, ' ')}</span><span class="lim">${g.id === 'memory' ? '<span class="nw">관찰 1:30</span> · <span class="nw">찾기 1:30</span>' : '<span class="nw">제한 ' + fmtTime(g.limitMs).slice(0, -3) + '</span>' + (g.endAfter ? ' · <span class="nw">15명 성공 시 종료</span>' : '')}</span></button>`).join('');
   let run = null;
   let cur = 0;
   function intro(i) {
     cur = i; const g = gameDef(i, $('fast').checked);
     $('pvTitle').innerHTML = `<span class="nw">${g.emoji} ${i + 1}번째 게임</span> · <span class="nw">${g.title}</span>`;
-    $('pvRules').innerHTML = g.rules.map((x) => `<li>${x}</li>`).join('') + (g.fast ? '<li>⚡ 빠른 테스트: 관찰 10초 · 찾기 30초</li>' : '');
+    $('pvRules').innerHTML = g.rules.map((x) => `<li>${ruleHTML(x)}</li>`).join('') + (g.fast ? '<li>⚡ 빠른 테스트: 관찰 10초 · 찾기 30초</li>' : '');
     $('pvMeta').textContent = g.id === 'memory' ? `관찰 ${fmtTime(g.observeMs).slice(0, -3)} → 5초 → 찾기 ${fmtTime(g.findMs).slice(0, -3)}` : `제한 시간 ${fmtTime(g.limitMs).slice(0, -3)}${g.endAfter ? ' · 15명 성공 시 종료' : ''}`;
     $('hub').classList.remove('on'); $('pvIntro').classList.add('on'); window.scrollTo(0, 0);
   }
