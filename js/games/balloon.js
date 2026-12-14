@@ -1,8 +1,8 @@
-// 풍선 터트리기: 25개 풍선 (풍선 색 ≠ 적힌 글자). 문제에 맞는 풍선을 터트리기. 5라운드 × 15초, 맞으면 +1 / 틀리면 -1
+// 풍선 터트리기: 25개 풍선 (풍선 색 ≠ 적힌 글자). 문제에 맞는 풍선을 터트리기. 5라운드 × 12초, 라운드마다 정답 5개(총 25개), 맞으면 +1 / 틀리면 -1
 import { rng, randInt, shuffle } from '../rng.js';
 import { burst } from '../fx.js';
 
-export const ROUNDS = 5, ROUND_MS = 15000, CLEAR_MS = 900;
+export const ROUNDS = 5, ROUND_MS = 12000, CLEAR_MS = 900;
 const COLORS = [
   { word: '빨강', adj: '빨간색', c: '#e53935', d: '#a31c19' },
   { word: '노랑', adj: '노란색', c: '#fdd835', d: '#c9a400' },
@@ -32,7 +32,7 @@ export function makeRounds(seed) {
       const balloons = Array.from({ length: 25 }, () => { const c = pick([]); const w = pick([c]); const ink = pick([c, w]); return { c, w, ink }; });
       const q = { ...q0, balloons };
       const n = balloons.filter((b) => isTarget(q, b)).length, t = balloons.filter((b) => isTrap(q, b)).length;
-      const [lo, hi, minTrap] = { color: [3, 5, 9], word: [2, 4, 9], not: [3, 5, 3], ink: [2, 4, 9], inkword: [3, 4, 7] }[type];
+      const lo = 5, hi = 5, minTrap = { color: 9, word: 9, not: 3, ink: 9, inkword: 7 }[type]; // 라운드마다 정답 풍선 정확히 5개
       if (n >= lo && n <= hi && t >= minTrap) return { ...q, targets: n, traps: t };
     }
   });
