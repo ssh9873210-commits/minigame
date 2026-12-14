@@ -45,7 +45,7 @@ export function startSnow(canvas, count = 70) {
   let last = performance.now();
   function loop(t) {
     const dt = Math.min(50, t - last) / 16; last = t;
-    ctx.clearRect(0, 0, w, h); ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.clearRect(0, 0, w, h); ctx.fillStyle = 'rgba(255,246,223,0.85)';
     for (const f of flakes) {
       f.y += f.s * dt; f.x += Math.sin(t / 1200 + f.d) * 0.3 * dt;
       if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }

@@ -9,21 +9,21 @@
 <link rel="stylesheet" href="css/games.css">
 <style>
 /* VOICE: 들뜬 연말 교실 파티 / IDEA: 크리스마스 선물 상자처럼 고르는 게임 목록
-   PICTURE: 곰 캐릭터 + 다섯 개의 게임 선물 카드 / COLOUR: 트리 초록, 산타 빨강, 금색
+   PICTURE: 곰 캐릭터 + 다섯 개의 게임 선물 카드 / COLOUR: 곰 캐릭터 화풍 (카키 초록 바탕, 다크 코코아 선, 크림·코랄·금색)
    TYPE: Jua / LAYOUT: 제목 → 카드 격자 → 선택하면 전체 화면 게임 */
 #hub { overflow-y: auto; justify-content: flex-start; padding-top: 48px; }
 .pv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; width: min(1180px, 94vw); margin-top: 14px; }
-.pv-card { font-family: inherit; text-align: left; cursor: pointer; border: 4px solid #fff; background: var(--cream); border-radius: 22px; padding: 18px; color: var(--ink); box-shadow: 0 8px 0 var(--cream-d), 0 14px 30px rgba(0,0,0,.3); transition: transform .12s; display: flex; flex-direction: column; gap: 6px; min-height: 44px; }
-.pv-card:hover, .pv-card:focus-visible { transform: translateY(-4px); outline: 3px solid var(--gold); }
+.pv-card { font-family: inherit; text-align: left; cursor: pointer; border: 4px solid #4A3222; background: url(img/grain.png) 0 0 / 128px, #FFF6DF; border-radius: 22px; padding: 18px; color: var(--ink); box-shadow: 0 7px 0 #4A3222, 0 14px 26px rgba(40,30,20,.22); transition: transform .12s; display: flex; flex-direction: column; gap: 6px; min-height: 44px; }
+.pv-card:hover, .pv-card:focus-visible { transform: translateY(-4px); outline: 4px solid #F29B8D; outline-offset: 2px; }
 .pv-card .e { font-size: 46px; line-height: 1; }
-.pv-card .n { color: var(--red); font-size: 15px; }
+.pv-card .n { color: #C9604E; font-size: 15px; }
 .pv-card .t { font-size: 24px; }
-.pv-card .d { font-size: 15.5px; color: #6d5a4b; line-height: 1.55; text-wrap: pretty; }
-.pv-card .lim { margin-top: auto; align-self: flex-start; background: var(--green-l); color: #fff; border-radius: 10px; padding: 2px 10px; font-size: 14px; }
-.pv-note { color: #fff; opacity: .85; text-align: center; max-width: 640px; margin: 18px 0 30px; font-size: 16px; line-height: 1.6; }
-.pv-fast { color: #fff; font-size: 18px; display: flex; align-items: center; gap: 8px; margin-top: 10px; background: rgba(0,0,0,.2); padding: 8px 16px; border-radius: 14px; cursor: pointer; min-height: 44px; }
+.pv-card .d { font-size: 15.5px; color: #8B5A3C; line-height: 1.55; text-wrap: pretty; }
+.pv-card .lim { margin-top: auto; align-self: flex-start; background: #A9C77E; color: #4A3222; border: 2px solid #4A3222; border-radius: 10px; padding: 2px 10px; font-size: 14px; }
+.pv-note { color: #FFF6DF; opacity: .95; text-align: center; max-width: 640px; margin: 18px 0 30px; font-size: 16px; line-height: 1.6; }
+.pv-fast { color: #4A3222; font-size: 18px; display: flex; align-items: center; gap: 8px; margin-top: 10px; background: #FFF6DF; border: 3px solid #4A3222; box-shadow: 0 4px 0 #4A3222; padding: 8px 16px; border-radius: 14px; cursor: pointer; min-height: 44px; }
 .pv-fast input { width: 22px; height: 22px; }
-.pv-meta { margin-top: 14px; display: inline-block; background: var(--green-l); color: #fff; border-radius: 12px; padding: 4px 14px; font-size: 18px; }
+.pv-meta { margin-top: 14px; display: inline-block; background: #A9C77E; color: #4A3222; border: 2px solid #4A3222; border-radius: 12px; padding: 4px 14px; font-size: 18px; }
 #pvIntro { overflow-y: auto; }
 .pv-back { position: fixed; right: 10px; top: 62px; z-index: 40; opacity: .92; }
 #playWrap { padding: 0; justify-content: flex-start; align-items: stretch; }

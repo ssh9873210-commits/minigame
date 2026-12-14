@@ -28,3 +28,17 @@
 .host .rank-list { width: min(900px, 94vw); }
 .host .rank-list li { font-size: 26px; }
 .hfast { background: var(--gold); color: var(--ink); border-radius: 10px; padding: 2px 10px; font-size: 18px; }
+/* 곰 캐릭터 화풍 테마 */
+.hbar .hcode b { color: #C9604E; border: 2.5px solid #4A3222; }
+.code-big { color: #C9604E; -webkit-text-stroke: 2px #4A3222; paint-order: stroke; text-shadow: 0 5px 0 #4A3222; }
+.join-url { color: #6F7D56; }
+.gcard { background: #FFF6DF; border: 3px solid #4A3222; box-shadow: 0 4px 0 #4A3222; }
+.gcard:hover { border-color: #4A3222; outline: 3px solid #F29B8D; }
+.gcard .n { color: #C9604E; }
+.gcard.done { background: #E3EBCB; }
+.gcard.done::after { background: #A9C77E; color: #4A3222; border: 2px solid #4A3222; }
+.pchip { background: #FFF6DF; border: 2.5px solid #4A3222; box-shadow: 0 3px 0 #4A3222; }
+.pchip small { color: #6F7D56; }
+.pchip button { background: #F8D9D2; color: #C9604E; }
+.stat-v { color: #C9604E; }
+.hfast { border: 2px solid #4A3222; }
