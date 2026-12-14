@@ -29,35 +29,66 @@ export function makeMap(seed) {
 }
 function tryMap(r) {
   const T = new Array(N * N).fill('');
-  // 강: 위에서 아래로 굽이쳐 흐름 (상하좌우로 이어진 칸들)
-  let x = 4 + randInt(r, N - 8); const rows = [];
-  for (let y = 0; y < N; y++) {
-    const row = [x]; T[y * N + x] = 'river';
-    if (y > 0 && y < N - 2 && r() < 0.4) {
-      const nx = Math.max(3, Math.min(N - 4, x + (r() < 0.5 ? -1 : 1) * (1 + randInt(r, 2))));
-      while (x !== nx) { x += Math.sign(nx - x); T[y * N + x] = 'river'; row.push(x); }
+  const inB = (x, y) => x >= 0 && y >= 0 && x < N && y < N, idx = (x, y) => y * N + x;
+  const W = (x, y) => inB(x, y) && T[idx(x, y)] === 'river';
+  // 강: 오른쪽 위에서 왼쪽 아래로 굽이쳐 흐르며 출발(왼쪽 위)과 성(오른쪽 아래)을 갈라놓음
+  let x, y;
+  if (r() < 0.5) { x = 5 + randInt(r, N - 7); y = 0; } else { x = N - 1; y = 2 + randInt(r, N - 7); }
+  T[idx(x, y)] = 'river';
+  let dir = r() < 0.5 ? 0 : 1; // 0 = 아래로, 1 = 왼쪽으로
+  for (let guard = 0; x > 0 && y < N - 1 && guard < 60; guard++) {
+    const run = 2 + randInt(r, 3);
+    for (let k = 0; k < run && x > 0 && y < N - 1; k++) {
+      let nx = dir ? x - 1 : x, ny = dir ? y : y + 1;
+      // 출발·성 근처로는 흐르지 않게 방향을 바꿈
+      if (cheb(idx(nx, ny), START) < 3 || GOAL.some((g) => cheb(idx(nx, ny), g) < 3)) { dir ^= 1; nx = dir ? x - 1 : x; ny = dir ? y : y + 1; if (cheb(idx(nx, ny), START) < 3 || GOAL.some((g) => cheb(idx(nx, ny), g) < 3)) return null; }
+      x = nx; y = ny; T[idx(x, y)] = 'river';
     }
-    rows.push(row);
+    dir ^= 1;
   }
-  // 다리 2개: 강이 곧게 흐르는 곳
-  const cand = [];
-  for (let y = 1; y < N - 1; y++) if (rows[y].length === 1 && rows[y - 1].includes(rows[y][0]) && rows[y + 1][0] === rows[y][0]) cand.push(y);
-  // 다리 3개: 위·가운데·아래에 하나씩
-  const parts = [cand.filter((y) => y <= 3), cand.filter((y) => y >= 5 && y <= 6), cand.filter((y) => y >= 8)];
-  if (parts.some((p) => !p.length)) return null;
-  const bridges = parts.map((p) => { const y = p[randInt(r, p.length)]; return y * N + rows[y][0]; });
+  // 다리: 강이 곧게 흐르는 칸 중에서 서로 떨어진 2~3곳
+  const straight = [];
+  for (let c = 0; c < N * N; c++) {
+    if (T[c] !== 'river') continue; const cx = X(c), cy = Y(c);
+    if (W(cx, cy - 1) && W(cx, cy + 1) && !W(cx - 1, cy) && !W(cx + 1, cy) && inB(cx - 1, cy) && inB(cx + 1, cy)) straight.push([c, 'hb']);
+    else if (W(cx - 1, cy) && W(cx + 1, cy) && !W(cx, cy - 1) && !W(cx, cy + 1) && inB(cx, cy - 1) && inB(cx, cy + 1)) straight.push([c, 'vb']);
+  }
+  const bridges = [], bdir = {};
+  for (const [c, d] of shuffle(r, straight)) {
+    if (bridges.length >= 3) break;
+    if (bridges.some((b) => cheb(b, c) < 4)) continue;
+    bridges.push(c); bdir[c] = d;
+  }
+  if (bridges.length < 2) return null;
   bridges.forEach((c) => (T[c] = 'bridge'));
-  // 절반은 강이 왼쪽→오른쪽으로 흐르도록 뒤집기
-  let flip = r() < 0.5;
-  if (flip) { const U = T.slice(); for (let c = 0; c < N * N; c++) T[X(c) * N + Y(c)] = U[c]; for (let i = 0; i < bridges.length; i++) bridges[i] = X(bridges[i]) * N + Y(bridges[i]); }
-
+  // 연못: 강에서 떨어진 곳에 작은 물웅덩이 하나
+  for (let t = 0; t < 30; t++) {
+    const px = 1 + randInt(r, N - 3), py = 1 + randInt(r, N - 3);
+    const cells = [idx(px, py), idx(px + 1, py), idx(px, py + 1), idx(px + 1, py + 1)];
+    if (r() < 0.5) cells.pop();
+    let ok = true;
+    for (const c of cells) for (let d = 0; d < N * N; d++) if ((T[d] === 'river' || T[d] === 'bridge') && cheb(c, d) < 3) ok = false;
+    if (!ok || cells.some((c) => cheb(c, START) < 3 || GOAL.some((g) => cheb(c, g) < 3))) continue;
+    cells.forEach((c) => (T[c] = 'river')); break;
+  }
   // 비워 둘 칸: 출발 주변, 성, 다리 양옆
   const keep = new Set([START, 1, N, N + 1, ...GOAL]);
   for (let c = 0; c < N * N; c++) if (GOAL.some((g) => cheb(c, g) === 1)) keep.add(c);
   for (const b of bridges) for (const [dx, dy] of ORTHO) { const xx = X(b) + dx, yy = Y(b) + dy; if (xx >= 0 && yy >= 0 && xx < N && yy < N) keep.add(yy * N + xx); }
   const free = () => [...Array(N * N).keys()].filter((c) => T[c] === '' && !keep.has(c));
   const put = (kind, n) => { const f = shuffle(r, free()); for (let i = 0; i < n && i < f.length; i++) T[f[i]] = kind; };
-  put('rock', 10 + randInt(r, 2));
+  // 숲: 나무 2~3무리
+  const groves = 2 + randInt(r, 2);
+  for (let g = 0; g < groves; g++) {
+    const f = free(); if (!f.length) break;
+    let c = f[randInt(r, f.length)]; const want = 3 + randInt(r, 2);
+    for (let k = 0; k < want; k++) {
+      T[c] = 'tree';
+      const nb = ORTHO.map(([dx, dy]) => [X(c) + dx, Y(c) + dy]).filter(([xx, yy]) => inB(xx, yy) && T[idx(xx, yy)] === '' && !keep.has(idx(xx, yy)));
+      if (!nb.length) break; const [xx, yy] = nb[randInt(r, nb.length)]; c = idx(xx, yy);
+    }
+  }
+  put('rock', 4 + randInt(r, 2));
   put('spike', 5 + randInt(r, 2));
   put('trap', 5 + randInt(r, 2));
 
@@ -71,7 +102,7 @@ function tryMap(r) {
   if (mons.length < 5) return null;
 
   // 강 양쪽에 몬스터가 있어야 하고, 갈 수 있는 칸은 모두 이어져 있어야 함
-  const blocked = (c) => T[c] === 'river' || T[c] === 'rock' || mons.includes(c);
+  const blocked = (c) => T[c] === 'river' || T[c] === 'rock' || T[c] === 'tree' || mons.includes(c);
   const fill = (from, noBridge) => {
     const seen = new Set([from]), q = [from];
     while (q.length) {
@@ -90,7 +121,7 @@ function tryMap(r) {
   const near = mons.filter((m) => [...side].some((c) => cheb(c, m) === 1)).length;
   if (near < 2 || near > 3) return null;
   const kinds = shuffle(r, [0, 0, 1, 1, randInt(r, 2)]);
-  return { T, bridges, flip, mons: mons.map((c, i) => ({ c, kind: kinds[i] })) };
+  return { T, bridges, bdir, mons: mons.map((c, i) => ({ c, kind: kinds[i] })) };
 }
 
 // ---------- 그림 ----------
@@ -176,6 +207,10 @@ const ROCK = SV('<ellipse cx="50" cy="86" rx="40" ry="7" fill="rgba(0,0,0,.22)"/
   '<path d="M60 70 Q58 58 70 56 Q82 58 82 72 Q80 84 70 85 Q60 82 60 70Z" fill="#9c968d" stroke="#4a4540" stroke-width="3"/><path d="M64 64 Q68 59 74 60" stroke="#cfcac2" stroke-width="3" fill="none" stroke-linecap="round"/>' +
   '<path d="M26 44 Q30 34 40 36 Q48 30 56 35 Q50 40 42 40 Q34 42 26 44Z" fill="#6aa84f" stroke="#38702a" stroke-width="2" stroke-linejoin="round"/>' +
   '<path d="M38 60 L44 66 L42 74" stroke="#5f5a53" stroke-width="2.5" fill="none" stroke-linecap="round"/>');
+const TREE = SV('<ellipse cx="50" cy="90" rx="30" ry="6" fill="rgba(0,0,0,.25)"/><rect x="44" y="74" width="12" height="16" rx="2" fill="#7a4b23" stroke="#3b2412" stroke-width="2.5"/>' +
+  '<path d="M50 6 L80 44 H66 L88 70 H64 L84 82 H16 L36 70 H12 L34 44 H20Z" fill="#2e8b57" stroke="#14452a" stroke-width="3" stroke-linejoin="round"/>' +
+  '<path d="M50 6 L80 44 H66 L88 70 H64 L84 82 H50Z" fill="#23704a"/>' +
+  '<path d="M50 6 L62 22 Q56 26 50 22 Q44 27 38 22Z M34 44 Q42 49 50 45 Q58 50 66 44 L60 37 Q50 41 40 37Z M36 70 Q46 75 54 71 Q60 75 64 70 L58 62 Q48 66 42 62Z" fill="#f4fbff" stroke="#bcd7e6" stroke-width="1.2" stroke-linejoin="round"/>');
 const SPIKE = SV('<rect x="5" y="5" width="90" height="90" rx="10" fill="#d9b779" stroke="#7a5a2a" stroke-width="4"/><rect x="12" y="12" width="76" height="76" rx="6" fill="#c9a263" stroke="#b23b2e" stroke-width="3" stroke-dasharray="9 6"/>' +
   '<ellipse cx="28" cy="35" rx="8" ry="3" fill="#5a4426"/><path d="M21 35 L28 18 L28 35Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M28 18 L35 35 L28 35Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="50" cy="35" rx="8" ry="3" fill="#5a4426"/><path d="M43 35 L50 18 L50 35Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M50 18 L57 35 L50 35Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="72" cy="35" rx="8" ry="3" fill="#5a4426"/><path d="M65 35 L72 18 L72 35Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M72 18 L79 35 L72 35Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="28" cy="58" rx="8" ry="3" fill="#5a4426"/><path d="M21 58 L28 41 L28 58Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M28 41 L35 58 L28 58Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="50" cy="58" rx="8" ry="3" fill="#5a4426"/><path d="M43 58 L50 41 L50 58Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M50 41 L57 58 L50 58Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="72" cy="58" rx="8" ry="3" fill="#5a4426"/><path d="M65 58 L72 41 L72 58Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M72 41 L79 58 L72 58Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="28" cy="81" rx="8" ry="3" fill="#5a4426"/><path d="M21 81 L28 64 L28 81Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M28 64 L35 81 L28 81Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="50" cy="81" rx="8" ry="3" fill="#5a4426"/><path d="M43 81 L50 64 L50 81Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M50 64 L57 81 L50 81Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="72" cy="81" rx="8" ry="3" fill="#5a4426"/><path d="M65 81 L72 64 L72 81Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M72 64 L79 81 L72 81Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/>');
 const TRAP = SV('<ellipse cx="50" cy="56" rx="42" ry="32" fill="#9a7650" stroke="#4e3a24" stroke-width="3"/><ellipse cx="50" cy="58" rx="32" ry="23" fill="#2e1d10"/><ellipse cx="50" cy="65" rx="24" ry="14" fill="#140b05"/>' +
@@ -184,14 +219,40 @@ const TRAP = SV('<ellipse cx="50" cy="56" rx="42" ry="32" fill="#9a7650" stroke=
   '<ellipse cx="74" cy="34" rx="7" ry="3.5" fill="#6aa84f" transform="rotate(30 74 34)"/><ellipse cx="22" cy="72" rx="7" ry="3.5" fill="#7cb85a" transform="rotate(-25 22 72)"/><ellipse cx="82" cy="52" rx="5" ry="2.8" fill="#5c9a42"/>');
 const BRIDGE = SV('<rect x="-2" y="20" width="104" height="60" fill="#b07436"/>' + [0, 1, 2, 3, 4, 5, 6].map((i) => `<path d="M${i * 15 + 4} 20 V80" stroke="#7a4b1e" stroke-width="3"/>`).join('') +
   '<rect x="-2" y="14" width="104" height="8" rx="3" fill="#6b3f17"/><rect x="-2" y="78" width="104" height="8" rx="3" fill="#6b3f17"/>');
-const CASTLE = SV(`<rect x="34" y="78" width="132" height="104" fill="#d8c8aa" stroke="#6b5a44" stroke-width="5"/>
-  ${[0, 1, 2, 3, 4].map((i) => `<rect x="${40 + i * 26}" y="66" width="16" height="16" fill="#d8c8aa" stroke="#6b5a44" stroke-width="4"/>`).join('')}
-  <rect x="10" y="56" width="42" height="126" fill="#cdbb99" stroke="#6b5a44" stroke-width="5"/><rect x="148" y="56" width="42" height="126" fill="#cdbb99" stroke="#6b5a44" stroke-width="5"/>
-  <path d="M4 58 L31 16 L58 58Z M142 58 L169 16 L196 58Z" fill="#e53935" stroke="#7a1414" stroke-width="5" stroke-linejoin="round"/>
-  <rect x="24" y="84" width="14" height="22" rx="7" fill="#4a3a2a"/><rect x="162" y="84" width="14" height="22" rx="7" fill="#4a3a2a"/>
-  <path d="M100 66 V18" stroke="#5a4632" stroke-width="5"/><path d="M102 20 L136 30 L102 42Z" fill="#ffd54f" stroke="#8a5a00" stroke-width="3"/>
-  <path class="kq-gate" d="M74 182 V134 Q74 108 100 108 Q126 108 126 134 V182Z" fill="#6b4220" stroke="#3b2412" stroke-width="5"/>
-  <g class="kq-lock"><rect x="86" y="140" width="28" height="24" rx="5" fill="#ffd54f" stroke="#8a5a00" stroke-width="4"/><path d="M92 140 V132 Q92 122 100 122 Q108 122 108 132 V140" fill="none" stroke="#8a5a00" stroke-width="5"/></g>`, 200);
+const CASTLE = SV(`<defs><linearGradient id="kqWall" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#eee2c6"/><stop offset="1" stop-color="#c2ab84"/></linearGradient>
+  <linearGradient id="kqRoof" x1="0" x2="1"><stop offset="0" stop-color="#f0625f"/><stop offset=".55" stop-color="#d32f2f"/><stop offset="1" stop-color="#8e1414"/></linearGradient>
+  <pattern id="kqBrick" width="22" height="14" patternUnits="userSpaceOnUse"><path d="M0 7 H22 M0 14 H22 M11 0 V7 M0 7 V14" stroke="#a08a63" stroke-width="1.3" fill="none" opacity=".75"/></pattern></defs>
+  <ellipse cx="100" cy="190" rx="96" ry="9" fill="rgba(0,0,0,.25)"/>
+  <rect x="68" y="50" width="64" height="100" fill="url(#kqWall)" stroke="#5e4c36" stroke-width="4"/><rect x="68" y="50" width="64" height="100" fill="url(#kqBrick)"/>
+  <path d="M62 52 L100 6 L138 52Z" fill="url(#kqRoof)" stroke="#5f0a0a" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M74 44 L100 14 M84 50 L100 24 M126 44 L100 14 M116 50 L100 24 M70 48 H130" stroke="#7f1010" stroke-width="2" fill="none" opacity=".6"/>
+  <path d="M100 6 V-2" stroke="#5a4632" stroke-width="3"/>
+  <path d="M86 92 V78 Q86 66 100 66 Q114 66 114 78 V92Z" fill="#ffd54f" stroke="#5e4c36" stroke-width="3.5"/><path d="M100 66 V92 M86 80 H114" stroke="#5e4c36" stroke-width="2.5"/>
+  <g class="kq-tw"><rect x="6" y="62" width="48" height="126" fill="url(#kqWall)" stroke="#5e4c36" stroke-width="4"/><rect x="6" y="62" width="48" height="126" fill="url(#kqBrick)"/>
+  <rect x="146" y="62" width="48" height="126" fill="url(#kqWall)" stroke="#5e4c36" stroke-width="4"/><rect x="146" y="62" width="48" height="126" fill="url(#kqBrick)"/></g>
+  <path d="M0 64 L30 18 L60 64Z M140 64 L170 18 L200 64Z" fill="url(#kqRoof)" stroke="#5f0a0a" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M10 58 L30 28 M50 58 L30 28 M150 58 L170 28 M190 58 L170 28 M6 60 H54 M146 60 H194" stroke="#7f1010" stroke-width="2" opacity=".6"/>
+  <path d="M30 18 V4 M170 18 V4" stroke="#5a4632" stroke-width="3"/>
+  <path class="kq-flag" d="M31 4 Q40 1 47 6 Q40 10 31 12Z" fill="#ffd54f" stroke="#8a5a00" stroke-width="2"/><path class="kq-flag" d="M171 4 Q180 1 187 6 Q180 10 171 12Z" fill="#ffd54f" stroke="#8a5a00" stroke-width="2"/>
+  <rect x="25" y="82" width="10" height="20" rx="5" fill="#2b2017" stroke="#5e4c36" stroke-width="2"/><rect x="165" y="82" width="10" height="20" rx="5" fill="#2b2017" stroke="#5e4c36" stroke-width="2"/>
+  <rect x="25" y="124" width="10" height="20" rx="5" fill="#ffca28" stroke="#5e4c36" stroke-width="2"/><rect x="165" y="124" width="10" height="20" rx="5" fill="#ffca28" stroke="#5e4c36" stroke-width="2"/>
+  <rect x="44" y="112" width="112" height="76" fill="url(#kqWall)" stroke="#5e4c36" stroke-width="4"/><rect x="44" y="112" width="112" height="76" fill="url(#kqBrick)"/>
+  ${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${44 + i * 20}" y="100" width="12" height="14" fill="#e6d7b8" stroke="#5e4c36" stroke-width="3.5"/>`).join('')}
+  <path d="M56 116 H72 V146 L64 140 L56 146Z M128 116 H144 V146 L136 140 L128 146Z" fill="#c62828" stroke="#5f0a0a" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M64 122 L67 128 L64 134 L61 128Z M136 122 L139 128 L136 134 L133 128Z" fill="#ffd54f"/>
+  <path d="M74 190 V152 Q74 126 100 126 Q126 126 126 152 V190Z" fill="#3a2414" stroke="#5e4c36" stroke-width="4"/>
+  <path class="kq-glow" d="M78 190 V152 Q78 130 100 130 Q122 130 122 152 V190Z" fill="#fff3b0"/>
+  <g class="kq-door"><path d="M78 190 V152 Q78 130 100 130 V190Z" fill="#8d5a2b"/><path d="M122 190 V152 Q122 130 100 130 V190Z" fill="#7a4b23"/>
+    <path d="M86 136 V190 M93 131 V190 M107 131 V190 M114 136 V190" stroke="#5d3a1a" stroke-width="2"/><path d="M100 130 V190" stroke="#3b2412" stroke-width="3"/>
+    <path d="M78 150 H122 M78 172 H122" stroke="#4a4a4a" stroke-width="4"/>
+    ${[82, 92, 108, 118].map((x) => `<circle cx="${x}" cy="150" r="1.8" fill="#bdbdbd"/><circle cx="${x}" cy="172" r="1.8" fill="#bdbdbd"/>`).join('')}
+    <circle cx="96" cy="162" r="2.5" fill="#ffd54f"/><circle cx="104" cy="162" r="2.5" fill="#ffd54f"/></g>
+  <g class="kq-port">${[82, 91, 100, 109, 118].map((x) => `<path d="M${x} 128 V186" stroke="#37474f" stroke-width="3"/>`).join('')}<path d="M76 142 H124 M76 158 H124 M76 174 H124" stroke="#37474f" stroke-width="3"/>
+    ${[82, 91, 100, 109, 118].map((x) => `<path d="M${x - 2.5} 185 L${x} 191 L${x + 2.5} 185Z" fill="#37474f"/>`).join('')}</g>
+  <path d="M64 168 V182 M136 168 V182" stroke="#5d3a1a" stroke-width="4" stroke-linecap="round"/>
+  <path class="kq-fire" d="M64 170 Q58 162 64 152 Q70 162 64 170Z M136 170 Q130 162 136 152 Q142 162 136 170Z" fill="#ff9800" stroke="#e65100" stroke-width="1.5"/>
+  <path class="kq-fire" d="M64 169 Q61 164 64 158 Q67 164 64 169Z M136 169 Q133 164 136 158 Q139 164 136 169Z" fill="#ffeb3b"/>
+  <g class="kq-lock"><rect x="88" y="152" width="24" height="20" rx="4" fill="#ffd54f" stroke="#8a5a00" stroke-width="3"/><path d="M93 152 V145 Q93 137 100 137 Q107 137 107 145 V152" fill="none" stroke="#8a5a00" stroke-width="4"/><circle cx="100" cy="161" r="3" fill="#8a5a00"/></g>`, 200);
 
 export default function create(stage, ctx) {
   const map = makeMap(ctx.seed), T = map.T;
@@ -212,7 +273,7 @@ export default function create(stage, ctx) {
   // 한 번의 이동이 가능한지: 도착 칸 반환 (불가능하면 -1)
   const inB = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
   const river = (x, y) => inB(x, y) && T[y * N + x] === 'river';
-  const open = (c) => T[c] !== 'river' && T[c] !== 'rock' && !live(c);
+  const open = (c) => T[c] !== 'river' && T[c] !== 'rock' && T[c] !== 'tree' && !live(c);
   function dest(p, mv) {
     const x = X(p), y = Y(p), tx = x + mv.dx, ty = y + mv.dy;
     if (!inB(tx, ty)) return -1;
@@ -239,8 +300,8 @@ export default function create(stage, ctx) {
   function paintGrid() {
     grid.innerHTML = T.map((t, c) => {
       const cls = ['kq-c', (X(c) + Y(c)) % 2 ? 'alt' : '', t, isGoal(c) ? 'goal' : '', c === START ? 'start' : ''];
-      if (t === 'bridge') cls.push(map.flip ? 'vb' : 'hb');
-      const art = t === 'rock' ? ROCK : t === 'spike' ? SPIKE : t === 'trap' ? TRAP : t === 'bridge' ? BRIDGE : '';
+      if (t === 'bridge') cls.push(map.bdir[c]);
+      const art = t === 'rock' ? ROCK : t === 'tree' ? TREE : t === 'spike' ? SPIKE : t === 'trap' ? TRAP : t === 'bridge' ? BRIDGE : '';
       return `<div class="${cls.join(' ')}">${art}</div>`;
     }).join('');
   }
@@ -284,7 +345,7 @@ export default function create(stage, ctx) {
     const s = +b.dataset.s;
     if (!targetsOf(s).length) { say('이 카드로는 갈 수 있는 칸이 없어요.'); ctx.sfx.bad(); return; }
     st.sel = st.sel === s ? -1 : s; ctx.sfx.tap();
-    say(st.sel >= 0 ? '반짝이는 칸을 눌러 이동하세요!' : '카드를 골라 주세요.');
+    say(st.sel >= 0 ? '반짝이는 칸을 눌러 이동하세요!' : '행동을 골라 주세요.');
     render();
   });
   layer.addEventListener('click', (e) => { const b = e.target.closest('.kq-t'); if (b) play(st.sel, +b.dataset.c); });
@@ -417,7 +478,7 @@ export default function create(stage, ctx) {
     root.style.setProperty('--cs', Math.max(16, Math.floor(cs)) + 'px'); root.style.setProperty('--n', N);
   }
   const ro = new ResizeObserver(layout); ro.observe(stage); layout();
-  paintGrid(); say('카드를 골라 주세요.'); render();
+  paintGrid(); say('행동을 골라 주세요.'); render();
 
   window.__kq = { map, st, CARDS, targetsOf, play, dest, N, GOAL };
   return {
