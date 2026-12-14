@@ -139,38 +139,30 @@ function tryMap(r) {
 // ---------- 그림 ----------
 // 받침에 따라 조사 고르기 (예: 고블린과 / 해골 전사와)
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c % 28 ? a : b); };
-const SV = (inner, vb = 100) => `<svg viewBox="0 0 ${vb} ${vb}" aria-hidden="true">${inner}</svg>`;
-const KNIGHT = SV(`<defs><linearGradient id="kqSt" x1="0" x2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#ccd5df"/><stop offset="1" stop-color="#7f8d9c"/></linearGradient>
-  <linearGradient id="kqBl" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4385ee"/><stop offset="1" stop-color="#1d4596"/></linearGradient>
-  <linearGradient id="kqBd" x1="0" x2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#e3e9ef"/><stop offset="1" stop-color="#97a5b3"/></linearGradient></defs>
-  <ellipse cx="50" cy="94" rx="28" ry="5" fill="rgba(0,0,0,.3)"/>
-  <path d="M48 20 Q44 6 56 3 Q70 2 78 14 Q70 10 64 12 Q72 16 74 25 Q64 16 56 19Z" fill="#e53935" stroke="#7a1414" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M54 8 Q64 7 70 13 M55 13 Q63 13 68 19" stroke="#ff8a80" stroke-width="1.6" fill="none"/>
-  <path d="M33 54 Q24 76 27 93 Q50 97 73 93 Q76 76 67 54Z" fill="#c62828" stroke="#5f0a0a" stroke-width="2.5"/>
-  <path d="M35 72 Q33 82 35 92 M65 72 Q67 82 65 92" stroke="#8e1414" stroke-width="2" fill="none"/>
-  <path d="M39 79 H48 V89 Q48 93 44 93 H35 Q34 89 39 87Z M52 79 H61 V87 Q66 89 65 93 H56 Q52 93 52 89Z" fill="url(#kqSt)" stroke="#3c4856" stroke-width="2.2" stroke-linejoin="round"/>
-  <path d="M34 57 Q34 52 50 51 Q66 52 66 57 L64 80 Q50 84 36 80Z" fill="url(#kqSt)" stroke="#3c4856" stroke-width="2.5"/>
-  <path d="M41 56 H59 L58 82 Q50 85 42 82Z" fill="url(#kqBl)" stroke="#132e66" stroke-width="2"/>
-  <path d="M50 59 V70 M45.5 63.5 H54.5" stroke="#ffd54f" stroke-width="3" stroke-linecap="round"/>
-  <rect x="35" y="72" width="30" height="5" rx="2" fill="#6d4321" stroke="#3b2412" stroke-width="1.5"/><rect x="47" y="71" width="6" height="7" rx="1.5" fill="#ffd54f" stroke="#8a5a00" stroke-width="1.5"/>
-  <g class="wpn" style="transform-origin:64px 58px">  <path d="M64 58 Q73 60 75 68" stroke="#3c4856" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M64 58 Q73 60 75 68" stroke="#cfd8e2" stroke-width="5.5" stroke-linecap="round" fill="none"/>
-  <path d="M76.5 62 V15 L79 8 L81.5 15 V62Z" fill="url(#kqBd)" stroke="#3c4856" stroke-width="2" stroke-linejoin="round"/><path d="M79 15 V59" stroke="#97a5b3" stroke-width="1.4"/>
-  <rect x="70" y="61" width="18" height="4.5" rx="2" fill="#f2b632" stroke="#7a5212" stroke-width="1.8"/><rect x="77" y="65.5" width="4" height="9" rx="1.5" fill="#6d4321"/><circle cx="79" cy="76.5" r="3" fill="#f2b632" stroke="#7a5212" stroke-width="1.5"/>
-  <circle cx="75.5" cy="68" r="4.8" fill="url(#kqSt)" stroke="#3c4856" stroke-width="2"/></g>
-  <path d="M26 61 Q25 50 37 49 Q43 51 43 58 Q34 56 26 61Z M74 61 Q75 50 63 49 Q57 51 57 58 Q66 56 74 61Z" fill="url(#kqSt)" stroke="#3c4856" stroke-width="2.2" stroke-linejoin="round"/>
-  <path d="M30 56 Q35 53 40 54 M70 56 Q65 53 60 54" stroke="#f2b632" stroke-width="1.8" fill="none"/>
-  <path d="M33 47 Q32 19 50 18 Q68 19 67 47 L66 54 Q50 59 34 54Z" fill="url(#kqSt)" stroke="#3c4856" stroke-width="2.5"/>
-  <path d="M50 18.5 V33 M50 41 V56" stroke="#8d9aa8" stroke-width="2"/>
-  <rect x="35" y="33" width="30" height="7" rx="2" fill="#1d252e" stroke="#3c4856" stroke-width="1.5"/>
-  <circle cx="43" cy="36.5" r="1.7" fill="#8fe3ff"/><circle cx="57" cy="36.5" r="1.7" fill="#8fe3ff"/>
-  <g fill="#3c4856"><circle cx="40" cy="45" r="1.2"/><circle cx="44" cy="45" r="1.2"/><circle cx="40" cy="49" r="1.2"/><circle cx="44" cy="49" r="1.2"/><circle cx="56" cy="45" r="1.2"/><circle cx="60" cy="45" r="1.2"/><circle cx="56" cy="49" r="1.2"/><circle cx="60" cy="49" r="1.2"/><circle cx="37" cy="27" r="1.3"/><circle cx="63" cy="27" r="1.3"/></g>
-  <path d="M34.5 54 Q50 59.5 65.5 54" stroke="#f2b632" stroke-width="2.6" fill="none"/>
-  <path d="M9 57 H39 V70 Q39 86 24 94.5 Q9 86 9 70Z" fill="#f2b632" stroke="#5f3e05" stroke-width="2.5" stroke-linejoin="round"/>
-  <path d="M12.5 60 H35.5 V70 Q35.5 84 24 90.5 Q12.5 84 12.5 70Z" fill="#c62828"/>
-  <path d="M12.5 60 H24 V72 H12.5Z M24 72 H35.5 Q35.5 84 24 90.5Z" fill="#1d4596"/>
-  <path d="M24 60 V90 M12.5 72 H35.5" stroke="#f2b632" stroke-width="2.6"/>
-  <circle cx="24" cy="72" r="3.6" fill="#ffe082" stroke="#5f3e05" stroke-width="1.3"/>
-  <path d="M14 62 Q16 60 22 60" stroke="#fff" stroke-width="1.6" opacity=".6" fill="none"/>`);
+const SV = (inner, vb = 100) => `<svg viewBox="0 0 ${vb} ${vb}" aria-hidden="true">${tone(inner)}</svg>`;
+// 망글 기사 곰: 0 서 있기 · 1 전투 준비 · 2 칼 들기 · 3 베기 · 4 방패 막기 · 5 아야 (사용자 제공 그림 그대로)
+const KN = [[150, 334], [124, 334], [164.5, 335], [157.5, 328], [124.5, 325], [112.5, 323]]; // [몸 가운데 x, 높이] px
+const KS = 1.3 / 334; // 칸 높이 대비 크기
+const knURL = (i) => new URL(`../../img/knight/k${i}.png`, import.meta.url).href;
+KN.forEach((_, i) => { const im = new Image(); im.src = knURL(i); });
+const KNIGHT = '<i class="kq-shd"></i>' + KN.map(([ax, h], i) => `<img class="kp p${i}" src="${knURL(i)}" alt="" draggable="false" style="height:${(h * KS * 100).toFixed(2)}%;left:${(50 - ax * KS * 100).toFixed(2)}%">`).join('');
+// ---------- 화풍 맞추기: 진한 선은 다크 코코아, 색은 채도 낮은 웜 파스텔로 ----------
+const INK = '#4A3222';
+function toneC(hex, stroke) {
+  let h = hex.slice(1); if (h.length === 3) h = [...h].map((c) => c + c).join('');
+  let [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  let s = d ? d / (1 - Math.abs(2 * l - 1)) : 0, H = 0;
+  if (d) H = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; H = (H * 60 + 360) % 360;
+  if (l < 0.3 || (stroke && l < 0.5)) return INK;
+  if (s < 0.12 && l > 0.93) return '#FFF6DF';
+  let L = l * 0.82 + 0.13, S = Math.min(s, 0.62) * 0.85;
+  if (s < 0.14) { H = 34; S = 0.14; } // 회색 → 따뜻한 회색
+  const k = (n) => (n + H / 30) % 12, A = S * Math.min(L, 1 - L);
+  const f = (n) => Math.round(255 * (L - A * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))));
+  return '#' + [f(0), f(8), f(4)].map((v) => v.toString(16).padStart(2, '0')).join('');
+}
+function tone(svg) { return svg.replace(/(stroke|fill|stop-color)="(#[0-9a-fA-F]{3,6})"/g, (m, a, c) => `${a}="${toneC(c, a === 'stroke')}"`).replace(/rgba\(0,0,0,/g, 'rgba(74,50,34,'); }
 const SH = '<ellipse cx="50" cy="93" rx="30" ry="5.5" fill="rgba(0,0,0,.3)"/>';
 export const MONSTERS = [
   { name: '고블린', svg: SV(`${SH}
@@ -328,6 +320,7 @@ export default function create(stage, ctx) {
   const at = (el, c) => { el.style.setProperty('--x', X(c)); el.style.setProperty('--y', Y(c)); };
   const monEls = map.mons.map((m) => { const e = unit('kq-mon', MONSTERS[m.kind].svg, m.c); e.insertAdjacentHTML('beforeend', '<div class="kq-mhp"><i></i></div>'); return e; });
   const kEl = unit('kq-k', KNIGHT, st.pos);
+  const pose = (i) => { kEl.dataset.p = i; }; pose(0);
 
   function float(c, text, cls) {
     const d = document.createElement('div'); d.className = 'kq-float ' + cls; d.textContent = text; at(d, c); layer.appendChild(d);
@@ -339,7 +332,7 @@ export default function create(stage, ctx) {
   function render() {
     stage.querySelector('.kq-hpn').textContent = `${st.hp} / ${MAX_HP}`;
     const bar = stage.querySelector('.kq-hp i'); bar.style.width = st.hp + '%';
-    bar.style.background = st.hp > 60 ? '#43a047' : st.hp > HIT ? '#f9a825' : '#e53935';
+    bar.style.background = st.hp > 60 ? '#7EA653' : st.hp > HIT ? '#E8B865' : '#E07A68';
     stage.querySelector('.kq-kn').textContent = `${Math.min(st.kills, NEED)} / ${NEED}`;
     castle.classList.toggle('open', st.kills >= NEED);
     ctx.setProgress(`👹 ${Math.min(st.kills, NEED)}/${NEED}`);
@@ -380,21 +373,21 @@ export default function create(stage, ctx) {
     render(); say('');
     // 이동
     if (X(t) !== X(st.pos)) kEl.classList.toggle('left', X(t) < X(st.pos)); // 가는 쪽을 바라봄
-    at(kEl, t); ctx.sfx.step(st.moves);
+    at(kEl, t); ctx.sfx.step(st.moves); anim(kEl, 'hop', 300);
     await wait(300); if (gone) return;
     st.pos = t;
     const hurtTile = T[t] === 'spike' || T[t] === 'trap';
     if (!hurtTile && st.hp < MAX_HP) { st.hp = Math.min(MAX_HP, st.hp + HEAL); float(t, '+' + HEAL, 'heal'); } // 가시·함정 칸에서는 회복 없음
     if (T[t] === 'potion') { // 회복 물약: 한 번 먹으면 사라짐
       T[t] = ''; st.hp = Math.min(MAX_HP, st.hp + POTION); ctx.sfx.good(); float(t, '+' + POTION, 'heal big');
-      const [px, py] = cellXY(t); burst(stage, px, py, '#ff8a80', 14);
+      const [px, py] = cellXY(t); burst(stage, px, py, '#F29B8D', 14);
       say(`🧪 회복 물약! ❤️ +${POTION}`); paintGrid();
     }
     render();
     // 가시·함정
     if (T[t] === 'spike' || T[t] === 'trap') {
       st.hp -= PAIN; ctx.sfx.bad(); float(t, "-" + PAIN, "hurt"); say(T[t] === 'spike' ? '아야! 가시를 밟았어요. ❤️ -10' : '앗! 구덩이 함정에 빠졌어요. ❤️ -10');
-      kEl.style.setProperty('--ax', 0); kEl.style.setProperty('--ay', 0); render(); await anim(kEl, 'hit', 450); if (gone) return;
+      kEl.style.setProperty('--ax', 0); kEl.style.setProperty('--ay', 0); render(); pose(5); await anim(kEl, 'hit', 450); if (gone) return; pose(0);
       if (st.hp <= 0) { await faint(); return end(); }
     }
     // 몬스터와 싸우기 (옆 칸 8방향)
@@ -416,42 +409,44 @@ export default function create(stage, ctx) {
     if (ax) { kEl.classList.toggle('left', ax < 0); mEl.classList.toggle('left', ax > 0); } // 서로 마주 봄
     const win = st.hp > HIT, bar = mEl.querySelector('.kq-mhp i');
     let mhp = 100; bar.style.width = '100%';
-    board.classList.add('fighting'); mEl.classList.add('fight'); kEl.classList.add('fight');
+    board.classList.add('fighting'); mEl.classList.add('fight'); kEl.classList.add('fight'); pose(1);
     say(`⚔️ ${josa(name, '과', '와')} 전투!`); banner('⚔️ 전투!', 'start'); ctx.sfx.go(); shake(1);
     await wait(650); if (gone) return false;
     const kHit = async (dmg, k) => {
-      anim(kEl, 'swing', 520); await wait(280); if (gone) return;
+      pose(2); anim(kEl, 'swing', 520); await wait(190); if (gone) return; // 칼을 번쩍 들고
+      pose(3); await wait(90); if (gone) return; // 앞으로 베기
       slash(m.c, k); impact(m.c); anim(mEl, 'hit', 420); shake(1); ctx.sfx.bang();
-      const [bx, by] = cellXY(m.c); burst(stage, bx, by, '#fff3a0', 10);
+      const [bx, by] = cellXY(m.c); burst(stage, bx, by, '#FFE08A', 10);
       mhp = Math.max(0, mhp - dmg); bar.style.width = mhp + '%';
-      await wait(330);
+      await wait(250); pose(1); await wait(80);
     };
     const mHit = async () => {
-      anim(mEl, 'swing', 520); await wait(280); if (gone) return;
-      claw(st.pos); anim(kEl, 'hit', 420); shake(2); flash('red'); ctx.sfx.bad(); ctx.sfx.bang();
+      pose(4); anim(mEl, 'swing', 520); await wait(280); if (gone) return; // 방패로 버티다가
+      claw(st.pos); pose(5); anim(kEl, 'hit', 420); shake(2); flash('red'); ctx.sfx.bad(); ctx.sfx.bang();
       st.hp = Math.max(0, st.hp - HIT / 2); float(st.pos, '-' + HIT / 2, 'hurt'); render();
-      await wait(380);
+      await wait(380); pose(1);
     };
     await kHit(35, 0); if (gone) return false;
     await mHit(); if (gone) return false;
     await kHit(35, 1); if (gone) return false;
     await mHit(); if (gone) return false;
     if (!win) {
-      board.classList.remove('fighting'); mEl.classList.remove('fight'); kEl.classList.remove('fight');
+      board.classList.remove('fighting'); mEl.classList.remove('fight'); kEl.classList.remove('fight'); pose(5);
       banner('💫 패배…', 'lose'); say(`체력이 모자라서 ${name}에게 졌어요…`);
       await faint(); end(); return false;
     }
     // 마무리 일격
     say('💥 마무리 일격!');
-    anim(kEl, 'fin', 560); await wait(330); if (gone) return false;
+    pose(2); anim(kEl, 'fin', 560); await wait(230); if (gone) return false;
+    pose(3); await wait(100); if (gone) return false;
     slash(m.c, 2); impact(m.c, true); flash('white'); shake(3); ctx.sfx.boom(); ctx.sfx.bang();
     bar.style.width = '0%'; st.alive[i] = false; st.kills++; mEl.classList.add('dead');
-    const [bx, by] = cellXY(m.c); burst(stage, bx, by, '#ffd54f', 22); burst(stage, bx, by, '#ff7043', 12);
+    const [bx, by] = cellXY(m.c); burst(stage, bx, by, '#F6C85F', 22); burst(stage, bx, by, '#F29B8D', 12);
     banner(st.kills === NEED ? '🏰 성문 열림!' : '💥 격파!', 'win');
     say(`🎉 ${josa(name, '을', '를')} 물리쳤어요!` + (st.kills === NEED ? ' 🏰 성문이 열렸어요!' : ''));
     if (st.kills === NEED) setTimeout(() => ctx.sfx.good(), 250);
-    render(); await wait(750); if (gone) return false;
-    board.classList.remove('fighting'); mEl.classList.remove('fight'); kEl.classList.remove('fight');
+    render(); await wait(300); if (gone) return false; pose(1); await wait(450); if (gone) return false;
+    board.classList.remove('fighting'); mEl.classList.remove('fight'); kEl.classList.remove('fight'); pose(0);
     return true;
   }
   function banner(text, cls) {
@@ -462,12 +457,12 @@ export default function create(stage, ctx) {
   function flash(color) { const d = document.createElement('div'); d.className = 'kq-flash ' + color; board.appendChild(d); setTimeout(() => d.remove(), 350); }
   function impact(c, big) {
     const d = document.createElement('div'); d.className = 'kq-fx kq-impact' + (big ? ' big' : ''); at(d, c);
-    d.innerHTML = SV('<path d="M50 4 L59 36 L92 22 L68 48 L96 62 L62 64 L70 96 L50 70 L30 96 L38 64 L4 62 L32 48 L8 22 L41 36Z" fill="#fff59d" stroke="#ff9800" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="52" r="12" fill="#fff"/>');
+    d.innerHTML = SV('<path d="M50 4 L59 36 L92 22 L68 48 L96 62 L62 64 L70 96 L50 70 L30 96 L38 64 L4 62 L32 48 L8 22 L41 36Z" fill="#FFE08A" stroke="#4A3222" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="52" r="12" fill="#FFF6DF" stroke="#4A3222" stroke-width="2.5"/>');
     layer.appendChild(d); setTimeout(() => d.remove(), 420);
   }
   function claw(c) {
     const d = document.createElement('div'); d.className = 'kq-fx kq-claw'; at(d, c);
-    d.innerHTML = SV([20, 42, 64].map((x) => `<path d="M${x} 14 Q${x + 18} 50 ${x + 6} 88" stroke="#d50000" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M${x} 14 Q${x + 18} 50 ${x + 6} 88" stroke="#ffcdd2" stroke-width="2.5" fill="none" stroke-linecap="round"/>`).join(''));
+    d.innerHTML = SV([20, 42, 64].map((x) => `<path d="M${x} 14 Q${x + 18} 50 ${x + 6} 88" stroke="#4A3222" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M${x} 14 Q${x + 18} 50 ${x + 6} 88" stroke="#E07A68" stroke-width="5" fill="none" stroke-linecap="round"/>`).join(''));
     layer.appendChild(d); setTimeout(() => d.remove(), 420);
   }
   function end() {
@@ -479,14 +474,14 @@ export default function create(stage, ctx) {
     st.busy = false; render();
   }
   async function faint() {
-    ctx.sfx.fall(); kEl.classList.add('faint'); await wait(900); if (gone) return;
+    ctx.sfx.fall(); pose(5); kEl.classList.add('faint'); await wait(900); if (gone) return;
     say('💫 쓰러졌어요! 출발 칸에서 체력 100으로 다시 시작해요.');
-    kEl.classList.add('warp'); st.pos = START; st.hp = MAX_HP; at(kEl, START); kEl.classList.remove('faint');
+    kEl.classList.add('warp'); st.pos = START; st.hp = MAX_HP; at(kEl, START); kEl.classList.remove('faint'); pose(0);
     await wait(60); kEl.classList.remove('warp'); render(); await wait(500);
   }
   // 칼날 궤적: 0 = ↗, 1 = ↘, 2 = X자 마무리
   function slash(c, k) {
-    const arc = (d) => `<path d="${d}" stroke="#fff" stroke-width="12" fill="none" stroke-linecap="round" opacity=".95"/><path d="${d}" stroke="#ffe082" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+    const arc = (d) => `<path d="${d}" stroke="#4A3222" stroke-width="15" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#FFF6DF" stroke-width="10" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#FFD36B" stroke-width="4" fill="none" stroke-linecap="round"/>`;
     const A = 'M10 86 Q34 40 90 14', B = 'M10 14 Q66 40 90 86';
     const d = document.createElement('div'); d.className = 'kq-fx kq-slash' + (k === 2 ? ' big' : ''); at(d, c);
     d.innerHTML = SV(k === 0 ? arc(A) : k === 1 ? arc(B) : arc(A) + arc(B));
