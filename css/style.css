@@ -57,7 +57,7 @@ input.big:focus { border-color: var(--green-l); }
 .mute-btn { position: fixed; left: 10px; bottom: 8px; z-index: 50; }
 
 /* 대기 화면 */
-.wait-bear { width: 160px; height: 160px; animation: bob 1.4s ease-in-out infinite; }
+.wait-bear { width: 160px; height: 160px; object-fit: contain; animation: bob 1.4s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateY(-10px) rotate(-3deg); } }
 .big-msg { font-size: clamp(24px, 4vw, 40px); color: #fff; text-align: center; text-shadow: 0 3px 0 rgba(0,0,0,.3); margin: 12px 0; }
 .me-chip { background: var(--red); color: #fff; padding: 6px 18px; border-radius: 999px; font-size: 22px; box-shadow: var(--shadow); }
