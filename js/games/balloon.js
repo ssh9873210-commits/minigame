@@ -2,7 +2,7 @@
 import { rng, randInt, shuffle } from '../rng.js';
 import { burst } from '../fx.js';
 
-export const ROUNDS = 5, ROUND_MS = 20000, INTRO_MS = 2200, CLEAR_MS = 900;
+export const ROUNDS = 5, ROUND_MS = 20000, CLEAR_MS = 900;
 const COLORS = [
   { word: '빨강', adj: '빨간색', c: '#e53935', d: '#a31c19' },
   { word: '노랑', adj: '노란색', c: '#fdd835', d: '#c9a400' },
@@ -68,16 +68,17 @@ export default function create(stage, ctx) {
   const progress = () => ctx.setProgress(`⭐ ${score}점`);
 
   function setRound(i, t0) {
-    ri = i; roundT0 = t0; phase = 'intro'; popped = new Set(); found = 0;
+    ri = i; roundT0 = t0; phase = 'play'; popped = new Set(); found = 0; intro.hidden = true;
     const q = rounds[i];
     rEl.textContent = `라운드 ${i + 1} / ${ROUNDS}`; qEl.innerHTML = questionHTML(q);
-    intro.hidden = false; intro.innerHTML = `<div class="bl-ir">🎈 라운드 ${i + 1}</div><div class="bl-iq">${questionHTML(q)}</div>`;
-    grid.style.visibility = 'hidden'; layout(); // 문제 글 길이에 맞춰 판 크기 다시 계산
+    // 새 라운드는 위쪽 문제 칸이 반짝이며 알려 줌 (가운데 팝업 없음)
+    const qBox = stage.querySelector('.bl-q'); qBox.classList.remove('flash'); void qBox.offsetWidth; qBox.classList.add('flash');
+    layout(); // 문제 글 길이에 맞춰 판 크기 다시 계산
     q.balloons.forEach((b, k) => {
       const el = cells[k]; el.className = 'bl-b'; el.disabled = false;
       el.innerHTML = `${balloonSVG(COLORS[b.c])}<span class="bl-w" style="color:${COLORS[b.ink].c}">${COLORS[b.w].word}</span>`;
     });
-    ctx.sfx.count();
+    ctx.sfx.go();
   }
   function pop(i) {
     if (!active || phase !== 'play' || popped.has(i)) return;
@@ -100,8 +101,7 @@ export default function create(stage, ctx) {
     if (dead) return;
     if (active) {
       const el = ctx.elapsed(), t = el - roundT0;
-      if (phase === 'intro' && t >= INTRO_MS) { phase = 'play'; roundT0 = el; intro.hidden = true; grid.style.visibility = ''; ctx.sfx.go(); }
-      else if (phase === 'play' && t >= ROUND_MS) { // 시간 초과: 남은 정답 풍선 살짝 보여 주기
+      if (phase === 'play' && t >= ROUND_MS) { // 시간 초과: 남은 정답 풍선 살짝 보여 주기
         phase = 'clear'; roundT0 = el; const q = rounds[ri];
         q.balloons.forEach((b, k) => { if (isTarget(q, b) && !popped.has(k)) cells[k].classList.add('missed'); cells[k].disabled = true; });
         intro.hidden = false; intro.innerHTML = '<div class="bl-ir small">⏰ 시간 끝!</div>';
@@ -115,7 +115,7 @@ export default function create(stage, ctx) {
     start() { active = true; setRound(0, ctx.elapsed()); loop(); },
     timer(el) {
       if (phase === 'play') { const left = Math.max(0, ROUND_MS - (el - roundT0)); return { text: `${Math.ceil(left / 1000)}초`, frac: left / ROUND_MS, warn: left < 5000 }; }
-      return { text: phase === 'intro' ? '준비' : '…', frac: phase === 'intro' ? 1 : 0 };
+      return { text: '…', frac: 0 };
     },
     snapshot: () => ({ score, cleared: false }),
     stop() { active = false; },
