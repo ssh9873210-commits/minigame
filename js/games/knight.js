@@ -95,19 +95,19 @@ function tryMap(r) {
   put('rock', 4 + randInt(r, 2));
   put('spike', 6 + randInt(r, 2));
   put('trap', 6 + randInt(r, 2));
-  // 회복 물약 2개: 가장자리가 아닌 안쪽, 서로 멀리
-  const pots = [];
-  for (const c of shuffle(r, free())) {
-    if (pots.length >= 2) break;
-    if (X(c) < 2 || Y(c) < 2 || X(c) > N - 3 || Y(c) > N - 3 || cheb(c, START) < 3 || !gap(c, 2) || pots.some((q) => cheb(q, c) < 5)) continue;
+  // 회복 물약 2개: 왼쪽 아래(7시)와 오른쪽 위(1시)에 하나씩, 맨 가장자리 줄은 피함
+  const H = N / 2, pots = [];
+  for (const zone of [(x, y) => x < H && y >= H, (x, y) => x >= H && y < H]) {
+    const c = shuffle(r, free()).find((c) => zone(X(c), Y(c)) && X(c) > 0 && Y(c) > 0 && X(c) < N - 1 && Y(c) < N - 1 && gap(c, 2));
+    if (c === undefined) return null;
     pots.push(c); T[c] = 'potion';
   }
-  if (pots.length < 2) return null;
 
-  // 몬스터 5마리: 출발·성·서로에게서 떨어진 곳
+  // 몬스터 5마리: 가장자리 줄은 피하고, 출발·성·물약·서로에게서 떨어진 곳
   const mons = [];
   for (const c of shuffle(r, free())) {
     if (mons.length >= 5) break;
+    if (X(c) === 0 || Y(c) === 0 || X(c) === N - 1 || Y(c) === N - 1 || pots.some((q) => cheb(c, q) < 3)) continue;
     if (cheb(c, START) < 4 || GOAL.some((g) => cheb(c, g) < 4) || mons.some((m) => cheb(c, m) < 4)) continue;
     mons.push(c);
   }
