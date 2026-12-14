@@ -2,9 +2,9 @@
 import { rng, randInt, shuffle } from '../rng.js';
 import { burst } from '../fx.js';
 
-export const N = 10;
+export const N = 15;
 const NEED = 3, MAX_HP = 100, HEAL = 5, HIT = 40, PAIN = 10, START = 0;
-export const GOAL = [88, 89, 98, 99]; // (9,9) (10,9) (9,10) (10,10)
+export const GOAL = [(N - 2) * N + N - 2, (N - 2) * N + N - 1, (N - 1) * N + N - 2, N * N - 1]; // 오른쪽 아래 구석 2x2
 const isGoal = (c) => GOAL.includes(c);
 const X = (c) => c % N, Y = (c) => Math.floor(c / N);
 const cheb = (a, b) => Math.max(Math.abs(X(a) - X(b)), Math.abs(Y(a) - Y(b)));
@@ -14,10 +14,10 @@ const ORTHO = [[1, 0], [-1, 0], [0, 1], [0, -1]], DIAG = [[1, 1], [1, -1], [-1, 
 const walk = (dirs, ks) => dirs.flatMap(([dx, dy]) => ks.map((k) => ({ dx: dx * k, dy: dy * k })));
 export const CARDS = [
   { id: 'step', name: '한 걸음', sub: '상하좌우 1칸', w: 4, moves: walk(ORTHO, [1]) },
-  { id: 'diag', name: '비스듬히', sub: '대각선 1칸', w: 3, moves: walk(DIAG, [1]) },
+  { id: 'diag', name: '대각선', sub: '대각선 1칸', w: 3, moves: walk(DIAG, [1]) },
   { id: 'any', name: '아무 방향', sub: '주변 8칸 중 1칸', w: 2, moves: walk([...ORTHO, ...DIAG], [1]) },
   { id: 'dash', name: '두 걸음', sub: '상하좌우 2칸', w: 3, moves: walk(ORTHO, [2]) },
-  { id: 'diag2', name: '비스듬히 두 걸음', sub: '대각선 2칸', w: 2, moves: walk(DIAG, [2]) },
+  { id: 'diag2', name: '대각선 두 걸음', sub: '대각선 2칸', w: 2, moves: walk(DIAG, [2]) },
   { id: 'row', name: '가로 달리기', sub: '좌우 1~3칸', w: 2, moves: walk([[1, 0], [-1, 0]], [1, 2, 3]) },
   { id: 'col', name: '세로 달리기', sub: '위아래 1~3칸', w: 2, moves: walk([[0, 1], [0, -1]], [1, 2, 3]) },
 ];
@@ -30,11 +30,11 @@ export function makeMap(seed) {
 function tryMap(r) {
   const T = new Array(N * N).fill('');
   // 강: 위에서 아래로 굽이쳐 흐름 (상하좌우로 이어진 칸들)
-  let x = 3 + randInt(r, 4); const rows = [];
+  let x = 4 + randInt(r, N - 8); const rows = [];
   for (let y = 0; y < N; y++) {
     const row = [x]; T[y * N + x] = 'river';
     if (y > 0 && y < N - 2 && r() < 0.4) {
-      const nx = Math.max(2, Math.min(7, x + (r() < 0.5 ? -1 : 1) * (1 + randInt(r, 2))));
+      const nx = Math.max(3, Math.min(N - 4, x + (r() < 0.5 ? -1 : 1) * (1 + randInt(r, 2))));
       while (x !== nx) { x += Math.sign(nx - x); T[y * N + x] = 'river'; row.push(x); }
     }
     rows.push(row);
@@ -42,28 +42,30 @@ function tryMap(r) {
   // 다리 2개: 강이 곧게 흐르는 곳
   const cand = [];
   for (let y = 1; y < N - 1; y++) if (rows[y].length === 1 && rows[y - 1].includes(rows[y][0]) && rows[y + 1][0] === rows[y][0]) cand.push(y);
-  const up = cand.filter((y) => y <= 4), dn = cand.filter((y) => y >= 5);
-  if (!up.length || !dn.length) return null;
-  const bridges = [up[randInt(r, up.length)], dn[randInt(r, dn.length)]].map((y) => y * N + rows[y][0]);
+  // 다리 3개: 위·가운데·아래에 하나씩
+  const parts = [cand.filter((y) => y <= 4), cand.filter((y) => y >= 6 && y <= 8), cand.filter((y) => y >= 10)];
+  if (parts.some((p) => !p.length)) return null;
+  const bridges = parts.map((p) => { const y = p[randInt(r, p.length)]; return y * N + rows[y][0]; });
   bridges.forEach((c) => (T[c] = 'bridge'));
   // 절반은 강이 왼쪽→오른쪽으로 흐르도록 뒤집기
   let flip = r() < 0.5;
-  if (flip) { const U = T.slice(); for (let c = 0; c < N * N; c++) T[X(c) * N + Y(c)] = U[c]; for (let i = 0; i < 2; i++) bridges[i] = X(bridges[i]) * N + Y(bridges[i]); }
+  if (flip) { const U = T.slice(); for (let c = 0; c < N * N; c++) T[X(c) * N + Y(c)] = U[c]; for (let i = 0; i < bridges.length; i++) bridges[i] = X(bridges[i]) * N + Y(bridges[i]); }
 
   // 비워 둘 칸: 출발 주변, 성, 다리 양옆
-  const keep = new Set([START, 1, N, N + 1, ...GOAL, 87, 78, 79, 97]);
+  const keep = new Set([START, 1, N, N + 1, ...GOAL]);
+  for (let c = 0; c < N * N; c++) if (GOAL.some((g) => cheb(c, g) === 1)) keep.add(c);
   for (const b of bridges) for (const [dx, dy] of ORTHO) { const xx = X(b) + dx, yy = Y(b) + dy; if (xx >= 0 && yy >= 0 && xx < N && yy < N) keep.add(yy * N + xx); }
   const free = () => [...Array(N * N).keys()].filter((c) => T[c] === '' && !keep.has(c));
   const put = (kind, n) => { const f = shuffle(r, free()); for (let i = 0; i < n && i < f.length; i++) T[f[i]] = kind; };
-  put('rock', 6 + randInt(r, 2));
-  put('spike', 4 + randInt(r, 2));
-  put('trap', 4 + randInt(r, 2));
+  put('rock', 14 + randInt(r, 3));
+  put('spike', 7 + randInt(r, 2));
+  put('trap', 7 + randInt(r, 2));
 
   // 몬스터 5마리: 출발·성·서로에게서 떨어진 곳
   const mons = [];
   for (const c of shuffle(r, free())) {
     if (mons.length >= 5) break;
-    if (cheb(c, START) < 3 || GOAL.some((g) => cheb(c, g) < 3) || mons.some((m) => cheb(c, m) < 3)) continue;
+    if (cheb(c, START) < 4 || GOAL.some((g) => cheb(c, g) < 4) || mons.some((m) => cheb(c, m) < 4)) continue;
     mons.push(c);
   }
   if (mons.length < 5) return null;
@@ -108,10 +110,10 @@ const KNIGHT = SV(`<defs><linearGradient id="kqSt" x1="0" x2="1"><stop offset="0
   <path d="M41 56 H59 L58 82 Q50 85 42 82Z" fill="url(#kqBl)" stroke="#132e66" stroke-width="2"/>
   <path d="M50 59 V70 M45.5 63.5 H54.5" stroke="#ffd54f" stroke-width="3" stroke-linecap="round"/>
   <rect x="35" y="72" width="30" height="5" rx="2" fill="#6d4321" stroke="#3b2412" stroke-width="1.5"/><rect x="47" y="71" width="6" height="7" rx="1.5" fill="#ffd54f" stroke="#8a5a00" stroke-width="1.5"/>
-  <path d="M64 58 Q73 60 75 68" stroke="#3c4856" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M64 58 Q73 60 75 68" stroke="#cfd8e2" stroke-width="5.5" stroke-linecap="round" fill="none"/>
+  <g class="wpn" style="transform-origin:64px 58px">  <path d="M64 58 Q73 60 75 68" stroke="#3c4856" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M64 58 Q73 60 75 68" stroke="#cfd8e2" stroke-width="5.5" stroke-linecap="round" fill="none"/>
   <path d="M76.5 62 V15 L79 8 L81.5 15 V62Z" fill="url(#kqBd)" stroke="#3c4856" stroke-width="2" stroke-linejoin="round"/><path d="M79 15 V59" stroke="#97a5b3" stroke-width="1.4"/>
   <rect x="70" y="61" width="18" height="4.5" rx="2" fill="#f2b632" stroke="#7a5212" stroke-width="1.8"/><rect x="77" y="65.5" width="4" height="9" rx="1.5" fill="#6d4321"/><circle cx="79" cy="76.5" r="3" fill="#f2b632" stroke="#7a5212" stroke-width="1.5"/>
-  <circle cx="75.5" cy="68" r="4.8" fill="url(#kqSt)" stroke="#3c4856" stroke-width="2"/>
+  <circle cx="75.5" cy="68" r="4.8" fill="url(#kqSt)" stroke="#3c4856" stroke-width="2"/></g>
   <path d="M26 61 Q25 50 37 49 Q43 51 43 58 Q34 56 26 61Z M74 61 Q75 50 63 49 Q57 51 57 58 Q66 56 74 61Z" fill="url(#kqSt)" stroke="#3c4856" stroke-width="2.2" stroke-linejoin="round"/>
   <path d="M30 56 Q35 53 40 54 M70 56 Q65 53 60 54" stroke="#f2b632" stroke-width="1.8" fill="none"/>
   <path d="M33 47 Q32 19 50 18 Q68 19 67 47 L66 54 Q50 59 34 54Z" fill="url(#kqSt)" stroke="#3c4856" stroke-width="2.5"/>
@@ -129,55 +131,57 @@ const KNIGHT = SV(`<defs><linearGradient id="kqSt" x1="0" x2="1"><stop offset="0
 const SH = '<ellipse cx="50" cy="93" rx="30" ry="5.5" fill="rgba(0,0,0,.3)"/>';
 export const MONSTERS = [
   { name: '고블린', svg: SV(`${SH}
-    <path d="M70 66 L84 20" stroke="#3b2412" stroke-width="7" stroke-linecap="round"/><path d="M70 66 L84 20" stroke="#7a4b23" stroke-width="4" stroke-linecap="round"/>
-    <path d="M79 31 Q75 14 86 8 Q97 12 93 30 Q88 37 79 31Z" fill="#9a6331" stroke="#3b2412" stroke-width="2.5"/>
-    <path d="M83 14 l-4 -4 M93 15 l4 -3 M91 28 l4 3 M80 24 l-5 1 M88 9 l0 -5" stroke="#d7dde2" stroke-width="2.4" stroke-linecap="round"/>
-    <path d="M37 76 L36 88 Q29 89 29 93 H43 L44 76Z M56 76 L57 88 Q64 89 64 93 H50 L49 76Z" fill="#6fa832" stroke="#2f4d10" stroke-width="2.2" stroke-linejoin="round"/>
-    <path d="M34 67 H66 L64 81 H54 L50 75 L46 81 H36Z" fill="#6b4a2b" stroke="#3b2412" stroke-width="2.2" stroke-linejoin="round"/>
-    <path d="M33 70 Q30 50 50 48 Q70 50 67 70Z" fill="#7fbf3a" stroke="#2f4d10" stroke-width="2.5"/>
-    <path d="M36 52 Q42 49 46 50 L46 69 H35 Q33 60 36 52Z M64 52 Q58 49 54 50 L54 69 H65 Q67 60 64 52Z" fill="#9c6b3a" stroke="#4a2e14" stroke-width="2"/>
-    <path d="M39 56 h4 M39 61 h4 M39 66 h4 M57 56 h4 M57 61 h4 M57 66 h4" stroke="#e8c79a" stroke-width="1.5"/>
-    <rect x="34" y="66" width="32" height="5" rx="2" fill="#3b2412"/><circle cx="50" cy="68.5" r="3.6" fill="#eceff1" stroke="#555" stroke-width="1.3"/><circle cx="49" cy="68" r="1" fill="#555"/><circle cx="51.3" cy="68" r="1" fill="#555"/>
-    <path d="M35 54 Q24 60 26 72" stroke="#2f4d10" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M35 54 Q24 60 26 72" stroke="#7fbf3a" stroke-width="5.5" fill="none" stroke-linecap="round"/>
-    <path d="M65 54 Q74 56 71 65" stroke="#2f4d10" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M65 54 Q74 56 71 65" stroke="#7fbf3a" stroke-width="5.5" fill="none" stroke-linecap="round"/>
-    <circle cx="26" cy="73" r="4.5" fill="#7fbf3a" stroke="#2f4d10" stroke-width="2"/><circle cx="71" cy="65" r="4.5" fill="#7fbf3a" stroke="#2f4d10" stroke-width="2"/>
-    <path d="M31 30 L4 19 L26 43Z M69 30 L96 19 L74 43Z" fill="#7fbf3a" stroke="#2f4d10" stroke-width="2.5" stroke-linejoin="round"/>
-    <path d="M27 33 L12 25 L27 39Z M73 33 L88 25 L73 39Z" fill="#e58a8a"/>
-    <path d="M28 34 Q28 13 50 13 Q72 13 72 34 Q72 50 50 52 Q28 50 28 34Z" fill="#8bc94a" stroke="#2f4d10" stroke-width="2.5"/>
-    <path d="M35 19 Q42 15 48 16" stroke="#b5e27f" stroke-width="3" stroke-linecap="round" fill="none"/>
-    <path d="M33 26 L46 31 M67 26 L54 31" stroke="#2f4d10" stroke-width="3.6" stroke-linecap="round"/>
-    <ellipse cx="41" cy="34" rx="5.2" ry="4" fill="#ffeb3b" stroke="#2f4d10" stroke-width="1.5"/><ellipse cx="59" cy="34" rx="5.2" ry="4" fill="#ffeb3b" stroke="#2f4d10" stroke-width="1.5"/>
-    <path d="M41 31 V37 M59 31 V37" stroke="#111" stroke-width="2.2"/>
-    <path d="M50 34 Q56 42 48 43.5 Q44.5 41 50 34Z" fill="#6fa832" stroke="#2f4d10" stroke-width="1.5"/>
-    <path d="M38 45 Q50 52 62 45 Q50 48 38 45Z" fill="#3b1a10" stroke="#2f4d10" stroke-width="2.2" stroke-linejoin="round"/>
-    <path d="M41 46 L42 39.5 L45 47Z M59 46 L58 39.5 L55 47Z" fill="#fffde7" stroke="#2f4d10" stroke-width="1.2"/>
-    <circle cx="34" cy="23" r="1.5" fill="#5f9428"/><circle cx="65" cy="41" r="1.4" fill="#5f9428"/><circle cx="62" cy="19" r="1.1" fill="#5f9428"/>`) },
+    <ellipse cx="41" cy="90" rx="8" ry="4.5" fill="#6d4321" stroke="#2b1a0c" stroke-width="2"/><ellipse cx="59" cy="90" rx="8" ry="4.5" fill="#6d4321" stroke="#2b1a0c" stroke-width="2"/>
+    <path d="M36 66 Q28 70 28 78" stroke="#2d5a1e" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M36 66 Q28 70 28 78" stroke="#86d45e" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="28" cy="79" r="4.5" fill="#86d45e" stroke="#2d5a1e" stroke-width="2"/>
+    <path d="M34 88 Q32 63 50 61 Q68 63 66 88Z" fill="#86d45e" stroke="#2d5a1e" stroke-width="2.5"/>
+    <path d="M35 73 Q50 69 65 73 L66 85 L61 89 L56 85 L50 89 L44 85 L39 89 L34 85Z" fill="#a0673a" stroke="#4a2e14" stroke-width="2" stroke-linejoin="round"/>
+    <rect x="34" y="71" width="32" height="4.5" rx="2" fill="#5d3a1a"/><rect x="47" y="70" width="6" height="6.5" rx="1.5" fill="#ffd54f" stroke="#8a5a00" stroke-width="1.2"/>
+    <g class="wpn" style="transform-origin:64px 63px"><path d="M64 63 Q72 65 75 70" stroke="#2d5a1e" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M64 63 Q72 65 75 70" stroke="#86d45e" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <path d="M74 67 L79 37 Q81 32 84 36 L80 69Z" fill="#eef3f7" stroke="#3a4450" stroke-width="2" stroke-linejoin="round"/><path d="M80 40 L78.5 62" stroke="#b9c4cf" stroke-width="1.5"/>
+      <rect x="70" y="65" width="14" height="4" rx="2" fill="#8d5a2b" stroke="#3b2412" stroke-width="1.5" transform="rotate(10 77 67)"/>
+      <circle cx="76" cy="70.5" r="4.5" fill="#86d45e" stroke="#2d5a1e" stroke-width="2"/></g>
+    <path d="M27 38 Q9 28 2 35 Q12 47 27 49Z M73 38 Q91 28 98 35 Q88 47 73 49Z" fill="#86d45e" stroke="#2d5a1e" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M25 40.5 Q13 35 8 37.5 Q14 44 25 45.5Z M75 40.5 Q87 35 92 37.5 Q86 44 75 45.5Z" fill="#f4a3a3"/>
+    <ellipse cx="50" cy="42" rx="27" ry="24" fill="#86d45e" stroke="#2d5a1e" stroke-width="2.5"/>
+    <path d="M24.5 36 Q27 16 50 16 Q73 16 75.5 36 Q50 26 24.5 36Z" fill="#e53935" stroke="#7a1414" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M73 28 Q85 22 90 27 Q85 33 75 33Z M74 31 Q84 34 85 41 Q78 40 73 34Z" fill="#e53935" stroke="#7a1414" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="38" cy="25" r="1.8" fill="#fff"/><circle cx="50" cy="21" r="1.8" fill="#fff"/><circle cx="62" cy="25" r="1.8" fill="#fff"/>
+    <ellipse cx="40" cy="45" rx="7" ry="8" fill="#fff" stroke="#2d5a1e" stroke-width="2"/><ellipse cx="60" cy="45" rx="7" ry="8" fill="#fff" stroke="#2d5a1e" stroke-width="2"/>
+    <ellipse cx="41.5" cy="46" rx="4.5" ry="5.5" fill="#2b2b2b"/><ellipse cx="61.5" cy="46" rx="4.5" ry="5.5" fill="#2b2b2b"/><circle cx="43.3" cy="43.5" r="1.8" fill="#fff"/><circle cx="63.3" cy="43.5" r="1.8" fill="#fff"/>
+    <path d="M32 36 Q39 34 46 38 M68 36 Q61 34 54 38" stroke="#2d5a1e" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+    <ellipse cx="31.5" cy="54" rx="4" ry="2.5" fill="#ff8a80" opacity=".75"/><ellipse cx="68.5" cy="54" rx="4" ry="2.5" fill="#ff8a80" opacity=".75"/>
+    <path d="M42 56 Q50 63 58 56 Q50 58.5 42 56Z" fill="#6b2222" stroke="#2d5a1e" stroke-width="2.2" stroke-linejoin="round"/><path d="M45.5 57.2 L47 60.5 L48.8 57.8Z" fill="#fff"/>`) },
   { name: '해골 전사', svg: SV(`${SH}
-    <path d="M75 64 L89 15 L92.5 17 L79 66Z" fill="#c2bcae" stroke="#4b463a" stroke-width="2" stroke-linejoin="round"/><circle cx="86" cy="30" r="1.6" fill="#a0522d"/><circle cx="83" cy="42" r="1.2" fill="#a0522d"/>
-    <path d="M71 62 L84 67" stroke="#3b2412" stroke-width="5" stroke-linecap="round"/><path d="M71 62 L84 67" stroke="#8d5a2b" stroke-width="3" stroke-linecap="round"/>
-    <g stroke-linecap="round" fill="none"><path d="M44 74 V89 M56 74 V89 M37 91 H46 M54 91 H63" stroke="#4b463a" stroke-width="7"/><path d="M44 74 V89 M56 74 V89 M37 91 H46 M54 91 H63" stroke="#f1ebda" stroke-width="4"/>
-    <path d="M50 49 V72" stroke="#4b463a" stroke-width="6.5"/><path d="M50 49 V72" stroke="#f1ebda" stroke-width="3.5"/>
-    <path d="M38 54 Q50 49 62 54 M37 59.5 Q50 54.5 63 59.5 M39 65 Q50 60 61 65" stroke="#4b463a" stroke-width="5.5"/><path d="M38 54 Q50 49 62 54 M37 59.5 Q50 54.5 63 59.5 M39 65 Q50 60 61 65" stroke="#f1ebda" stroke-width="3"/>
-    <path d="M38 52 Q30 58 28 66 M62 52 Q71 55 75 63" stroke="#4b463a" stroke-width="6.5"/><path d="M38 52 Q30 58 28 66 M62 52 Q71 55 75 63" stroke="#f1ebda" stroke-width="3.5"/></g>
-    <path d="M40 69 Q50 76 60 69 L58 76 Q50 80 42 76Z" fill="#f1ebda" stroke="#4b463a" stroke-width="2"/>
-    <path d="M38 45 L36 56 Q50 60 64 56 L62 45Z" fill="#5d4037" stroke="#2e1d16" stroke-width="2" opacity=".85"/>
-    <path d="M33 30 Q33 11 50 11 Q67 11 67 30 Q67 40 61.5 43 V50 H38.5 V43 Q33 40 33 30Z" fill="#f6f1e2" stroke="#4b463a" stroke-width="2.5"/>
-    <path d="M33 21 Q22 14 22 2 Q30 10 39 14Z M67 21 Q78 14 78 2 Q70 10 61 14Z" fill="#efe3c2" stroke="#4b463a" stroke-width="2" stroke-linejoin="round"/>
-    <path d="M31.5 25 Q32 7 50 7 Q68 7 68.5 25 Q50 19 31.5 25Z" fill="#8f8f8f" stroke="#363636" stroke-width="2.5"/><path d="M50 7.5 V21" stroke="#5c5c5c" stroke-width="2"/><circle cx="38" cy="19" r="1.3" fill="#363636"/><circle cx="62" cy="19" r="1.3" fill="#363636"/>
-    <ellipse cx="42" cy="31" rx="5.8" ry="6.3" fill="#1b1714"/><ellipse cx="58" cy="31" rx="5.8" ry="6.3" fill="#1b1714"/>
-    <circle cx="42" cy="32" r="4.2" fill="#ff1744" opacity=".35"/><circle cx="58" cy="32" r="4.2" fill="#ff1744" opacity=".35"/><circle cx="42" cy="32" r="2.1" fill="#ff5252"/><circle cx="58" cy="32" r="2.1" fill="#ff5252"/>
-    <path d="M50 37 L46.8 42.5 H53.2Z" fill="#1b1714"/>
-    <rect x="40" y="44" width="20" height="6" fill="#f6f1e2" stroke="#4b463a" stroke-width="1.5"/><path d="M44 44 V50 M48 44 V50 M52 44 V50 M56 44 V50" stroke="#4b463a" stroke-width="1.2"/>
-    <path d="M63 25 L60 30 L63 34" stroke="#4b463a" stroke-width="1.3" fill="none"/>
-    <circle cx="24" cy="68" r="14" fill="#8d5a2b" stroke="#3b2412" stroke-width="2.5"/><circle cx="24" cy="68" r="10" fill="none" stroke="#5d3a1a" stroke-width="1.5"/>
-    <path d="M24 54 V82 M10 68 H38" stroke="#5d3a1a" stroke-width="1.2"/><circle cx="24" cy="68" r="4.2" fill="#a7a7a7" stroke="#424242" stroke-width="1.5"/>
-    <path d="M15 58 L21 64 L18 70" stroke="#2b1a0c" stroke-width="1.6" fill="none"/>`) },
+    <path d="M44 78 V88 M56 78 V88" stroke="#5b5246" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M44 78 V88 M56 78 V88" stroke="#fbf8ef" stroke-width="4" stroke-linecap="round" fill="none"/><ellipse cx="42" cy="90" rx="6.5" ry="3.8" fill="#fbf8ef" stroke="#5b5246" stroke-width="2"/><ellipse cx="58" cy="90" rx="6.5" ry="3.8" fill="#fbf8ef" stroke="#5b5246" stroke-width="2"/>
+    <path d="M36 65 Q28 69 28 77" stroke="#5b5246" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M36 65 Q28 69 28 77" stroke="#fbf8ef" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="28" cy="78" r="4.2" fill="#fbf8ef" stroke="#5b5246" stroke-width="2"/>
+    <path d="M42 75 Q50 81 58 75 L57 80 Q50 84 43 80Z" fill="#fbf8ef" stroke="#5b5246" stroke-width="2"/>
+    <path d="M37 63 Q50 57 63 63 Q64 74 50 78 Q36 74 37 63Z" fill="#fbf8ef" stroke="#5b5246" stroke-width="2.2"/>
+    <path d="M42 67 Q50 64 58 67 M43 72 Q50 69 57 72 M50 62 V77" stroke="#5b5246" stroke-width="1.8" fill="none"/>
+    <path d="M33 58 Q50 65 67 58 L67 63.5 Q50 70.5 33 63.5Z" fill="#7e57c2" stroke="#3a2470" stroke-width="2" stroke-linejoin="round"/><path d="M38 63 L31 76 L41 72Z" fill="#7e57c2" stroke="#3a2470" stroke-width="2" stroke-linejoin="round"/>
+    <g class="wpn" style="transform-origin:64px 63px"><path d="M64 63 Q72 65 75 70" stroke="#5b5246" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M64 63 Q72 65 75 70" stroke="#fbf8ef" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <path d="M76 68 L84 36" stroke="#5b5246" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M76 68 L84 36" stroke="#fbf8ef" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="81" cy="33" r="4.5" fill="#fbf8ef" stroke="#5b5246" stroke-width="2"/><circle cx="87.5" cy="35" r="4.5" fill="#fbf8ef" stroke="#5b5246" stroke-width="2"/><path d="M80 37 Q84 33 88 38" stroke="#fbf8ef" stroke-width="4" fill="none"/>
+      <circle cx="76" cy="70.5" r="4.2" fill="#fbf8ef" stroke="#5b5246" stroke-width="2"/></g>
+    <path d="M26 38 Q26 13 50 13 Q74 13 74 38 Q74 50 64 54 V60 H36 V54 Q26 50 26 38Z" fill="#fbf8ef" stroke="#5b5246" stroke-width="2.5" stroke-linejoin="round"/>
+    <ellipse cx="40" cy="23" rx="8" ry="4.5" fill="#fff"/>
+    <ellipse cx="40" cy="38" rx="8" ry="8.5" fill="#2a2440"/><ellipse cx="60" cy="38" rx="8" ry="8.5" fill="#2a2440"/>
+    <circle cx="41" cy="39" r="3.4" fill="#7df9ff"/><circle cx="61" cy="39" r="3.4" fill="#7df9ff"/><circle cx="42.3" cy="37.5" r="1.3" fill="#fff"/><circle cx="62.3" cy="37.5" r="1.3" fill="#fff"/>
+    <path d="M50 46 Q46.5 50.5 50 51.5 Q53.5 50.5 50 46Z" fill="#2a2440"/>
+    <path d="M38 55 H62" stroke="#5b5246" stroke-width="2"/><path d="M44 52 V58.5 M50 52 V58.5 M56 52 V58.5" stroke="#5b5246" stroke-width="1.6"/>
+    <path d="M64 18 L61 24 L65 27" stroke="#5b5246" stroke-width="1.6" fill="none"/>`) },
 ];
-const ROCK = SV('<path d="M10 82 L18 48 L38 28 L64 30 L85 50 L91 82Z" fill="#8d96a0" stroke="#3e464f" stroke-width="5" stroke-linejoin="round"/><path d="M28 50 L40 37 L56 39" stroke="#c8cfd6" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M52 58 L64 72 M40 66 L46 76" stroke="#5f6770" stroke-width="4" stroke-linecap="round"/>');
-const SPIKE = SV('<rect x="5" y="5" width="90" height="90" rx="8" fill="#59636e" stroke="#262c32" stroke-width="4"/><rect x="12" y="12" width="76" height="76" rx="4" fill="#3d464f"/>' +
-  '<path d="M24 17 L31 24 L24 24 Z" fill="#9aa5b0"/><path d="M31 24 L24 31 L24 24 Z" fill="#5f6a75"/><path d="M24 31 L17 24 L24 24 Z" fill="#7b8692"/><path d="M17 24 L24 17 L24 24 Z" fill="#e8edf1"/><path d="M42 17 L49 24 L42 24 Z" fill="#9aa5b0"/><path d="M49 24 L42 31 L42 24 Z" fill="#5f6a75"/><path d="M42 31 L35 24 L42 24 Z" fill="#7b8692"/><path d="M35 24 L42 17 L42 24 Z" fill="#e8edf1"/><path d="M60 17 L67 24 L60 24 Z" fill="#9aa5b0"/><path d="M67 24 L60 31 L60 24 Z" fill="#5f6a75"/><path d="M60 31 L53 24 L60 24 Z" fill="#7b8692"/><path d="M53 24 L60 17 L60 24 Z" fill="#e8edf1"/><path d="M78 17 L85 24 L78 24 Z" fill="#9aa5b0"/><path d="M85 24 L78 31 L78 24 Z" fill="#5f6a75"/><path d="M78 31 L71 24 L78 24 Z" fill="#7b8692"/><path d="M71 24 L78 17 L78 24 Z" fill="#e8edf1"/><path d="M24 35 L31 42 L24 42 Z" fill="#9aa5b0"/><path d="M31 42 L24 49 L24 42 Z" fill="#5f6a75"/><path d="M24 49 L17 42 L24 42 Z" fill="#7b8692"/><path d="M17 42 L24 35 L24 42 Z" fill="#e8edf1"/><path d="M42 35 L49 42 L42 42 Z" fill="#9aa5b0"/><path d="M49 42 L42 49 L42 42 Z" fill="#5f6a75"/><path d="M42 49 L35 42 L42 42 Z" fill="#7b8692"/><path d="M35 42 L42 35 L42 42 Z" fill="#e8edf1"/><path d="M60 35 L67 42 L60 42 Z" fill="#9aa5b0"/><path d="M67 42 L60 49 L60 42 Z" fill="#5f6a75"/><path d="M60 49 L53 42 L60 42 Z" fill="#7b8692"/><path d="M53 42 L60 35 L60 42 Z" fill="#e8edf1"/><path d="M78 35 L85 42 L78 42 Z" fill="#9aa5b0"/><path d="M85 42 L78 49 L78 42 Z" fill="#5f6a75"/><path d="M78 49 L71 42 L78 42 Z" fill="#7b8692"/><path d="M71 42 L78 35 L78 42 Z" fill="#e8edf1"/><path d="M24 53 L31 60 L24 60 Z" fill="#9aa5b0"/><path d="M31 60 L24 67 L24 60 Z" fill="#5f6a75"/><path d="M24 67 L17 60 L24 60 Z" fill="#7b8692"/><path d="M17 60 L24 53 L24 60 Z" fill="#e8edf1"/><path d="M42 53 L49 60 L42 60 Z" fill="#9aa5b0"/><path d="M49 60 L42 67 L42 60 Z" fill="#5f6a75"/><path d="M42 67 L35 60 L42 60 Z" fill="#7b8692"/><path d="M35 60 L42 53 L42 60 Z" fill="#e8edf1"/><path d="M60 53 L67 60 L60 60 Z" fill="#9aa5b0"/><path d="M67 60 L60 67 L60 60 Z" fill="#5f6a75"/><path d="M60 67 L53 60 L60 60 Z" fill="#7b8692"/><path d="M53 60 L60 53 L60 60 Z" fill="#e8edf1"/><path d="M78 53 L85 60 L78 60 Z" fill="#9aa5b0"/><path d="M85 60 L78 67 L78 60 Z" fill="#5f6a75"/><path d="M78 67 L71 60 L78 60 Z" fill="#7b8692"/><path d="M71 60 L78 53 L78 60 Z" fill="#e8edf1"/><path d="M24 71 L31 78 L24 78 Z" fill="#9aa5b0"/><path d="M31 78 L24 85 L24 78 Z" fill="#5f6a75"/><path d="M24 85 L17 78 L24 78 Z" fill="#7b8692"/><path d="M17 78 L24 71 L24 78 Z" fill="#e8edf1"/><path d="M42 71 L49 78 L42 78 Z" fill="#9aa5b0"/><path d="M49 78 L42 85 L42 78 Z" fill="#5f6a75"/><path d="M42 85 L35 78 L42 78 Z" fill="#7b8692"/><path d="M35 78 L42 71 L42 78 Z" fill="#e8edf1"/><path d="M60 71 L67 78 L60 78 Z" fill="#9aa5b0"/><path d="M67 78 L60 85 L60 78 Z" fill="#5f6a75"/><path d="M60 85 L53 78 L60 78 Z" fill="#7b8692"/><path d="M53 78 L60 71 L60 78 Z" fill="#e8edf1"/><path d="M78 71 L85 78 L78 78 Z" fill="#9aa5b0"/><path d="M85 78 L78 85 L78 78 Z" fill="#5f6a75"/><path d="M78 85 L71 78 L78 78 Z" fill="#7b8692"/><path d="M71 78 L78 71 L78 78 Z" fill="#e8edf1"/>' +
-  '<g fill="#c9d1d8" stroke="#262c32" stroke-width="1"><circle cx="9.5" cy="9.5" r="2"/><circle cx="90.5" cy="9.5" r="2"/><circle cx="9.5" cy="90.5" r="2"/><circle cx="90.5" cy="90.5" r="2"/></g>');
-const TRAP = SV('<ellipse cx="50" cy="62" rx="38" ry="22" fill="#5a4632" opacity=".45"/><ellipse cx="50" cy="62" rx="35" ry="19" fill="none" stroke="#4d5359" stroke-width="7"/><path d="M17 58 L23 44 L29 56 L36 41 L43 55 L50 39 L57 55 L64 41 L71 56 L77 44 L83 58" fill="none" stroke="#b9c1c8" stroke-width="4.5" stroke-linejoin="round"/><path d="M19 66 L25 78 L31 68 L38 81 L44 69 L50 82 L56 69 L62 81 L69 68 L75 78 L81 66" fill="none" stroke="#b9c1c8" stroke-width="4.5" stroke-linejoin="round"/><ellipse cx="50" cy="62" rx="9" ry="6" fill="#e0a43a" stroke="#7a5212" stroke-width="2.5"/>');
+const ROCK = SV('<ellipse cx="50" cy="86" rx="40" ry="7" fill="rgba(0,0,0,.22)"/>' +
+  '<path d="M14 82 Q8 60 24 48 Q36 30 58 34 Q80 38 84 60 Q88 80 74 85 H24 Q15 86 14 82Z" fill="#a9a39a" stroke="#4a4540" stroke-width="3.5" stroke-linejoin="round"/>' +
+  '<path d="M58 34 Q80 38 84 60 Q88 80 74 85 H52 Q70 70 58 34Z" fill="#8c867d"/>' +
+  '<path d="M24 50 Q34 36 52 38 Q40 42 32 54Z" fill="#d3cec6"/>' +
+  '<path d="M60 70 Q58 58 70 56 Q82 58 82 72 Q80 84 70 85 Q60 82 60 70Z" fill="#9c968d" stroke="#4a4540" stroke-width="3"/><path d="M64 64 Q68 59 74 60" stroke="#cfcac2" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+  '<path d="M26 44 Q30 34 40 36 Q48 30 56 35 Q50 40 42 40 Q34 42 26 44Z" fill="#6aa84f" stroke="#38702a" stroke-width="2" stroke-linejoin="round"/>' +
+  '<path d="M38 60 L44 66 L42 74" stroke="#5f5a53" stroke-width="2.5" fill="none" stroke-linecap="round"/>');
+const SPIKE = SV('<rect x="5" y="5" width="90" height="90" rx="10" fill="#d9b779" stroke="#7a5a2a" stroke-width="4"/><rect x="12" y="12" width="76" height="76" rx="6" fill="#c9a263" stroke="#b23b2e" stroke-width="3" stroke-dasharray="9 6"/>' +
+  '<ellipse cx="28" cy="35" rx="8" ry="3" fill="#5a4426"/><path d="M21 35 L28 18 L28 35Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M28 18 L35 35 L28 35Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="50" cy="35" rx="8" ry="3" fill="#5a4426"/><path d="M43 35 L50 18 L50 35Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M50 18 L57 35 L50 35Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="72" cy="35" rx="8" ry="3" fill="#5a4426"/><path d="M65 35 L72 18 L72 35Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M72 18 L79 35 L72 35Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="28" cy="58" rx="8" ry="3" fill="#5a4426"/><path d="M21 58 L28 41 L28 58Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M28 41 L35 58 L28 58Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="50" cy="58" rx="8" ry="3" fill="#5a4426"/><path d="M43 58 L50 41 L50 58Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M50 41 L57 58 L50 58Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="72" cy="58" rx="8" ry="3" fill="#5a4426"/><path d="M65 58 L72 41 L72 58Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M72 41 L79 58 L72 58Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="28" cy="81" rx="8" ry="3" fill="#5a4426"/><path d="M21 81 L28 64 L28 81Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M28 64 L35 81 L28 81Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="50" cy="81" rx="8" ry="3" fill="#5a4426"/><path d="M43 81 L50 64 L50 81Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M50 64 L57 81 L50 81Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="72" cy="81" rx="8" ry="3" fill="#5a4426"/><path d="M65 81 L72 64 L72 81Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M72 64 L79 81 L72 81Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/>');
+const TRAP = SV('<ellipse cx="50" cy="56" rx="42" ry="32" fill="#9a7650" stroke="#4e3a24" stroke-width="3"/><ellipse cx="50" cy="58" rx="32" ry="23" fill="#2e1d10"/><ellipse cx="50" cy="65" rx="24" ry="14" fill="#140b05"/>' +
+  [[37, 74, 56], [49, 76, 50], [61, 74, 57]].map(([x, b, t]) => `<path d="M${x - 4} ${b} L${x} ${t} L${x + 4} ${b}Z" fill="#d4a062" stroke="#5d3a1a" stroke-width="1.6" stroke-linejoin="round"/>`).join('') +
+  '<rect x="10" y="34" width="34" height="8" rx="2" fill="#b07436" stroke="#5d3a1a" stroke-width="2" transform="rotate(-16 27 38)"/><rect x="58" y="70" width="30" height="8" rx="2" fill="#b07436" stroke="#5d3a1a" stroke-width="2" transform="rotate(-24 73 74)"/>' +
+  '<ellipse cx="74" cy="34" rx="7" ry="3.5" fill="#6aa84f" transform="rotate(30 74 34)"/><ellipse cx="22" cy="72" rx="7" ry="3.5" fill="#7cb85a" transform="rotate(-25 22 72)"/><ellipse cx="82" cy="52" rx="5" ry="2.8" fill="#5c9a42"/>');
 const BRIDGE = SV('<rect x="-2" y="20" width="104" height="60" fill="#b07436"/>' + [0, 1, 2, 3, 4, 5, 6].map((i) => `<path d="M${i * 15 + 4} 20 V80" stroke="#7a4b1e" stroke-width="3"/>`).join('') +
   '<rect x="-2" y="14" width="104" height="8" rx="3" fill="#6b3f17"/><rect x="-2" y="78" width="104" height="8" rx="3" fill="#6b3f17"/>');
 const CASTLE = SV(`<rect x="34" y="78" width="132" height="104" fill="#d8c8aa" stroke="#6b5a44" stroke-width="5"/>
@@ -240,7 +244,7 @@ export default function create(stage, ctx) {
       return `<div class="${cls.join(' ')}">${art}</div>`;
     }).join('');
   }
-  const unit = (cls, svg, c) => { const d = document.createElement('div'); d.className = 'kq-u ' + cls; d.innerHTML = `<div class="in">${svg}</div>`; at(d, c); layer.appendChild(d); return d; };
+  const unit = (cls, svg, c) => { const d = document.createElement('div'); d.className = 'kq-u ' + cls; d.innerHTML = `<div class="in"><div class="fl">${svg}</div></div>`; at(d, c); layer.appendChild(d); return d; };
   const at = (el, c) => { el.style.setProperty('--x', X(c)); el.style.setProperty('--y', Y(c)); };
   const monEls = map.mons.map((m) => { const e = unit('kq-mon', MONSTERS[m.kind].svg, m.c); e.insertAdjacentHTML('beforeend', '<div class="kq-mhp"><i></i></div>'); return e; });
   const kEl = unit('kq-k', KNIGHT, st.pos);
@@ -295,6 +299,7 @@ export default function create(stage, ctx) {
     st.hand[slot] = -1; st.hand[slot] = draw();
     render(); say('');
     // 이동
+    if (X(t) !== X(st.pos)) kEl.classList.toggle('left', X(t) < X(st.pos)); // 가는 쪽을 바라봄
     at(kEl, t); ctx.sfx.step(st.moves);
     await wait(300); if (gone) return;
     st.pos = t;
@@ -302,8 +307,8 @@ export default function create(stage, ctx) {
     render();
     // 가시·함정
     if (T[t] === 'spike' || T[t] === 'trap') {
-      st.hp -= PAIN; ctx.sfx.bad(); float(t, "-" + PAIN, "hurt"); say(T[t] === 'spike' ? '아야! 가시를 밟았어요. ❤️ -10' : '앗! 함정에 걸렸어요. ❤️ -10');
-      render(); await anim(kEl, 'hit', 450); if (gone) return;
+      st.hp -= PAIN; ctx.sfx.bad(); float(t, "-" + PAIN, "hurt"); say(T[t] === 'spike' ? '아야! 가시를 밟았어요. ❤️ -10' : '앗! 구덩이 함정에 빠졌어요. ❤️ -10');
+      kEl.style.setProperty('--ax', 0); kEl.style.setProperty('--ay', 0); render(); await anim(kEl, 'hit', 450); if (gone) return;
       if (st.hp <= 0) { await faint(); return end(); }
     }
     // 몬스터와 싸우기 (옆 칸 8방향)
@@ -322,21 +327,22 @@ export default function create(stage, ctx) {
   async function fight(i) {
     const m = map.mons[i], mEl = monEls[i], name = MONSTERS[m.kind].name, ax = X(m.c) - X(st.pos), ay = Y(m.c) - Y(st.pos);
     kEl.style.setProperty('--ax', ax); kEl.style.setProperty('--ay', ay); mEl.style.setProperty('--ax', -ax); mEl.style.setProperty('--ay', -ay);
+    if (ax) { kEl.classList.toggle('left', ax < 0); mEl.classList.toggle('left', ax > 0); } // 서로 마주 봄
     const win = st.hp > HIT, bar = mEl.querySelector('.kq-mhp i');
     let mhp = 100; bar.style.width = '100%';
     board.classList.add('fighting'); mEl.classList.add('fight'); kEl.classList.add('fight');
     say(`⚔️ ${josa(name, '과', '와')} 전투!`); banner('⚔️ 전투!', 'start'); ctx.sfx.go(); shake(1);
     await wait(650); if (gone) return false;
     const kHit = async (dmg, k) => {
-      anim(kEl, 'atk', 380); await wait(150); if (gone) return;
-      slash(m.c, k); impact(m.c); anim(mEl, 'hit', 380); shake(1); ctx.sfx.bang();
+      anim(kEl, 'swing', 520); await wait(280); if (gone) return;
+      slash(m.c, k); impact(m.c); anim(mEl, 'hit', 420); shake(1); ctx.sfx.bang();
       const [bx, by] = cellXY(m.c); burst(stage, bx, by, '#fff3a0', 10);
       mhp = Math.max(0, mhp - dmg); bar.style.width = mhp + '%';
       await wait(330);
     };
     const mHit = async () => {
-      anim(mEl, 'atk', 380); await wait(150); if (gone) return;
-      claw(st.pos); anim(kEl, 'hit', 380); shake(2); flash('red'); ctx.sfx.bad(); ctx.sfx.bang();
+      anim(mEl, 'swing', 520); await wait(280); if (gone) return;
+      claw(st.pos); anim(kEl, 'hit', 420); shake(2); flash('red'); ctx.sfx.bad(); ctx.sfx.bang();
       st.hp = Math.max(0, st.hp - HIT / 2); float(st.pos, '-' + HIT / 2, 'hurt'); render();
       await wait(380);
     };
@@ -351,7 +357,7 @@ export default function create(stage, ctx) {
     }
     // 마무리 일격
     say('💥 마무리 일격!');
-    anim(kEl, 'fin', 520); await wait(260); if (gone) return false;
+    anim(kEl, 'fin', 560); await wait(330); if (gone) return false;
     slash(m.c, 2); impact(m.c, true); flash('white'); shake(3); ctx.sfx.boom(); ctx.sfx.bang();
     bar.style.width = '0%'; st.alive[i] = false; st.kills++; mEl.classList.add('dead');
     const [bx, by] = cellXY(m.c); burst(stage, bx, by, '#ffd54f', 22); burst(stage, bx, by, '#ff7043', 12);
@@ -408,12 +414,12 @@ export default function create(stage, ctx) {
     let cs;
     if (land) { const side = Math.round(Math.min(320, Math.max(220, W * 0.3))); root.style.setProperty('--side', side + 'px'); cs = Math.min((H - 24) / N, (W - side - 48) / N); }
     else cs = Math.min((W - 20) / N, (H - 24 - Math.min(250, Math.max(200, H * 0.34))) / N);
-    root.style.setProperty('--cs', Math.max(18, Math.floor(cs)) + 'px');
+    root.style.setProperty('--cs', Math.max(16, Math.floor(cs)) + 'px'); root.style.setProperty('--n', N);
   }
   const ro = new ResizeObserver(layout); ro.observe(stage); layout();
   paintGrid(); say('카드를 골라 주세요.'); render();
 
-  window.__kq = { map, st, CARDS, targetsOf, play, dest };
+  window.__kq = { map, st, CARDS, targetsOf, play, dest, N, GOAL };
   return {
     start() { st.active = true; stage.classList.remove('kq-hidden'); },
     snapshot: () => ({ score: Math.min(st.kills, NEED), cleared: false }),
