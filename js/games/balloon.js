@@ -3,12 +3,12 @@ import { rng, randInt, shuffle } from '../rng.js';
 import { burst } from '../fx.js';
 
 export const ROUNDS = 5, ROUND_MS = 12000, CLEAR_MS = 900;
-const COLORS = [
-  { word: '빨강', adj: '빨간색', c: '#e53935', d: '#a31c19' },
-  { word: '노랑', adj: '노란색', c: '#fdd835', d: '#c9a400' },
-  { word: '초록', adj: '초록색', c: '#43a047', d: '#2b6e2f' },
-  { word: '파랑', adj: '파란색', c: '#1e88e5', d: '#125ea3' },
-  { word: '보라', adj: '보라색', c: '#8e24aa', d: '#5e1572' },
+const COLORS = [ // 곰 캐릭터 화풍: 채도를 낮춘 웜 파스텔 (c 풍선 · d 그림자 · t 글자색)
+  { word: '빨강', adj: '빨간색', c: '#EC7D6B', d: '#C9604E', t: '#E0503D' },
+  { word: '노랑', adj: '노란색', c: '#F7D064', d: '#DDAE3C', t: '#F2C030' },
+  { word: '초록', adj: '초록색', c: '#8DB860', d: '#6C9443', t: '#6FAA3E' },
+  { word: '파랑', adj: '파란색', c: '#7FA6DA', d: '#5F86BC', t: '#4F86D4' },
+  { word: '보라', adj: '보라색', c: '#B08ED6', d: '#8C6AB6', t: '#9A6CCF' },
 ];
 const NC = COLORS.length;
 
@@ -67,17 +67,20 @@ export function questionHTML(q) {
 }
 
 function balloonSVG(col) {
-  return `<svg viewBox="0 0 100 130" class="bl-svg"><path d="M50 108 Q46 118 52 128" stroke="#8a7d6b" stroke-width="2" fill="none"/>
-    <ellipse cx="50" cy="52" rx="40" ry="48" fill="${col.c}" stroke="${col.d}" stroke-width="3"/>
-    <path d="M44 99 L50 108 L56 99 Z" fill="${col.d}"/>
-    <ellipse cx="34" cy="30" rx="8" ry="14" fill="rgba(255,255,255,.45)" transform="rotate(-20 34 30)"/></svg>`;
+  return `<svg viewBox="0 0 100 130" class="bl-svg"><path d="M50 106 Q44 116 52 122 Q58 127 51 130" stroke="#4A3222" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M50 4 C76 4 91 26 91 50 C91 76 72 98 50 101 C28 98 9 76 9 50 C9 26 24 4 50 4Z" fill="${col.c}"/>
+    <path d="M78 20 C90 34 93 58 84 76 C76 92 62 99 50 101 C66 92 80 72 80 50 C80 38 79 28 78 20Z" fill="${col.d}" opacity=".45"/>
+    <path d="M50 4 C76 4 91 26 91 50 C91 76 72 98 50 101 C28 98 9 76 9 50 C9 26 24 4 50 4Z" fill="url(#blGrain)" opacity=".5"/>
+    <path d="M50 4 C76 4 91 26 91 50 C91 76 72 98 50 101 C28 98 9 76 9 50 C9 26 24 4 50 4Z" fill="none" stroke="#4A3222" stroke-width="3.2" stroke-linejoin="round"/>
+    <path d="M44 100 Q50 97 56 100 L58 107 Q50 110 42 107Z" fill="${col.d}" stroke="#4A3222" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M26 30 Q30 18 42 14" stroke="#FFF6DF" stroke-width="6" fill="none" stroke-linecap="round" opacity=".85"/><circle cx="23" cy="40" r="3" fill="#FFF6DF" opacity=".85"/></svg>`;
 }
 
 export default function create(stage, ctx) {
   const rounds = makeRounds(ctx.seed);
   let score = 0, ri = -1, roundT0 = 0, phase = 'wait', popped = new Set(), found = 0, active = false, raf = 0, dead = false;
   stage.classList.add('g-balloon');
-  stage.innerHTML = `<div class="bl-q"><span class="bl-r"></span><span class="bl-text"></span></div><div class="bl-grid"></div><div class="bl-intro" hidden></div>`;
+  stage.innerHTML = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="blGrain" patternUnits="userSpaceOnUse" width="64" height="64"><image href="${new URL('../../img/grain.png', import.meta.url).href}" width="64" height="64"/></pattern></defs></svg><div class="bl-q"><span class="bl-r"></span><span class="bl-text"></span></div><div class="bl-grid"></div><div class="bl-intro" hidden></div>`;
   const qEl = stage.querySelector('.bl-text'), rEl = stage.querySelector('.bl-r'), grid = stage.querySelector('.bl-grid'), intro = stage.querySelector('.bl-intro');
   const cells = Array.from({ length: 25 }, (_, i) => {
     const b = document.createElement('button'); b.className = 'bl-b'; b.dataset.i = i;
@@ -104,7 +107,7 @@ export default function create(stage, ctx) {
     layout(); // 문제 글 길이에 맞춰 판 크기 다시 계산
     q.balloons.forEach((b, k) => {
       const el = cells[k]; el.className = 'bl-b'; el.disabled = false;
-      el.innerHTML = `${balloonSVG(COLORS[b.c])}<span class="bl-w" style="color:${COLORS[b.ink].c}">${COLORS[b.w].word}</span>`;
+      el.innerHTML = `${balloonSVG(COLORS[b.c])}<span class="bl-w" style="color:${COLORS[b.ink].t}">${COLORS[b.w].word}</span>`;
     });
     ctx.sfx.go();
   }
