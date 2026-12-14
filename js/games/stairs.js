@@ -60,10 +60,14 @@ export default function create(stage, ctx) {
   }
   const onKey = (e) => {
     if (e.repeat) return;
-    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); press(-1); flash(bl); }
-    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); press(1); flash(br); }
+    // e.code는 한글 입력 상태에서도 자판 위치 그대로 들어옴 (A/D, 숫자패드 4/6, 방향키)
+    const k = e.key, c = e.code;
+    const L = k === 'ArrowLeft' || k === 'Left' || c === 'ArrowLeft' || c === 'KeyA' || c === 'Numpad4' || e.keyCode === 37;
+    const R = k === 'ArrowRight' || k === 'Right' || c === 'ArrowRight' || c === 'KeyD' || c === 'Numpad6' || e.keyCode === 39;
+    if (L) { e.preventDefault(); press(-1); flash(bl); }
+    else if (R) { e.preventDefault(); press(1); flash(br); }
   };
-  window.addEventListener('keydown', onKey);
+  window.addEventListener('keydown', onKey, true); // 다른 요소가 키를 가로채지 않게 먼저 받음
   function flash(b) { b.classList.add('press'); setTimeout(() => b.classList.remove('press'), 90); }
   bl.addEventListener('pointerdown', (e) => { e.preventDefault(); press(-1); flash(bl); });
   br.addEventListener('pointerdown', (e) => { e.preventDefault(); press(1); flash(br); });
@@ -78,7 +82,7 @@ export default function create(stage, ctx) {
     // --- 점프 진행 ---
     if (!hop && hopQ.length) {
       const to = hopQ.shift();
-      const dur = Math.max(38, 130 - hopQ.length * 35);
+      const dur = Math.max(70, 170 - hopQ.length * 45); // 연타하면 더 빨리
       hop = { from: to - 1, to, t0: now, dur };
     }
     let squash = 1, rot = 0, state = 'stand'; // 가만히 있으면 서 있는 그림 그대로 (흔들림 없음)
@@ -87,7 +91,7 @@ export default function create(stage, ctx) {
       const a = steps[hop.from], b = steps[hop.to];
       vis.x = a.x + (b.x - a.x) * t;
       vis.y = hop.from + t + Math.sin(t * Math.PI) * 0.55;
-      squash = t < 0.25 ? 1.04 : 1; state = 'jump';
+      state = t < 0.15 ? 'j1' : t < 0.4 ? 'j2' : t < 0.7 ? 'j3' : 'j4'; // 준비 → 도약 → 최고점 → 내려옴
       if (t >= 1) {
         vis = { x: b.x, y: hop.to }; hop = null; lastLand = now;
         for (let k = 0; k < 4; k++) parts.push({ x: b.x + (Math.random() - 0.5) * 0.4, y: hop ? 0 : vis.y, vx: (Math.random() - 0.5) * 0.02, vy: Math.random() * 0.02, t0: now });
@@ -95,10 +99,9 @@ export default function create(stage, ctx) {
     } else if (!fall) {
       const s = steps[pos]; vis = { x: s.x, y: pos };
       const since = now - lastLand;
-      if (since < 90) { squash = 0.95 + (since / 90) * 0.05; } // 착지할 때 살짝만 눌림
-      if (since < 70 || hopQ.length) state = 'jump';
+      if (since < 130) state = 'j5'; // 착지 그림 잠깐 보여 주고 서 있기로
     }
-    if (won && !hop && !hopQ.length) { const j = Math.abs(Math.sin(now / 220)); state = j > 0.15 ? 'jump' : 'stand'; vis.y = pos + j * 0.3; } // 성공: 제자리 깡총깡총
+    if (won && !hop && !hopQ.length) { const j = Math.abs(Math.sin(now / 220)); state = j > 0.6 ? 'j3' : j > 0.15 ? 'j2' : 'j5'; vis.y = pos + j * 0.3; } // 성공: 제자리 깡총깡총
     // --- 떨어지기 ---
     let fx = 0, fy = 0;
     if (fall) {
@@ -195,10 +198,10 @@ export default function create(stage, ctx) {
 
   raf = requestAnimationFrame(frame);
   return {
-    start() { active = true; },
+    start() { active = true; try { window.focus(); } catch {} },
     // 기록은 남지 않음: 끝나는 순간의 현재 높이 (떨어지는 중이면 0)
     snapshot: () => ({ score: fall ? 0 : pos, cleared: false }),
     stop() { active = false; },
-    destroy() { dead = true; cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('keydown', onKey); },
+    destroy() { dead = true; cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('keydown', onKey, true); },
   };
 }

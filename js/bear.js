@@ -7,7 +7,10 @@ const SRC = {
   sprout: 'sprout.png',  // 머리 위 새싹 (달리기·방어 그림엔 없어서 따로 얹음)
   // 계단 오르기 전용 (사용자 제공 그림): 서 있기·점프 좌우, 떨어지기
   st_r: 'stair_r.png', st_l: 'stair_l.png', jp_r: 'stair_jr.png', jp_l: 'stair_jl.png', fall: 'stair_fall.png',
+  // 점프 스프라이트 시트 (오른쪽 방향): 1 준비 · 2 도약 · 3 최고점 · 4 내려옴 · 5 착지
+  j1: 'jump1.png', j2: 'jump2.png', j3: 'jump3.png', j4: 'jump4.png', j5: 'jump5.png',
 };
+const JUMP_AX = { j1: 166.7, j2: 151.3, j3: 149.1, j4: 168.4, j5: 155.9 }, JUMP_K = 259 / 195; // 시트 그림은 조금 작게 그려져 있어 머리 크기를 맞춤
 // 계단 그림 기준점: 머리 가운데 x (그림 픽셀). 모두 같은 배율로 그려서 크기가 튀지 않게 함
 const ST_AX = { st_r: 189.5, st_l: 136.1, jp_r: 179.2, jp_l: 142.5, fall: 152.1 }, ST_H = 405;
 const IMG = {};
@@ -80,15 +83,17 @@ export function drawBear(ctx, x, y, size, pose = {}) {
   ctx.restore();
 }
 
-/** 계단 오르기: state 'stand' | 'jump' | 'fall', face 1=오른쪽 -1=왼쪽. 그림을 고르기만 하고 거의 그대로 그림 */
+/** 계단 오르기: state 'stand' | 'j1'~'j5'(점프 시트) | 'fall', face 1=오른쪽 -1=왼쪽. 그림을 고르기만 하고 거의 그대로 그림 */
 function drawStairs(ctx, x, y, size, { face = 1, squash = 1, rot = 0, state = 'stand' }) {
   const side = face < 0 ? 'l' : 'r';
-  let key = state === 'fall' ? 'fall' : (state === 'jump' ? 'jp_' : 'st_') + side;
+  const sheet = /^j[1-5]$/.test(state);
+  let key = sheet ? state : state === 'fall' ? 'fall' : (state === 'jump' ? 'jp_' : 'st_') + side;
   let im = IMG[key]; if (!ok(im)) return;
-  const k = size * 1.2 / ST_H, flip = key === 'fall' && face < 0;
+  const k = size * 1.2 / ST_H * (sheet ? JUMP_K : 1), flip = (sheet || key === 'fall') && face < 0;
+  const ax = sheet ? JUMP_AX[key] : ST_AX[key];
   ctx.save();
   ctx.translate(x, y); ctx.rotate(rot); ctx.scale((flip ? -1 : 1) / Math.sqrt(squash), squash);
-  ctx.drawImage(im, -ST_AX[key] * k, -im.naturalHeight * k, im.naturalWidth * k, im.naturalHeight * k);
+  ctx.drawImage(im, -ax * k, -im.naturalHeight * k, im.naturalWidth * k, im.naturalHeight * k);
   ctx.restore();
 }
 
