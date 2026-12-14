@@ -2,7 +2,7 @@
 import { rng, randInt, shuffle } from '../rng.js';
 import { burst } from '../fx.js';
 
-export const N = 15;
+export const N = 12;
 const NEED = 3, MAX_HP = 100, HEAL = 5, HIT = 40, PAIN = 10, START = 0;
 export const GOAL = [(N - 2) * N + N - 2, (N - 2) * N + N - 1, (N - 1) * N + N - 2, N * N - 1]; // 오른쪽 아래 구석 2x2
 const isGoal = (c) => GOAL.includes(c);
@@ -43,7 +43,7 @@ function tryMap(r) {
   const cand = [];
   for (let y = 1; y < N - 1; y++) if (rows[y].length === 1 && rows[y - 1].includes(rows[y][0]) && rows[y + 1][0] === rows[y][0]) cand.push(y);
   // 다리 3개: 위·가운데·아래에 하나씩
-  const parts = [cand.filter((y) => y <= 4), cand.filter((y) => y >= 6 && y <= 8), cand.filter((y) => y >= 10)];
+  const parts = [cand.filter((y) => y <= 3), cand.filter((y) => y >= 5 && y <= 6), cand.filter((y) => y >= 8)];
   if (parts.some((p) => !p.length)) return null;
   const bridges = parts.map((p) => { const y = p[randInt(r, p.length)]; return y * N + rows[y][0]; });
   bridges.forEach((c) => (T[c] = 'bridge'));
@@ -57,9 +57,9 @@ function tryMap(r) {
   for (const b of bridges) for (const [dx, dy] of ORTHO) { const xx = X(b) + dx, yy = Y(b) + dy; if (xx >= 0 && yy >= 0 && xx < N && yy < N) keep.add(yy * N + xx); }
   const free = () => [...Array(N * N).keys()].filter((c) => T[c] === '' && !keep.has(c));
   const put = (kind, n) => { const f = shuffle(r, free()); for (let i = 0; i < n && i < f.length; i++) T[f[i]] = kind; };
-  put('rock', 14 + randInt(r, 3));
-  put('spike', 7 + randInt(r, 2));
-  put('trap', 7 + randInt(r, 2));
+  put('rock', 10 + randInt(r, 2));
+  put('spike', 5 + randInt(r, 2));
+  put('trap', 5 + randInt(r, 2));
 
   // 몬스터 5마리: 출발·성·서로에게서 떨어진 곳
   const mons = [];
