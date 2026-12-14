@@ -32,7 +32,7 @@ export function makeRounds(seed) {
       const balloons = Array.from({ length: 25 }, () => { const c = pick([]); const w = pick([c]); const ink = pick([c, w]); return { c, w, ink }; });
       const q = { ...q0, balloons };
       const n = balloons.filter((b) => isTarget(q, b)).length, t = balloons.filter((b) => isTrap(q, b)).length;
-      const [lo, hi, minTrap] = { color: [3, 5, 9], word: [3, 5, 9], not: [3, 5, 3], ink: [3, 5, 9], inkword: [2, 3, 7] }[type];
+      const [lo, hi, minTrap] = { color: [3, 5, 9], word: [2, 4, 9], not: [3, 5, 3], ink: [2, 4, 9], inkword: [3, 4, 7] }[type];
       if (n >= lo && n <= hi && t >= minTrap) return { ...q, targets: n, traps: t };
     }
   });
