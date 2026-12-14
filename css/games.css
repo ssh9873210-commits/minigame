@@ -186,8 +186,8 @@
 /* ---------- 포화 속으로 ---------- */
 .g-fire { position: relative; }
 .fr-pad { position: absolute; right: 18px; bottom: 18px; display: grid; grid-template-columns: repeat(3, 62px); grid-template-rows: repeat(3, 62px); gap: 6px; z-index: 3; }
-.fr-pad button { border: 0; border-radius: 16px; font-size: 26px; color: #fff; background: rgba(60,70,40,.85); box-shadow: 0 5px 0 rgba(30,35,20,.9); touch-action: none; font-family: inherit; cursor: pointer; }
-.fr-pad button.press, .fr-pad button:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(30,35,20,.9); }
+.fr-pad button { border: 3px solid #4A3222; border-radius: 20px; font-size: 24px; color: #4A3222; background: #FFF6DF; box-shadow: 0 5px 0 #4A3222; touch-action: none; font-family: inherit; cursor: pointer; }
+.fr-pad button.press, .fr-pad button:active { transform: translateY(4px); box-shadow: 0 1px 0 #4A3222; background: #FCE5B4; }
 .fr-pad [data-d="u"] { grid-column: 2; grid-row: 1; } .fr-pad [data-d="l"] { grid-column: 1; grid-row: 2; }
 .fr-pad [data-d="r"] { grid-column: 3; grid-row: 2; } .fr-pad [data-d="d"] { grid-column: 2; grid-row: 3; }
 @media (max-aspect-ratio: 9/10) { .fr-pad { left: 50%; right: auto; transform: translateX(-50%); bottom: 8px; grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(3, 54px); } }
