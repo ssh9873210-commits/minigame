@@ -124,7 +124,7 @@ function renderResult(s) {
     : '이번 게임에는 참여하지 않았어요';
   // 틀린 그림 찾기: 내 답 확인 (정답은 게임이 끝난 뒤에만 공개)
   const saved = JSON.parse(localStorage.getItem(doneKey(s.round)) || 'null');
-  if (g.hideAnswers && saved && saved.marks) {
+  if (g.id === 'spot' && saved && saved.marks) {
     $('resMine').insertAdjacentHTML('beforeend', '<br><button class="btn small gold" id="myAns" style="margin-top:10px">🔍 내 답 확인하기</button>');
     $('myAns').onclick = async () => (await import('./games/spot.js')).showAnswers(saved.marks);
   }

@@ -9,8 +9,7 @@ export default function create(stage, ctx) {
   wrap.append(A, Bp);
   const foot = document.createElement('div'); foot.className = 'game-foot';
   const info = document.createElement('div'); info.className = 'mk-info';
-  const submit = document.createElement('button'); submit.className = 'btn green'; submit.textContent = '📮 정답 제출';
-  foot.append(info, submit);
+  foot.append(info);
   const toast = document.createElement('div'); toast.className = 'mk-toast';
   stage.append(wrap, foot, toast);
   const setInfo = (n) => { info.innerHTML = `표시 <b>${n}</b> / ${total}`; ctx.setProgress(`표시 ${n} / ${total}`); };
@@ -27,22 +26,18 @@ export default function create(stage, ctx) {
   }
   const ro = new ResizeObserver(layout); ro.observe(stage); layout();
 
-  // 제출해도 정답은 숨김 → 게임이 모두 끝난 뒤 결과 화면에서 공개 (친구끼리 정답 공유 방지)
+  // 제출 버튼 없음: 제한 시간이 끝나면 표시한 곳을 한꺼번에 채점하고 정답을 보여 줌
   function result() {
-    mk.enable(false); submit.disabled = true;
-    info.innerHTML = `표시 <b>${mk.count}</b>곳 제출 완료!`;
-    ctx.setProgress('제출 완료');
-    return { score: mk.evaluate(), marks: mk.list(), revealLater: true };
+    const marks = mk.list(), r = mk.review();
+    info.innerHTML = `정답 <b>${r.score}</b>개 / ${total}개 <span class="mk-legend"><i class="ok"></i>정답 <i class="bad"></i>오답 <i class="miss"></i>못 찾은 곳</span>`;
+    ctx.setProgress(`정답 ${r.score} / ${total}`);
+    return { score: r.score, marks, reviewMs: 4500 };
   }
-  submit.onclick = () => {
-    if (submit.disabled) return;
-    confirmBox(`<b>${mk.count}</b>곳을 표시했어요.<br>제출하면 더 이상 고칠 수 없어요!<br>제출할까요?`, () => ctx.finish(result()));
-  };
   return {
     start() { mk.enable(true); },
     snapshot: () => result(),
     reveal() { showAnswers(mk.list()); },
-    stop() { mk.enable(false); submit.disabled = true; },
+    stop() { mk.enable(false); },
     destroy() { ro.disconnect(); document.querySelectorAll('.modal.cfm').forEach((m) => m.remove()); },
   };
 }
