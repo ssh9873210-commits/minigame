@@ -28,12 +28,12 @@ export function makeSchedule(seed) {
       if (a.strikes[a.strikes.length - 1] > LIMIT - 100) break;
       if (safeEnough(out, a)) { out.push(a); seen.add(a.type); break; }
     }
-    t += lerp(1000, 300, Math.pow(p, 1.5)) * GAP * (0.75 + r() * 0.5);
+    t += lerp(1000, 300, Math.pow(p, 0.8)) * GAP * (0.75 + r() * 0.5);
   }
   return out;
 
   function build(type, t, p, r) {
-    const sp = lerp(0.75, 0.45, p); // 예고 시간이 점점 짧아짐
+    const sp = lerp(0.75, 0.45, Math.pow(p, 0.7)); // 예고 시간이 점점 짧아짐
     const h = r() < 0.5, side = randInt(r, 2); // h: 가로줄(왼/오른쪽에서), side 0=왼/위 1=오른/아래
     if (type === 'pistol' || type === 'dual') {
       const k = randInt(r, N), warn = 1300 * sp;

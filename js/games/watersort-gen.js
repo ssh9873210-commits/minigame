@@ -43,7 +43,8 @@ export function solve(start, cap = CAP, limit = 300000) {
   return { r, nodes };
 }
 
-const PARTS = { 4: [[2, 1, 1], [1, 2, 1], [2, 2], [1, 1, 2]], 5: [[2, 2, 1], [2, 1, 2], [1, 2, 2], [2, 1, 1, 1], [1, 1, 2, 1], [3, 2], [2, 3]] };
+// 5층: 3덩어리 위주 + 가끔 4덩어리 (덩어리가 적을수록 쉬움)
+const PARTS = { 4: [[2, 1, 1], [1, 2, 1], [2, 2], [1, 1, 2]], 5: [[2, 2, 1], [2, 1, 2], [1, 2, 2], [2, 2, 1], [2, 1, 2], [1, 2, 2], [2, 1, 1, 1]] };
 function chunked(r, colors, cap) {
   const parts = PARTS[cap];
   for (let tries = 0; tries < 3000; tries++) {
@@ -66,7 +67,7 @@ function chunked(r, colors, cap) {
   return null;
 }
 
-export function generate(seed, colors = 12, bottles = 13, cap = CAP) {
+export function generate(seed, colors = 12, bottles = 13, cap = CAP, tries = 0) {
   let best = null;
   for (let attempt = 0; attempt < 400; attempt++) {
     const st = chunked(rng((seed >>> 0) * 31 + attempt * 977 + 1), colors, cap);
@@ -80,5 +81,6 @@ export function generate(seed, colors = 12, bottles = 13, cap = CAP) {
     if (attempt > 60 && best) return best.st;
   }
   if (best) return best.st;
+  if (tries < 5) return generate((seed ^ 0x5bd1e995) + 7, colors, bottles, cap, tries + 1); // 드물게 실패하면 다른 시드로
   throw new Error('puzzle generation failed');
 }
