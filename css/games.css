@@ -22,9 +22,9 @@
 
 /* ---------- 계단 ---------- */
 .st-ctrl { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; padding: 14px; pointer-events: none; z-index: 4; }
-.st-ctrl button { pointer-events: auto; width: min(26vw, 170px); height: min(26vw, 130px); border-radius: 28px; border: 0; font-size: 54px; color: #fff; background: rgba(214,58,58,.88); box-shadow: 0 8px 0 var(--red-d); touch-action: none; font-family: inherit; }
-.st-ctrl button.r { background: rgba(63,154,104,.92); box-shadow: 0 8px 0 var(--green-d); }
-.st-ctrl button.press { transform: translateY(6px); box-shadow: 0 2px 0 rgba(0,0,0,.3); }
+.st-ctrl button { pointer-events: auto; width: min(26vw, 170px); height: min(26vw, 130px); border-radius: 30px; border: 4px solid #4A3222; font-size: 50px; color: #4A3222; background: #F29B8D; box-shadow: 0 8px 0 #4A3222; touch-action: none; font-family: inherit; cursor: pointer; }
+.st-ctrl button.r { background: #A9C77E; box-shadow: 0 8px 0 #4A3222; }
+.st-ctrl button.press { transform: translateY(6px); box-shadow: 0 2px 0 #4A3222; }
 .st-ctrl small { display: block; font-size: 16px; }
 
 /* ---------- 1 to 50 ---------- */

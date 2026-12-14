@@ -109,7 +109,7 @@ export default function create(stage, ctx) {
       fx = fall.dir * Math.min(t, 0.25) * 3.2;
       fy = t < 0.15 ? Math.sin((t / 0.15) * Math.PI / 2) * 0.5 : 0.5 - (t - 0.15) ** 2 * 30;
       rot = fall.dir * Math.min(t, 0.5) * 1.1; state = 'fall'; squash = 1;
-      if (t > 0.35 && !msg) msg = { text: '앗! 처음부터 다시! ❄️', t0: now };
+      if (t > 0.35 && !msg) msg = { text: '앗! 처음부터 다시!', t0: now };
       if (t > 1.05) { fall = null; pos = 0; vis = { x: 0, y: 0 }; }
     }
     // --- 카메라 ---
@@ -121,79 +121,114 @@ export default function create(stage, ctx) {
     raf = requestAnimationFrame(frame);
   }
 
+  // ---------- 화풍: 다크 코코아 손그림 선 + 웜 파스텔 + 색연필 그레인 (곰 캐릭터 스타일 가이드) ----------
+  const INK = '#4A3222', IVORY = '#FFF6DF', CREAM = '#FCE5B4', SAND = '#E8C38E', CORAL = '#F29B8D', RED = '#E07A68', SPROUT = '#7EA653', ACORN = '#8B5A3C', DBLUE = '#7A9CC6', GOLD = '#F6C85F';
+  const grain = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 96; const q = c.getContext('2d'), R = rng(11);
+    for (let i = 0; i < 900; i++) { const d = R() < 0.6; q.fillStyle = d ? `rgba(74,50,34,${0.04 + R() * 0.07})` : `rgba(255,246,223,${0.08 + R() * 0.14})`; q.fillRect(R() * 96, R() * 96, 1 + R() * 1.6, 1 + R() * 1.2); }
+    return g.createPattern(c, 'repeat');
+  })();
+  const ink = (lw) => { g.strokeStyle = INK; g.lineWidth = lw; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(); };
+  const grainFill = () => { g.save(); g.clip(); g.fillStyle = grain; g.fill(); g.restore(); };
+  // 먼 언덕 마을 (한 번 정해 두고 반복)
+  const town = (() => { const R = rng(5), o = []; for (let i = 0; i < 7; i++) o.push({ w: 0.8 + R() * 0.5, h: 0.7 + R() * 0.6, roof: R() < 0.5 ? RED : '#C98A6B', tree: R() < 0.55 }); return o; })();
+  const mix = (a, b, t) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; };
+
   function draw(now, P) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // 하늘 (높이 올라갈수록 보랏빛)
+    // 하늘: 따뜻한 겨울 저녁 (높이 올라갈수록 라벤더 빛)
     const h = Math.min(1, cam.y / 300);
     const sky = g.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, `hsl(${230 + h * 40}, 55%, ${14 + h * 6}%)`); sky.addColorStop(1, `hsl(${220 + h * 30}, 45%, ${30 + h * 8}%)`);
-    g.fillStyle = sky; g.fillRect(0, 0, W, H);
-    for (const s of starsBg) { g.globalAlpha = 0.5 + 0.5 * Math.sin(now / 500 + s.p); g.fillStyle = '#fff'; g.beginPath(); g.arc(s.x * W, ((s.y * H + cam.y * 3) % H), s.r, 0, 7); g.fill(); }
+    sky.addColorStop(0, mix('#8FA9D0', '#9C8FC4', h)); sky.addColorStop(0.6, mix('#C9C3D8', '#C7B3D6', h)); sky.addColorStop(1, mix('#F6D3B8', '#EEC6C8', h));
+    g.fillStyle = sky; g.fillRect(0, 0, W, H); g.fillStyle = grain; g.fillRect(0, 0, W, H);
+    // 반짝이 별 (아이보리 십자)
+    for (const s of starsBg) {
+      const y = (s.y * H * 0.7 + cam.y * 3) % (H * 0.7); g.globalAlpha = 0.45 + 0.45 * Math.sin(now / 500 + s.p);
+      const r = s.r * 2.4, x = s.x * W; g.fillStyle = IVORY; g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r, y); g.quadraticCurveTo(x, y, x, y - r); g.fill();
+    }
     g.globalAlpha = 1;
-    // 달
-    g.fillStyle = '#fff6c9'; g.shadowColor = '#fff6c9'; g.shadowBlur = 30; g.beginPath(); g.arc(W * 0.85, H * 0.15, Math.min(W, H) * 0.06, 0, 7); g.fill(); g.shadowBlur = 0;
-    // 먼 마을 (시차)
+    // 달 (크림 + 코코아 선 + 볼터치 같은 무늬)
+    const mr = Math.min(W, H) * 0.06, mx = W * 0.85, my = H * 0.15;
+    g.fillStyle = 'rgba(255,246,223,.35)'; g.beginPath(); g.arc(mx, my, mr * 1.5, 0, 7); g.fill();
+    g.fillStyle = CREAM; g.beginPath(); g.arc(mx, my, mr, 0, 7); g.fill(); grainFill(); g.beginPath(); g.arc(mx, my, mr, 0, 7); ink(Math.max(2, mr * 0.07));
+    g.fillStyle = 'rgba(232,195,142,.8)'; for (const [dx, dy, rr] of [[-0.3, -0.2, 0.18], [0.25, 0.25, 0.13], [0.3, -0.35, 0.09]]) { g.beginPath(); g.arc(mx + dx * mr, my + dy * mr, rr * mr, 0, 7); g.fill(); }
+    // 먼 언덕과 마을 (시차, 캐릭터보다 얇은 색선)
     const hy = H * 0.68 + cam.y * sh * 0.25 + 40;
     if (hy < H + 200) {
-      g.fillStyle = '#1d3b5a';
-      for (let i = -1; i < 8; i++) { const bx = ((i * 190 - cam.x * sw * 0.2) % (W + 380) + W + 380) % (W + 380) - 190; g.beginPath(); g.moveTo(bx, hy); g.lineTo(bx + 60, hy - 90); g.lineTo(bx + 120, hy); g.fill(); g.fillRect(bx + 20, hy - 10, 80, 300); g.fillStyle = '#ffd36b'; g.fillRect(bx + 50, hy + 10, 18, 18); g.fillStyle = '#1d3b5a'; }
-      g.fillStyle = '#eef6ff'; g.fillRect(0, hy + 60, W, H);
+      const span = 170, off = ((cam.x * sw * 0.2) % (span * town.length) + span * town.length) % (span * town.length);
+      g.fillStyle = '#B9B4CF'; g.beginPath(); g.moveTo(0, hy + 40); for (let x0 = 0; x0 <= W + 60; x0 += 60) g.quadraticCurveTo(x0 - 30, hy - 30 + Math.sin(x0 * 0.013) * 18, x0, hy + 10); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+      for (let i = -1; i < Math.ceil(W / span) + 2; i++) {
+        const t = town[((i % town.length) + town.length) % town.length], bx = i * span - off + span * town.length * 0 + 40;
+        const X = ((bx % (span * town.length)) + span * town.length) % (span * town.length) - span, bw = 54 * t.w, bh = 46 * t.h, base = hy + 30;
+        if (X > W + 80) continue;
+        g.fillStyle = CREAM; g.beginPath(); g.roundRect(X, base - bh, bw, bh + 40, 6); g.fill(); g.strokeStyle = '#C9A57A'; g.lineWidth = 2; g.stroke();
+        g.fillStyle = t.roof; g.beginPath(); g.moveTo(X - 8, base - bh + 4); g.quadraticCurveTo(X + bw / 2, base - bh - 40 * t.h, X + bw + 8, base - bh + 4); g.closePath(); g.fill(); g.strokeStyle = '#B5604F'; g.stroke();
+        g.fillStyle = IVORY; g.beginPath(); g.ellipse(X + bw / 2, base - bh - 2, bw * 0.5, 5, 0, 0, 7); g.fill(); // 지붕 눈
+        g.fillStyle = '#FFD98A'; g.beginPath(); g.roundRect(X + bw / 2 - 8, base - bh * 0.6, 16, 16, 5); g.fill(); g.strokeStyle = '#C9A57A'; g.stroke();
+        if (t.tree) { const tx = X + bw + 24, tb = base + 4; g.fillStyle = '#8FA86A'; g.beginPath(); g.moveTo(tx, tb - 58); g.quadraticCurveTo(tx + 6, tb - 30, tx + 20, tb); g.lineTo(tx - 20, tb); g.quadraticCurveTo(tx - 6, tb - 30, tx, tb - 58); g.fill(); g.strokeStyle = '#6F8A4E'; g.stroke(); }
+      }
+      g.fillStyle = IVORY; g.beginPath(); g.moveTo(0, hy + 64); for (let x0 = 0; x0 <= W + 80; x0 += 80) g.quadraticCurveTo(x0 - 40, hy + 46, x0, hy + 60); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+      g.save(); g.beginPath(); g.rect(0, hy + 46, W, H); g.clip(); g.fillStyle = grain; g.fillRect(0, hy + 46, W, H); g.restore();
     }
     // 계단
     const lo = Math.max(0, Math.floor(cam.y) - 12), hi = Math.min(TOTAL, Math.ceil(cam.y) + 14);
     for (let i = hi; i >= lo; i--) drawStep(i, now);
-    // 착지 눈가루
+    // 착지 먼지 구름 (동글동글)
     for (let q = parts.length - 1; q >= 0; q--) {
       const p = parts[q], t = (now - p.t0) / 400; if (t > 1) { parts.splice(q, 1); continue; }
-      g.fillStyle = `rgba(255,255,255,${1 - t})`; g.beginPath(); g.arc(SX(p.x + p.vx * t * 30), SY(p.y + p.vy * t * 20) - 4, 3 + t * 4, 0, 7); g.fill();
+      const px = SX(p.x + p.vx * t * 30), py = SY(p.y + p.vy * t * 20) - 4, rr = 3 + t * 4;
+      g.globalAlpha = 1 - t; g.fillStyle = IVORY; g.beginPath(); g.arc(px, py, rr, 0, 7); g.fill(); g.strokeStyle = 'rgba(74,50,34,.6)'; g.lineWidth = 1.2; g.stroke(); g.globalAlpha = 1;
     }
     // 그림자 + 곰
     const bx = SX(vis.x + P.fx), by = SY(vis.y + P.fy);
-    if (!fall) { g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(SX(vis.x), SY(Math.floor(vis.y + 0.001)) + 2, sh * 0.42, sh * 0.1, 0, 0, 7); g.fill(); }
+    if (!fall) { g.fillStyle = 'rgba(74,50,34,.22)'; g.beginPath(); g.ellipse(SX(vis.x), SY(Math.floor(vis.y + 0.001)) + 2, sh * 0.42, sh * 0.1, 0, 0, 7); g.fill(); }
     const blink = now > blinkAt && now < blinkAt + 120; if (now > blinkAt + 120) blinkAt = now + 1800 + Math.random() * 2500;
     drawBear(g, bx, by + 2, sh * 1.25, { face: facing, squash: P.squash, rot: P.rot, state: P.state, look: 'stairs' });
-    // 눈
-    g.fillStyle = 'rgba(255,255,255,.8)';
+    // 눈송이 (아이보리 동글이)
+    g.fillStyle = 'rgba(255,246,223,.9)';
     for (const f of flakes) { f.y += 0.0012 * f.s; if (f.y > 1) f.y = 0; g.beginPath(); g.arc(((f.x * W + Math.sin(now / 900 + f.y * 9) * 12) + W) % W, f.y * H, f.r, 0, 7); g.fill(); }
-    // 현재 높이
-    const cur = fall ? 0 : pos;
-    g.font = `${Math.round(Math.min(64, sh * 0.9))}px Jua, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'top';
-    g.lineWidth = 7; g.strokeStyle = 'rgba(20,30,60,.85)'; g.strokeText(`${cur}계단`, W / 2, 14);
-    g.fillStyle = '#ffe27a'; g.fillText(`${cur}계단`, W / 2, 14); g.textBaseline = 'alphabetic';
+    // 현재 높이: 아이보리 둥근 판 + 코코아 테두리
+    const cur = fall ? 0 : pos, fs = Math.round(Math.min(54, sh * 0.78));
+    g.font = `${fs}px Jua, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const tw = g.measureText(`${cur}계단`).width + fs * 1.1, ph = fs * 1.35, px0 = W / 2 - tw / 2, py0 = 12;
+    g.fillStyle = 'rgba(74,50,34,.25)'; g.beginPath(); g.roundRect(px0, py0 + 4, tw, ph, ph / 2); g.fill();
+    g.fillStyle = IVORY; g.beginPath(); g.roundRect(px0, py0, tw, ph, ph / 2); g.fill(); grainFill(); g.beginPath(); g.roundRect(px0, py0, tw, ph, ph / 2); ink(3);
+    g.fillStyle = INK; g.fillText(`${cur}계단`, W / 2, py0 + ph / 2 + 2); g.textBaseline = 'alphabetic';
     if (msg) {
       const t = (now - msg.t0) / 1200; if (t > 1) msg = null; else {
-        g.globalAlpha = Math.min(1, (1 - t) * 3); g.font = `${Math.round(sh * 0.7)}px Jua, sans-serif`; g.textAlign = 'center';
-        g.lineWidth = 8; g.strokeStyle = '#a52525'; g.strokeText(msg.text, W / 2, H * 0.35); g.fillStyle = '#fff'; g.fillText(msg.text, W / 2, H * 0.35); g.globalAlpha = 1;
+        g.globalAlpha = Math.min(1, (1 - t) * 3); g.font = `${Math.round(sh * 0.6)}px Jua, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        const mw = g.measureText(msg.text).width + sh * 1.2, mh = sh * 0.95, mx0 = W / 2 - mw / 2, my0 = H * 0.35 - mh / 2;
+        g.fillStyle = CORAL; g.beginPath(); g.roundRect(mx0, my0, mw, mh, mh / 2); g.fill(); grainFill(); g.beginPath(); g.roundRect(mx0, my0, mw, mh, mh / 2); ink(3.5);
+        g.fillStyle = IVORY; g.lineWidth = 5; g.strokeStyle = INK; g.strokeText(msg.text, W / 2, H * 0.35 + 2); g.fillText(msg.text, W / 2, H * 0.35 + 2);
+        g.globalAlpha = 1; g.textBaseline = 'alphabetic';
       }
     }
   }
 
+  // 계단 한 칸: 둥근 쿠키 블록 + 크림 아이싱 + 사탕 장식
   function drawStep(i, now) {
     const s = steps[i], x = SX(s.x), y = SY(i), w = sw * 0.98, th = sh * 0.78;
     if (y < -th * 2 || y > H + th * 2) return;
-    const goal = false;
-    // 몸체 (진저브레드 / 선물상자 느낌)
-    g.fillStyle = goal ? '#f6c544' : i === 0 ? '#8d5a3b' : i % 2 ? '#b8743f' : '#a8652f';
-    g.strokeStyle = '#4a2b17'; g.lineWidth = 2.5;
-    g.beginPath(); g.roundRect(x - w / 2, y, w, th, 8); g.fill(); g.stroke();
-    // 사탕 장식
-    if (!goal && i > 0) {
-      const cols = ['#e53935', '#43a047', '#1e88e5', '#fdd835'];
-      for (let k = 0; k < 3; k++) { g.fillStyle = cols[(i + k) % 4]; g.beginPath(); g.arc(x - w * 0.28 + k * w * 0.28, y + th * 0.62, sh * 0.07, 0, 7); g.fill(); }
+    const body = () => { g.beginPath(); g.roundRect(x - w / 2, y, w, th, th * 0.32); };
+    g.fillStyle = 'rgba(74,50,34,.16)'; g.beginPath(); g.roundRect(x - w / 2 + 3, y + 5, w, th, th * 0.32); g.fill();
+    g.fillStyle = i === 0 ? ACORN : i % 2 ? '#D9A46C' : '#CE9660'; body(); g.fill();
+    g.save(); body(); g.clip();
+    const sg = g.createLinearGradient(0, y + th * 0.5, 0, y + th); sg.addColorStop(0, 'rgba(160,90,50,0)'); sg.addColorStop(1, 'rgba(160,90,50,.35)'); g.fillStyle = sg; g.fillRect(x - w / 2, y, w, th);
+    g.fillStyle = grain; g.fillRect(x - w / 2, y, w, th); g.restore();
+    body(); ink(Math.max(2, sh * 0.05));
+    // 사탕 장식 (파스텔 동글이 + 얇은 선)
+    if (i > 0) {
+      const cols = [CORAL, SPROUT, DBLUE, GOLD];
+      for (let k = 0; k < 3; k++) { g.fillStyle = cols[(i + k) % 4]; g.beginPath(); g.arc(x - w * 0.28 + k * w * 0.28, y + th * 0.64, sh * 0.065, 0, 7); g.fill(); ink(Math.max(1, sh * 0.022)); }
     }
-    // 눈 아이싱
-    g.fillStyle = '#fff';
-    g.beginPath(); g.moveTo(x - w / 2 - 2, y + 4);
-    for (let k = 0; k <= 6; k++) { const px = x - w / 2 + (w * k) / 6; g.quadraticCurveTo(px - w / 12, y + th * (k % 2 ? 0.42 : 0.3), px, y + th * 0.22); }
-    g.lineTo(x + w / 2 + 2, y - 3); g.quadraticCurveTo(x, y - 8, x - w / 2 - 2, y - 3); g.closePath(); g.fill();
-    g.strokeStyle = 'rgba(74,43,23,.5)'; g.lineWidth = 1.5; g.stroke();
-    if (goal) {
-      const bob = Math.sin(now / 300) * 4;
-      g.font = `${Math.round(sh * 1.1)}px serif`; g.textAlign = 'center'; g.fillText('⭐', x, y - sh * 1.3 + bob);
-      g.fillStyle = '#e53935'; g.beginPath(); g.roundRect(x - sh * 0.9, y + th * 0.25, sh * 1.8, sh * 0.45, 8); g.fill();
-      g.fillStyle = '#fff'; g.font = `${Math.round(sh * 0.36)}px Jua, sans-serif`; g.fillText('GOAL!', x, y + th * 0.25 + sh * 0.35);
-    }
-    if (i === 0) { g.fillStyle = '#fff'; g.font = `${Math.round(sh * 0.32)}px Jua, sans-serif`; g.textAlign = 'center'; g.fillText('START', x, y + th * 0.7); }
+    // 크림 아이싱 (물결 모양)
+    g.fillStyle = IVORY; g.beginPath(); g.moveTo(x - w / 2 - 1, y + th * 0.12);
+    for (let k = 0; k <= 6; k++) { const px = x - w / 2 + (w * k) / 6; g.quadraticCurveTo(px - w / 12, y + th * (k % 2 ? 0.44 : 0.32), px, y + th * 0.24); }
+    g.lineTo(x + w / 2 + 1, y + th * 0.12); g.quadraticCurveTo(x + w / 2 + 1, y - th * 0.1, x + w / 2 - th * 0.3, y - th * 0.1);
+    g.lineTo(x - w / 2 + th * 0.3, y - th * 0.1); g.quadraticCurveTo(x - w / 2 - 1, y - th * 0.1, x - w / 2 - 1, y + th * 0.12); g.closePath(); g.fill();
+    ink(Math.max(1.5, sh * 0.035));
+    g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.roundRect(x - w * 0.3, y - th * 0.02, w * 0.22, th * 0.07, th * 0.035); g.fill();
+    if (i === 0) { g.fillStyle = IVORY; g.font = `${Math.round(sh * 0.32)}px Jua, sans-serif`; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = INK; g.strokeText('START', x, y + th * 0.78); g.fillText('START', x, y + th * 0.78); }
   }
 
   raf = requestAnimationFrame(frame);
