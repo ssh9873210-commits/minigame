@@ -76,7 +76,7 @@ function render() {
 
 // ---------- 로비 ----------
 function renderLobby() {
-  $('gameCards').innerHTML = GAMES.map((g, i) => `<button class="gcard ${state.done.includes(i) ? 'done' : ''}" data-i="${i}"><span class="n">${i + 1}번째</span><span class="e">${g.emoji}</span>${g.title}</button>`).join('');
+  $('gameCards').innerHTML = GAMES.map((g, i) => `<button class="gcard ${state.done.includes(i) ? 'done' : ''}" data-i="${i}"><span class="e">${g.emoji}</span>${g.title}</button>`).join('');
   $('gameCards').querySelectorAll('.gcard').forEach((b) => (b.onclick = () => setState({ phase: 'intro', game: Number(b.dataset.i) })));
   renderPlayers(false);
   show('lobby');
@@ -99,7 +99,7 @@ $('toFinal').onclick = () => setState({ phase: 'final', board: rankBoard(players
 // ---------- 게임 소개 ----------
 function renderIntro() {
   const g = GAMES[state.game];
-  $('introTitle').innerHTML = `<span class="nw">${g.emoji} ${state.game + 1}번째 게임</span> · <span class="nw">${g.title}</span>`;
+  $('introTitle').innerHTML = `<span class="nw">${g.emoji} ${g.title}</span>`;
   $('introRules').innerHTML = g.rules.map((x) => `<li>${ruleHTML(x, esc)}</li>`).join('') + (state.fast && g.id === 'memory' ? '<li>⚡ 빠른 테스트 모드: 관찰 10초 · 찾기 30초</li>' : '');
   show('intro');
 }
@@ -203,7 +203,7 @@ function renderBoard() {
     const delta = d > 0 ? `<span class="delta up">▲${d}</span>` : d < 0 ? `<span class="delta down">▼${-d}</span>` : '<span class="delta muted">-</span>';
     return `<li style="animation-delay:${Math.min(i, 25) * 50}ms"><span class="rk">${x.rank}등</span><span>${esc(x.name)}</span>${delta}<span class="pts">${x.total}점</span></li>`;
   }).join('');
-  $('toLobby').textContent = final ? '로비로' : '다음 게임 ▶';
+  $('toLobby').textContent = final ? '로비로' : '게임 고르기 ▶';
   show('board');
   if (final) { confetti(300); setTimeout(() => confetti(200, 0.2), 700); setTimeout(() => confetti(200, 0.8), 1200); sfx.win(); } else sfx.bells();
 }

@@ -190,3 +190,8 @@
 .fr-pad [data-d="u"] { grid-column: 2; grid-row: 1; } .fr-pad [data-d="l"] { grid-column: 1; grid-row: 2; }
 .fr-pad [data-d="r"] { grid-column: 3; grid-row: 2; } .fr-pad [data-d="d"] { grid-column: 2; grid-row: 3; }
 @media (max-aspect-ratio: 9/10) { .fr-pad { left: 50%; right: auto; transform: translateX(-50%); bottom: 8px; grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(3, 54px); } }
+
+/* ---------- 컬러 링크 ---------- */
+.g-link { touch-action: none; }
+.g-link .g-canvas { touch-action: none; }
+.lk-bar { position: absolute; left: 0; right: 0; bottom: 12px; display: flex; justify-content: center; gap: 10px; z-index: 3; }

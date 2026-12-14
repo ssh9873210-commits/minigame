@@ -19,7 +19,7 @@ function show(id) {
 const params = new URLSearchParams(location.search);
 let B, me = null, room = null, runner = null, runnerRound = null, unsub = null, lastPhaseKey = '';
 
-// ---------- 미리보기: index.html?play=1 (1~9) ----------
+// ---------- 미리보기: index.html?play=1 (1~10) ----------
 if (params.has('play')) {
   const gi = Math.max(0, Math.min(GAMES.length - 1, Number(params.get('play')) - 1));
   show('play');
@@ -85,7 +85,7 @@ function render() {
   switch (s.phase) {
     case 'intro': {
       const g = GAMES[s.game];
-      $('introTitle').innerHTML = `<span class="nw">${g.emoji} ${s.game + 1}번째 게임</span> · <span class="nw">${g.title}</span>`;
+      $('introTitle').innerHTML = `<span class="nw">${g.emoji} ${g.title}</span>`;
       $('introRules').innerHTML = g.rules.map((x) => `<li>${ruleHTML(x, esc)}</li>`).join('') + (s.fast && g.id === 'memory' ? '<li>⚡ 빠른 테스트 모드: 관찰 10초 · 찾기 30초</li>' : '');
       show('intro'); sfx.bells(); break;
     }
