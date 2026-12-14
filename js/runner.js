@@ -14,6 +14,7 @@ const loaders = {
   fire: () => import('./games/fire.js'),
   link: () => import('./games/colorlink.js'),
   balloon: () => import('./games/balloon.js'),
+  knight: () => import('./games/knight.js'),
 };
 
 /** 한 라운드 실행: 카운트다운 → 게임 → (완료/시간종료) → onSubmit({score, cleared, time_ms}) */
@@ -91,7 +92,7 @@ export function recordText(def, r) {
   if (def.id === 'stairs') return `<b>${r.score}</b>계단`;
   if (def.id === 'fire' || def.id === 'balloon') return `<b>${r.score}</b>점`;
   if (def.rank === 'score') return `정답 <b>${r.score}</b>개`;
-  return r.cleared ? `기록 <b>${fmtTime(r.time_ms)}</b>` : `아쉽게 미완료 (${def.id === 'stairs' ? '최고 ' + r.score + '칸' : def.id === 'numbers' ? r.score + '까지' : def.id === 'gems' ? '빨간 보석 ' + r.score + '개' : def.id === 'link' ? r.score + '쌍 연결' : '다음엔 꼭!'})`;
+  return r.cleared ? `기록 <b>${fmtTime(r.time_ms)}</b>` : `아쉽게 미완료 (${def.id === 'stairs' ? '최고 ' + r.score + '칸' : def.id === 'numbers' ? r.score + '까지' : def.id === 'gems' ? '빨간 보석 ' + r.score + '개' : def.id === 'link' ? r.score + '쌍 연결' : def.id === 'knight' ? '몬스터 ' + r.score + '마리' : '다음엔 꼭!'})`;
 }
 
 function countdown(stage) {
