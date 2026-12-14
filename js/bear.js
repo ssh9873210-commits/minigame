@@ -25,49 +25,39 @@ function ell(ctx, x, y, rx, ry, rot = 0) { ctx.beginPath(); ctx.ellipse(x, y, Ma
  */
 export function drawBear(ctx, x, y, size, pose = {}) {
   const { face = 1, squash = 1, leg = 0, arm = 0, blink = false, rot = 0, mood = 'happy', hat = true } = pose;
-  const R = size / 2, H = R * 0.6; // H = 머리 반지름
-  const hy = -R * 1.62, by = -R * 0.82; // 머리·몸통 중심
+  const R = size / 2, H = R * 0.66; // H = 머리 반지름 (머리가 크고 몸은 통통한 아기곰 비율)
+  const hy = -R * 1.4, by = -R * 0.58; // 머리·몸통 중심
+  const LW = Math.max(2, size * 0.035);
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot);
-  ctx.lineWidth = Math.max(2, size * 0.035); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = OUT;
+  ctx.lineWidth = LW; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = OUT;
   const sx = 1 / Math.sqrt(squash), sy = squash;
   ctx.scale(sx, sy);
 
-  // 다리 (엉덩이에서 발까지) + 발
-  for (const s of [-1, 1]) {
-    const lift = Math.max(0, s * leg) * R * 0.3;
-    const hx = s * R * 0.22, fx = s * R * 0.3 + face * R * 0.04 + s * leg * R * 0.1, fy = -R * 0.1 - lift;
-    ctx.strokeStyle = OUT; ctx.lineWidth = R * 0.3 + Math.max(2, size * 0.035) * 2;
-    ctx.beginPath(); ctx.moveTo(hx, by + R * 0.2); ctx.lineTo(fx, fy); ctx.stroke();
-    ctx.strokeStyle = FUR2; ctx.lineWidth = R * 0.3; ctx.stroke();
-    ctx.lineWidth = Math.max(2, size * 0.035); ctx.strokeStyle = OUT;
-    ctx.fillStyle = FUR2; ell(ctx, fx + face * R * 0.06, fy, R * 0.2, R * 0.12); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#e8a98d'; ell(ctx, fx + face * R * 0.06, fy + R * 0.01, R * 0.08, R * 0.05); ctx.fill();
-  }
-  // 팔 (어깨에서 길게)
+  // 짧고 동그란 팔: 평소엔 몸 옆에 내리고, 신나면 양팔을 같이 번쩍 (만세)
+  const up = Math.max(0, -arm), swing = Math.max(0, arm);
   const drawArm = (s) => {
-    const ang = s * (0.35 + arm * 0.9 * s);
-    ctx.save(); ctx.translate(s * R * 0.4, by - R * 0.26); ctx.rotate(ang);
-    const L = R * 0.6;
-    ctx.strokeStyle = OUT; ctx.lineWidth = R * 0.24 + Math.max(2, size * 0.035) * 2;
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, L); ctx.stroke();
-    ctx.strokeStyle = FUR2; ctx.lineWidth = R * 0.24; ctx.stroke();
-    ctx.lineWidth = Math.max(2, size * 0.035); ctx.strokeStyle = OUT;
-    ctx.fillStyle = FUR2; ell(ctx, 0, L + R * 0.02, R * 0.13, R * 0.13); ctx.fill(); ctx.stroke();
+    const ang = s * (0.42 + up * 1.15) - swing * 0.35 * face;
+    ctx.save(); ctx.translate(s * R * 0.42, by - R * 0.2); ctx.rotate(ang);
+    ctx.fillStyle = FUR2; ell(ctx, 0, R * 0.17, R * 0.14, R * 0.21); ctx.fill(); ctx.stroke();
     ctx.restore();
   };
   drawArm(-face);
-  // 몸통 + 배
-  ctx.fillStyle = FUR; ell(ctx, 0, by, R * 0.48, R * 0.46); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#fff1d6'; ell(ctx, face * R * 0.06, by + R * 0.08, R * 0.28, R * 0.28); ctx.fill();
-  // 목도리 + 늘어진 끝
-  ctx.save(); ctx.translate(-face * R * 0.24, by - R * 0.3); ctx.rotate(-face * 0.12 + arm * 0.2);
-  ctx.fillStyle = '#2f8f5b'; ctx.beginPath(); ctx.roundRect(-R * 0.09, 0, R * 0.18, R * 0.46, R * 0.05); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#e04848'; ctx.fillRect(-R * 0.09 + 1, R * 0.12, R * 0.18 - 2, R * 0.07); ctx.fillRect(-R * 0.09 + 1, R * 0.28, R * 0.18 - 2, R * 0.07);
-  ctx.restore();
-  ctx.fillStyle = '#2f8f5b'; ctx.beginPath(); ctx.roundRect(-R * 0.5, by - R * 0.5, R * 1.0, R * 0.22, R * 0.1); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#e04848'; for (let i = -3; i <= 3; i++) ctx.fillRect(i * R * 0.13 - R * 0.025, by - R * 0.48, R * 0.05, R * 0.18);
+  // 통통한 몸통 + 배
+  ctx.fillStyle = FUR; ctx.beginPath();
+  ctx.moveTo(0, by - R * 0.46);
+  ctx.bezierCurveTo(R * 0.42, by - R * 0.46, R * 0.6, by + R * 0.05, R * 0.52, by + R * 0.32);
+  ctx.bezierCurveTo(R * 0.44, by + R * 0.54, -R * 0.44, by + R * 0.54, -R * 0.52, by + R * 0.32);
+  ctx.bezierCurveTo(-R * 0.6, by + R * 0.05, -R * 0.42, by - R * 0.46, 0, by - R * 0.46);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fff1d6'; ell(ctx, face * R * 0.05, by + R * 0.12, R * 0.3, R * 0.27); ctx.fill();
+  // 동글 발 (걸을 때 한쪽만 살짝 들림)
+  for (const s of [-1, 1]) {
+    const lift = Math.max(0, s * leg) * R * 0.14, fx = s * R * 0.27 + face * R * 0.04, fy = -R * 0.1 - lift;
+    ctx.fillStyle = FUR2; ell(ctx, fx, fy, R * 0.2, R * 0.14); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e8a98d'; ell(ctx, fx, fy + R * 0.01, R * 0.08, R * 0.055); ctx.fill();
+  }
   drawArm(face);
 
   // 귀
@@ -78,6 +68,12 @@ export function drawBear(ctx, x, y, size, pose = {}) {
   }
   // 머리 (몽글몽글)
   ctx.fillStyle = FUR; fluffy(ctx, 0, hy, H, 13, 0.05, 0.2); ctx.fill(); ctx.stroke();
+
+  // 목도리 (턱 아래)
+  ctx.fillStyle = '#2f8f5b'; ctx.beginPath(); ctx.roundRect(-R * 0.46, hy + H * 0.84, R * 0.92, R * 0.17, R * 0.08); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#e04848'; for (let i = -3; i <= 3; i++) ctx.fillRect(i * R * 0.12 - R * 0.022, hy + H * 0.84 + R * 0.02, R * 0.045, R * 0.13);
+  ctx.save(); ctx.translate(-face * R * 0.26, hy + H * 0.84 + R * 0.12); ctx.rotate(-face * 0.2);
+  ctx.fillStyle = '#2f8f5b'; ctx.beginPath(); ctx.roundRect(-R * 0.08, 0, R * 0.16, R * 0.26, R * 0.05); ctx.fill(); ctx.stroke(); ctx.restore();
 
   // 얼굴
   const fx = face * H * 0.16, ey = hy + H * 0.02;
