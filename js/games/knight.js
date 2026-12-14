@@ -1,9 +1,10 @@
-// 기사의 여정: 이동 카드 3장 중 1장을 골라 기사를 움직여, 몬스터 3마리를 잡고 오른쪽 아래 성(4칸)에 도착하기
+// 기사의 여정: 행동 카드 2장 중 1장을 골라 기사를 움직여, 몬스터 4마리를 잡고 오른쪽 아래 성(4칸)에 도착하기
 import { rng, randInt, shuffle } from '../rng.js';
 import { burst } from '../fx.js';
 
 export const N = 12;
-const NEED = 3, MAX_HP = 100, HEAL = 5, HIT = 40, PAIN = 10, START = 0;
+const HAND = 2; // 한 번에 보여 주는 행동 카드 수
+const NEED = 4, MAX_HP = 100, HEAL = 5, HIT = 40, PAIN = 10, START = 0;
 export const GOAL = [(N - 2) * N + N - 2, (N - 2) * N + N - 1, (N - 1) * N + N - 2, N * N - 1]; // 오른쪽 아래 구석 2x2
 const isGoal = (c) => GOAL.includes(c);
 const X = (c) => c % N, Y = (c) => Math.floor(c / N);
@@ -76,16 +77,19 @@ function tryMap(r) {
   for (let c = 0; c < N * N; c++) if (GOAL.some((g) => cheb(c, g) === 1)) keep.add(c);
   for (const b of bridges) for (const [dx, dy] of ORTHO) { const xx = X(b) + dx, yy = Y(b) + dy; if (xx >= 0 && yy >= 0 && xx < N && yy < N) keep.add(yy * N + xx); }
   const free = () => [...Array(N * N).keys()].filter((c) => T[c] === '' && !keep.has(c));
-  const put = (kind, n) => { const f = shuffle(r, free()); for (let i = 0; i < n && i < f.length; i++) T[f[i]] = kind; };
-  // 숲: 나무 2~3무리
+  // 장애물·함정은 서로 붙지 않게 흩어 놓기
+  const OBJ = ['rock', 'spike', 'trap', 'tree'];
+  const gap = (c, d, skip = []) => { for (let o = 0; o < N * N; o++) if (OBJ.includes(T[o]) && !skip.includes(o) && cheb(c, o) < d) return false; return true; };
+  const put = (kind, n) => { let k = 0; for (const c of shuffle(r, free())) { if (k >= n) break; if (gap(c, 2)) { T[c] = kind; k++; } } };
+  // 숲: 나무 2~3그루씩 2~3무리 (다른 것과 떨어진 곳)
   const groves = 2 + randInt(r, 2);
   for (let g = 0; g < groves; g++) {
-    const f = free(); if (!f.length) break;
-    let c = f[randInt(r, f.length)]; const want = 3 + randInt(r, 2);
-    for (let k = 0; k < want; k++) {
-      T[c] = 'tree';
-      const nb = ORTHO.map(([dx, dy]) => [X(c) + dx, Y(c) + dy]).filter(([xx, yy]) => inB(xx, yy) && T[idx(xx, yy)] === '' && !keep.has(idx(xx, yy)));
-      if (!nb.length) break; const [xx, yy] = nb[randInt(r, nb.length)]; c = idx(xx, yy);
+    const seed = shuffle(r, free()).find((c) => gap(c, 4)); if (seed === undefined) break;
+    const grove = [seed]; T[seed] = 'tree';
+    const want = 2 + randInt(r, 2);
+    while (grove.length < want) {
+      const nb = grove.flatMap((c) => ORTHO.map(([dx, dy]) => [X(c) + dx, Y(c) + dy])).filter(([xx, yy]) => inB(xx, yy) && T[idx(xx, yy)] === '' && !keep.has(idx(xx, yy)) && gap(idx(xx, yy), 2, grove));
+      if (!nb.length) break; const [xx, yy] = nb[randInt(r, nb.length)]; T[idx(xx, yy)] = 'tree'; grove.push(idx(xx, yy));
     }
   }
   put('rock', 4 + randInt(r, 2));
@@ -268,7 +272,7 @@ export default function create(stage, ctx) {
       if (t > 8 || !st.hand.includes(i)) return i;
     }
   }
-  for (let i = 0; i < 3; i++) st.hand.push(draw());
+  for (let i = 0; i < HAND; i++) st.hand.push(draw());
 
   // 한 번의 이동이 가능한지: 도착 칸 반환 (불가능하면 -1)
   const inB = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
@@ -448,8 +452,8 @@ export default function create(stage, ctx) {
   function end() {
     if (gone) return;
     if (st.hand.every((_, s) => !targetsOf(s).length)) { // 쓸 수 있는 카드가 없으면 새로 받기
-      st.hand = []; for (let i = 0; i < 3; i++) st.hand.push(draw());
-      say('쓸 수 있는 카드가 없어서 새 카드 3장을 받았어요.');
+      st.hand = []; for (let i = 0; i < HAND; i++) st.hand.push(draw());
+      say('쓸 수 있는 카드가 없어서 새 카드 2장을 받았어요.');
     }
     st.busy = false; render();
   }
