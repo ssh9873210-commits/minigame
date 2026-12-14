@@ -5,7 +5,7 @@ import { burst } from '../fx.js';
 const N = 5, COOL_MS = 7000, DIG_MS = 340;
 const nb = (i) => { const r = Math.floor(i / N), c = i % N, out = []; if (r > 0) out.push(i - N); if (r < N - 1) out.push(i + N); if (c > 0) out.push(i - 1); if (c < N - 1) out.push(i + 1); return out; };
 
-/** 배치 만들기: R 빨강 3, G 초록 3 (상하좌우 빨강 정확히 1), P 보라 1 (정확히 2), S 돌 */
+/** 배치 만들기: R 빨강 3, G 초록 4 (상하좌우 빨강 정확히 1), P 보라 1 (정확히 2), S 돌 */
 export function makeBoard(seed) {
   const r = rng(seed ^ 0x9e3779b9);
   for (let t = 0; t < 5000; t++) {
@@ -18,8 +18,8 @@ export function makeBoard(seed) {
     if (!pc.length) continue;
     const p = pc[randInt(r, pc.length)]; cells[p] = 'P';
     const gc = shuffle(r, free.filter((i) => i !== p && redN(i) === 1));
-    if (gc.length < 3) continue;
-    gc.slice(0, 3).forEach((i) => (cells[i] = 'G'));
+    if (gc.length < 4) continue;
+    gc.slice(0, 4).forEach((i) => (cells[i] = 'G'));
     // 모든 빨간 보석 옆에 힌트 보석이 하나 이상 있어야 추리 가능
     if (!reds.every((i) => nb(i).some((j) => cells[j] === 'G' || cells[j] === 'P'))) continue;
     return cells;

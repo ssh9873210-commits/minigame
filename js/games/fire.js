@@ -2,6 +2,7 @@
 import { rng, randInt } from '../rng.js';
 import { drawBear } from '../bear.js';
 
+const GAP = 1; // 공격 간격 배율 (공격 횟수 조절)
 const N = 5, LIMIT = 120000, DEAD_MS = 4000, SAFE_MS = 1000, PTS_PER_SEC = 10;
 const cellsOf = (pred) => { const o = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (pred(x, y)) o.push(y * N + x); return o; };
 const NAMES = { pistol: '권총', dual: '쌍권총', grenade: '수류탄', shotgun: '샷건', mortar: '박격포', air: '공중 포격' };
@@ -12,26 +13,27 @@ export function makeSchedule(seed) {
   const out = [];
   const lerp = (a, b, p) => a + (b - a) * Math.min(1, Math.max(0, p));
   let t = 1000;
+  const seen = new Set(), UNLOCK = { dual: 10000, shotgun: 20000, mortar: 30000, air: 45000 };
   while (t < LIMIT - 600) {
     const p = t / LIMIT; // 0 → 1 (점점 어려워짐)
     const pool = [['pistol', 5], ['grenade', 3]];
-    if (p > 0.08) pool.push(['dual', 3]);
-    if (p > 0.15) pool.push(['shotgun', 3]);
-    if (p > 0.25) pool.push(['mortar', 2 + p * 2]);
-    if (p > 0.38) pool.push(['air', 2 + p * 2]);
+    for (const [k, at] of Object.entries(UNLOCK)) if (t >= at) pool.push([k, k === 'mortar' || k === 'air' ? 2 + p * 2 : 3]);
+    // 새 공격은 정해진 시각에 처음 등장
+    const fresh = Object.keys(UNLOCK).find((k) => t >= UNLOCK[k] && !seen.has(k));
     for (let tries = 0; tries < 6; tries++) {
       let sum = pool.reduce((a, b) => a + b[1], 0), pick = r() * sum, type = pool[0][0];
       for (const [k, w] of pool) { if ((pick -= w) < 0) { type = k; break; } }
+      if (fresh && tries < 3) type = fresh;
       const a = build(type, t, p, r);
       if (a.strikes[a.strikes.length - 1] > LIMIT - 100) break;
-      if (safeEnough(out, a)) { out.push(a); break; }
+      if (safeEnough(out, a)) { out.push(a); seen.add(a.type); break; }
     }
-    t += lerp(1300, 360, p) * (0.75 + r() * 0.5);
+    t += lerp(1000, 300, Math.pow(p, 1.5)) * GAP * (0.75 + r() * 0.5);
   }
   return out;
 
   function build(type, t, p, r) {
-    const sp = lerp(0.9, 0.55, p); // 예고 시간이 점점 짧아짐
+    const sp = lerp(0.75, 0.45, p); // 예고 시간이 점점 짧아짐
     const h = r() < 0.5, side = randInt(r, 2); // h: 가로줄(왼/오른쪽에서), side 0=왼/위 1=오른/아래
     if (type === 'pistol' || type === 'dual') {
       const k = randInt(r, N), warn = 1300 * sp;
@@ -50,9 +52,10 @@ export function makeSchedule(seed) {
   }
   // 같은 순간(±0.35초)에 터지는 칸이 너무 많으면 피할 곳이 없으니 제외
   function safeEnough(list, a) {
-    for (const s of a.strikes) {
-      const set = new Set(a.area);
-      for (const b of list) if (b.strikes.some((u) => Math.abs(u - s) < 350)) b.area.forEach((c) => set.add(c));
+    const all = [...list, a], near = (x, u) => x.strikes.some((v) => Math.abs(v - u) < 350);
+    const times = [...a.strikes]; for (const b of list) for (const u of b.strikes) if (a.strikes.some((v) => Math.abs(v - u) < 350)) times.push(u);
+    for (const u of times) {
+      const set = new Set(); for (const b of all) if (near(b, u)) b.area.forEach((c) => set.add(c));
       if (set.size > 17) return false;
     }
     return true;
