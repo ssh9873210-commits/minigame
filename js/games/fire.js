@@ -11,14 +11,14 @@ export function makeSchedule(seed) {
   const r = rng(seed ^ 0x51ed27);
   const out = [];
   const lerp = (a, b, p) => a + (b - a) * Math.min(1, Math.max(0, p));
-  let t = 1200;
+  let t = 1000;
   while (t < LIMIT - 600) {
     const p = t / LIMIT; // 0 → 1 (점점 어려워짐)
     const pool = [['pistol', 5], ['grenade', 3]];
-    if (p > 0.12) pool.push(['dual', 3]);
-    if (p > 0.2) pool.push(['shotgun', 3]);
-    if (p > 0.35) pool.push(['mortar', 2 + p * 2]);
-    if (p > 0.5) pool.push(['air', 2 + p * 2]);
+    if (p > 0.08) pool.push(['dual', 3]);
+    if (p > 0.15) pool.push(['shotgun', 3]);
+    if (p > 0.25) pool.push(['mortar', 2 + p * 2]);
+    if (p > 0.38) pool.push(['air', 2 + p * 2]);
     for (let tries = 0; tries < 6; tries++) {
       let sum = pool.reduce((a, b) => a + b[1], 0), pick = r() * sum, type = pool[0][0];
       for (const [k, w] of pool) { if ((pick -= w) < 0) { type = k; break; } }
@@ -26,17 +26,17 @@ export function makeSchedule(seed) {
       if (a.strikes[a.strikes.length - 1] > LIMIT - 100) break;
       if (safeEnough(out, a)) { out.push(a); break; }
     }
-    t += lerp(1700, 520, p) * (0.75 + r() * 0.5);
+    t += lerp(1300, 360, p) * (0.75 + r() * 0.5);
   }
   return out;
 
   function build(type, t, p, r) {
-    const sp = lerp(1, 0.62, p); // 예고 시간이 점점 짧아짐
+    const sp = lerp(0.9, 0.55, p); // 예고 시간이 점점 짧아짐
     const h = r() < 0.5, side = randInt(r, 2); // h: 가로줄(왼/오른쪽에서), side 0=왼/위 1=오른/아래
     if (type === 'pistol' || type === 'dual') {
       const k = randInt(r, N), warn = 1300 * sp;
       const area = cellsOf((x, y) => (h ? y === k : x === k));
-      return { type, t, h, side, k, area, strikes: type === 'dual' ? [t + warn, t + warn + 650] : [t + warn] };
+      return { type, t, h, side, k, area, strikes: type === 'dual' ? [t + warn, t + warn + 1500 + r() * 600] : [t + warn] };
     }
     if (type === 'grenade') { const x0 = randInt(r, N - 1), y0 = randInt(r, N - 1); return { type, t, x0, y0, area: cellsOf((x, y) => x >= x0 && x <= x0 + 1 && y >= y0 && y <= y0 + 1), strikes: [t + 1350 * sp] }; }
     if (type === 'mortar') { const cx = 1 + randInt(r, 3), cy = 1 + randInt(r, 3); return { type, t, cx, cy, area: cellsOf((x, y) => Math.abs(x - cx) <= 1 && Math.abs(y - cy) <= 1), strikes: [t + 1700 * sp] }; }
@@ -53,7 +53,7 @@ export function makeSchedule(seed) {
     for (const s of a.strikes) {
       const set = new Set(a.area);
       for (const b of list) if (b.strikes.some((u) => Math.abs(u - s) < 350)) b.area.forEach((c) => set.add(c));
-      if (set.size > 16) return false;
+      if (set.size > 17) return false;
     }
     return true;
   }
@@ -71,7 +71,7 @@ export default function create(stage, ctx) {
   function layout() {
     dpr = Math.min(2, devicePixelRatio || 1); W = stage.clientWidth; H = stage.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
     const narrow = W < H * 0.9, padH = narrow ? 190 : 0, padW = narrow ? 0 : 230;
-    C = Math.floor(Math.min((W - padW - 10) / 7.2, (H - padH - 50) / 7.2));
+    C = Math.floor(Math.min((W - padW - 10) / 7.8, (H - padH - 50) / 7.6));
     OX = Math.floor((W - padW - C * 5) / 2); OY = Math.floor(50 + (H - padH - 50 - C * 5) / 2);
   }
   const ro = new ResizeObserver(layout); ro.observe(stage); layout();
@@ -112,7 +112,7 @@ export default function create(stage, ctx) {
   function update(el) {
     const dt = Math.max(0, el - lastEl); lastEl = el;
     if (active && el >= deadUntil) {
-      if (deadUntil > 0 && el - dt < deadUntil) { px = 2; py = 2; vis = { x: 2, y: 2 }; safeUntil = deadUntil + SAFE_MS; ctx.sfx.pop(); }
+      if (deadUntil > 0 && el - dt < deadUntil) { safeUntil = deadUntil + SAFE_MS; ctx.sfx.pop(); }
       aliveMs += dt;
     }
     // 예고음
@@ -133,11 +133,6 @@ export default function create(stage, ctx) {
 
   // ---------- 그리기 ----------
   const cx = (x) => OX + (x + 0.5) * C, cy = (y) => OY + (y + 0.5) * C;
-  function emoji(ch, x, y, size, rot = 0, flip = false, alpha = 1) {
-    g.save(); g.globalAlpha = alpha; g.translate(x, y); g.rotate(rot); if (flip) g.scale(-1, 1);
-    g.font = `${Math.round(size)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(ch, 0, 0); g.restore();
-  }
   // 줄 끝(보드 밖) 위치: h 줄이면 side0=왼쪽 바깥, side1=오른쪽 바깥
   function edgePos(h, side, k) {
     if (h) return { x: side ? OX + 5 * C + C * 0.6 : OX - C * 0.6, y: cy(k), rot: 0, flip: !side };
@@ -153,8 +148,67 @@ export default function create(stage, ctx) {
     g.strokeStyle = '#2b2f36'; g.lineWidth = 3 * s; g.beginPath(); g.arc(-2 * s, 4 * s, 7 * s, 0, Math.PI); g.stroke();
     g.restore();
   }
+  // 하얀 원판 (무기 그림을 또렷하게)
+  function badge(x, y, r, prog) {
+    g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    g.lineWidth = Math.max(3, r * 0.12); g.strokeStyle = prog > 0.7 ? '#e0201a' : '#b5361f'; g.stroke();
+    if (prog > 0) { g.strokeStyle = 'rgba(224,32,26,.9)'; g.lineWidth = Math.max(3, r * 0.14); g.beginPath(); g.arc(x, y, r + r * 0.18, -Math.PI / 2, -Math.PI / 2 + prog * Math.PI * 2); g.stroke(); }
+  }
+  // 제트기 (위에서 본 모습, 기본: 코가 오른쪽)
+  function drawJet(x, y, size, rot, shadow) {
+    g.save(); g.translate(x, y); g.rotate(rot); const s = size / 100;
+    const body = shadow ? '#000' : '#6b7a8c', dark = shadow ? '#000' : '#46525f';
+    g.fillStyle = dark; // 날개
+    g.beginPath(); g.moveTo(8 * s, 0); g.lineTo(-14 * s, -42 * s); g.lineTo(-24 * s, -42 * s); g.lineTo(-16 * s, 0); g.lineTo(-24 * s, 42 * s); g.lineTo(-14 * s, 42 * s); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(-34 * s, 0); g.lineTo(-44 * s, -18 * s); g.lineTo(-50 * s, -18 * s); g.lineTo(-46 * s, 0); g.lineTo(-50 * s, 18 * s); g.lineTo(-44 * s, 18 * s); g.closePath(); g.fill();
+    g.fillStyle = body; // 동체
+    g.beginPath(); g.moveTo(48 * s, 0); g.quadraticCurveTo(30 * s, -9 * s, 0, -9 * s); g.lineTo(-48 * s, -7 * s); g.lineTo(-48 * s, 7 * s); g.lineTo(0, 9 * s); g.quadraticCurveTo(30 * s, 9 * s, 48 * s, 0); g.fill();
+    if (!shadow) {
+      g.fillStyle = '#8fd3ff'; g.beginPath(); g.ellipse(22 * s, 0, 10 * s, 4.5 * s, 0, 0, 7); g.fill();
+      g.fillStyle = '#ffb347'; g.beginPath(); g.moveTo(-48 * s, -5 * s); g.lineTo(-62 * s, 0); g.lineTo(-48 * s, 5 * s); g.fill();
+      g.fillStyle = '#e0201a'; g.beginPath(); g.arc(-20 * s, -30 * s, 4 * s, 0, 7); g.arc(-20 * s, 30 * s, 4 * s, 0, 7); g.fill();
+    }
+    g.restore();
+  }
+  // 수류탄 (초록 파인애플 모양 + 불꽃 심지)
+  function drawGrenade(x, y, size, spin, now) {
+    g.save(); g.translate(x, y); g.rotate(spin); const s = size / 100;
+    g.fillStyle = '#4e6b2e'; g.beginPath(); g.ellipse(0, 6 * s, 22 * s, 27 * s, 0, 0, 7); g.fill();
+    g.strokeStyle = '#2f4519'; g.lineWidth = 3 * s;
+    for (const k of [-10, 0, 10]) { g.beginPath(); g.moveTo(k * s, -18 * s); g.lineTo(k * s, 31 * s); g.stroke(); }
+    for (const k of [-6, 6, 18]) { g.beginPath(); g.moveTo(-21 * s, k * s); g.lineTo(21 * s, k * s); g.stroke(); }
+    g.fillStyle = '#8a8f96'; g.fillRect(-9 * s, -28 * s, 18 * s, 10 * s);
+    g.fillRect(6 * s, -28 * s, 6 * s, 26 * s); // 손잡이
+    g.strokeStyle = '#c9a227'; g.lineWidth = 3 * s; g.beginPath(); g.arc(-14 * s, -24 * s, 6 * s, 0, 7); g.stroke(); // 안전핀
+    g.fillStyle = Math.sin(now / 60) > 0 ? '#ffde59' : '#ff7a1a'; g.beginPath(); g.arc(0, -34 * s, 6 * s, 0, 7); g.fill();
+    g.restore();
+  }
+  // 박격포 조준점
+  function drawReticle(x, y, r, now) {
+    g.save(); g.translate(x, y); g.rotate(now / 600);
+    g.strokeStyle = '#fff'; g.lineWidth = 7; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke();
+    g.strokeStyle = '#d81b12'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke();
+    for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.strokeStyle = '#fff'; g.lineWidth = 7; g.beginPath(); g.moveTo(r * 0.35, 0); g.lineTo(r * 1.35, 0); g.stroke(); g.strokeStyle = '#d81b12'; g.lineWidth = 4; g.stroke(); }
+    g.fillStyle = '#d81b12'; g.beginPath(); g.arc(0, 0, r * 0.14, 0, 7); g.fill();
+    g.restore();
+  }
+  // 박격포탄 (아래로 떨어짐)
+  function drawShell(x, y, size) {
+    const s = size / 100; g.save(); g.translate(x, y);
+    g.fillStyle = '#3d4650'; g.beginPath(); g.moveTo(0, 26 * s); g.quadraticCurveTo(15 * s, 10 * s, 12 * s, -12 * s); g.lineTo(-12 * s, -12 * s); g.quadraticCurveTo(-15 * s, 10 * s, 0, 26 * s); g.fill();
+    g.fillStyle = '#c9a227'; g.fillRect(-12 * s, -6 * s, 24 * s, 4 * s);
+    g.fillStyle = '#5a636d'; g.fillRect(-5 * s, -30 * s, 10 * s, 18 * s);
+    g.beginPath(); g.moveTo(-5 * s, -30 * s); g.lineTo(-14 * s, -36 * s); g.lineTo(-14 * s, -24 * s); g.lineTo(-5 * s, -18 * s); g.moveTo(5 * s, -30 * s); g.lineTo(14 * s, -36 * s); g.lineTo(14 * s, -24 * s); g.lineTo(5 * s, -18 * s); g.fill();
+    g.restore();
+  }
+  // 공중 포격 예고 위치: 두 줄 사이, 제트기가 들어오는 쪽 바깥
+  function airEdge(a) {
+    const mid = a.k + 1;
+    if (a.h) return { x: a.side ? OX + 5 * C + C * 0.6 : OX - C * 0.6, y: OY + mid * C, rot: a.side ? Math.PI : 0 };
+    return { x: OX + mid * C, y: a.side ? OY + 5 * C + C * 0.6 : OY - C * 0.6, rot: a.side ? -Math.PI / 2 : Math.PI / 2 };
+  }
   function drawShotgun(x, y, rot) {
-    g.save(); g.translate(x, y); g.rotate(rot); const s = C / 100;
+    g.save(); g.translate(x, y); g.rotate(rot); const s = C / 115;
     g.fillStyle = '#6d4c2f'; g.beginPath(); g.roundRect(10 * s, -9 * s, 34 * s, 18 * s, 5 * s); g.fill();
     g.fillStyle = '#3b3f46'; g.fillRect(-40 * s, -8 * s, 52 * s, 7 * s); g.fillRect(-40 * s, 1 * s, 52 * s, 7 * s);
     g.fillStyle = '#22252a'; g.fillRect(-4 * s, 8 * s, 10 * s, 10 * s);
@@ -182,51 +236,61 @@ export default function create(stage, ctx) {
       g.fillStyle = (x + y) % 2 ? '#8fbf5a' : '#9ccb66'; g.beginPath(); g.roundRect(OX + x * C + 2, OY + y * C + 2, C - 4, C - 4, C * 0.12); g.fill();
       g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(OX + x * C + 6, OY + y * C + 5, C - 12, C * 0.08);
     }
-    // 예고 (빨간 칸 + 무기)
+    // 예고: 빨간 칸은 처음 잠깐만 깜빡, 무기 그림은 공격 순간까지 남음
+    const taken = [];
+    // 같은 자리에 무기 그림이 겹치면 바깥쪽으로 밀어내기
+    const place = (e, h, side) => {
+      const dx = h ? (side ? 1 : -1) : 0, dy = h ? 0 : (side ? 1 : -1);
+      while (taken.some((q) => Math.hypot(q.x - e.x, q.y - e.y) < C * 0.8)) { e.x += dx * C * 0.55; e.y += dy * C * 0.55; }
+      taken.push({ x: e.x, y: e.y }); return e;
+    };
     for (const a of sched) {
       const end = a.strikes[a.strikes.length - 1];
       if (el < a.t || el > end) continue;
-      const first = a.strikes.find((s) => s >= el) ?? end;
-      const prog = 1 - (first - el) / (first - a.t || 1);
-      const blink = 0.5 + 0.5 * Math.sin(now / (prog > 0.7 ? 50 : 110));
-      for (const c of a.area) {
-        const x = OX + (c % N) * C, y = OY + Math.floor(c / N) * C;
-        g.fillStyle = `rgba(255,45,35,${0.32 + prog * 0.33 + blink * 0.12})`; g.beginPath(); g.roundRect(x + 2, y + 2, C - 4, C - 4, C * 0.12); g.fill();
-        // 경고 빗금
-        g.save(); g.beginPath(); g.roundRect(x + 2, y + 2, C - 4, C - 4, C * 0.12); g.clip();
-        g.strokeStyle = `rgba(255,255,255,${0.18 + blink * 0.15})`; g.lineWidth = C * 0.07;
-        for (let k = -C; k < C * 2; k += C * 0.28) { g.beginPath(); g.moveTo(x + k, y); g.lineTo(x + k - C, y + C); g.stroke(); }
-        g.restore();
-        g.strokeStyle = `rgba(150,0,0,${0.6 + blink * 0.4})`; g.lineWidth = 3; g.beginPath(); g.roundRect(x + 3, y + 3, C - 6, C - 6, C * 0.12); g.stroke();
+      const s0 = a.strikes[0], first = a.strikes.find((u) => u >= el) ?? end;
+      const prog = Math.min(1, Math.max(0, 1 - (first - el) / (first - (first === s0 ? a.t : s0) || 1)));
+      const flashMs = Math.min(650, (s0 - a.t) * 0.55), fu = (el - a.t) / flashMs;
+      if (fu < 1) {
+        const on = Math.sin(fu * Math.PI * 3) > -0.3 ? 1 : 0.35; // 짧게 깜빡깜빡
+        for (const c of a.area) {
+          const x = OX + (c % N) * C, y = OY + Math.floor(c / N) * C;
+          g.fillStyle = `rgba(255,40,30,${0.55 * on * (1 - fu * 0.4)})`; g.beginPath(); g.roundRect(x + 2, y + 2, C - 4, C - 4, C * 0.12); g.fill();
+          g.strokeStyle = `rgba(150,0,0,${0.85 * on})`; g.lineWidth = 3; g.beginPath(); g.roundRect(x + 3, y + 3, C - 6, C - 6, C * 0.12); g.stroke();
+        }
       }
+      const pulse = 1 + 0.06 * Math.sin(now / (prog > 0.7 ? 45 : 110));
       if (a.type === 'pistol' || a.type === 'dual') {
-        const e = edgePos(a.h, a.side, a.k);
-        if (a.type === 'dual') { const o = C * 0.17; drawPistol(e.x - (a.h ? 0 : o), e.y - (a.h ? o : 0), e.rot, e.flip, 0.85); drawPistol(e.x + (a.h ? 0 : o), e.y + (a.h ? o : 0), e.rot, e.flip, 0.85); }
-        else drawPistol(e.x, e.y, e.rot, e.flip, 1);
+        const e = place(edgePos(a.h, a.side, a.k), a.h, a.side);
+        badge(e.x, e.y, C * 0.46 * pulse, prog);
+        if (a.type === 'dual') { const o = C * 0.14; for (const sg of [-1, 1]) drawPistol(e.x + (a.h ? 0 : sg * o), e.y + (a.h ? sg * o : 0), e.rot, e.flip, 0.62); }
+        else drawPistol(e.x, e.y, e.rot, e.flip, 0.78);
       } else if (a.type === 'shotgun') {
-        const e = edgePos(a.h, a.side, a.c); drawShotgun(e.x, e.y, a.h ? (a.side ? 0 : Math.PI) : (a.side ? Math.PI / 2 : -Math.PI / 2));
-      } else if (a.type === 'grenade' || a.type === 'mortar') {
-        const mx = a.type === 'grenade' ? OX + (a.x0 + 1) * C : cx(a.cx), my = a.type === 'grenade' ? OY + (a.y0 + 1) * C : cy(a.cy);
-        g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(mx, my, C * 0.25 * (0.4 + prog), C * 0.12 * (0.4 + prog), 0, 0, 7); g.fill();
-        emoji(a.type === 'grenade' ? '💣' : '🎯', mx, my - (a.type === 'grenade' ? (1 - prog) * C * 2.2 : 0), C * (a.type === 'grenade' ? 0.6 : 0.7));
-        if (a.type === 'mortar' && prog > 0.55) emoji('💣', mx, my - (1 - prog) * C * 5, C * 0.55);
+        const e = place(edgePos(a.h, a.side, a.c), a.h, a.side); badge(e.x, e.y, C * 0.5 * pulse, prog);
+        drawShotgun(e.x, e.y, a.h ? (a.side ? 0 : Math.PI) : (a.side ? Math.PI / 2 : -Math.PI / 2));
+      } else if (a.type === 'grenade') {
+        // 던져진 수류탄이 날아와 2x2 가운데에 떨어짐
+        const mx = OX + (a.x0 + 1) * C, my = OY + (a.y0 + 1) * C, fl = Math.min(1, prog / 0.35);
+        const hx = mx + (1 - fl) * C * 1.5, hy = my - Math.sin(fl * Math.PI) * C * 1.2 - (1 - fl) * C * 0.5;
+        g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(mx, my + C * 0.35, C * 0.4, C * 0.12, 0, 0, 7); g.fill();
+        if (fl >= 1) badge(mx, my, C * 0.48 * pulse, prog);
+        drawGrenade(hx, hy + C * 0.05, C * 1.25 * pulse, fl < 1 ? fl * 6 : 0.25, now);
+      } else if (a.type === 'mortar') {
+        const mx = cx(a.cx), my = cy(a.cy);
+        drawReticle(mx, my, C * 0.42 * pulse, now);
+        if (prog > 0.45) { const f = (prog - 0.45) / 0.55; drawShell(mx, my - (1 - f) * C * 4.5, C * 0.9); }
       } else if (a.type === 'air') {
-        // 줄 끝에 경고, 타격 직전 제트기 통과
-        const e = edgePos(a.h, a.side, a.k + 0.5 > 0 ? a.k : 0);
-        const ox = a.h ? 0 : C * 0.5, oy = a.h ? C * 0.5 : 0;
-        emoji('⚠️', e.x + ox, e.y + oy, C * 0.5, 0, false, 0.6 + blink * 0.4);
+        const e = place(airEdge(a), a.h, a.side); badge(e.x, e.y, C * 0.5 * pulse, prog); drawJet(e.x, e.y, C * 0.75, e.rot);
       }
     }
     // 제트기 통과 (타격 0.7초 전 ~ 0.3초 후)
     for (const a of sched) if (a.type === 'air') {
       const s = a.strikes[0], u = (el - (s - 700)) / 1000; if (u < 0 || u > 1) continue;
-      const along = -C + u * (C * 7), dir = a.side ? -1 : 1;
-      const mid = a.k + 1; // 두 줄 사이
+      const along = -C + u * (C * 7), mid = a.k + 1;
       const x = a.h ? (a.side ? OX + 6 * C - along : OX - C + along) : OX + mid * C;
       const y = a.h ? OY + mid * C : (a.side ? OY + 6 * C - along : OY - C + along);
-      const rot = a.h ? (dir > 0 ? 0 : Math.PI) : (dir > 0 ? Math.PI / 2 : -Math.PI / 2);
-      g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(x + 10, y + 16, C * 0.5, C * 0.2, rot, 0, 7); g.fill();
-      emoji('✈️', x, y, C * 1.1, rot - Math.PI / 4);
+      const rot = a.h ? (a.side ? Math.PI : 0) : (a.side ? -Math.PI / 2 : Math.PI / 2);
+      g.save(); g.globalAlpha = 0.22; g.translate(C * 0.25, C * 0.35); drawJet(x, y, C * 2, rot, true); g.restore();
+      drawJet(x, y, C * 2, rot);
     }
     // 타격 효과
     for (let i = fxs.length - 1; i >= 0; i--) {
