@@ -2,7 +2,7 @@
 import { rng, randInt, shuffle } from '../rng.js';
 import { burst } from '../fx.js';
 
-export const ROUNDS = 5, ROUND_MS = 20000, CLEAR_MS = 900;
+export const ROUNDS = 5, ROUND_MS = 15000, CLEAR_MS = 900;
 const COLORS = [
   { word: '빨강', adj: '빨간색', c: '#e53935', d: '#a31c19' },
   { word: '노랑', adj: '노란색', c: '#fdd835', d: '#c9a400' },
