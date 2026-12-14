@@ -1,10 +1,10 @@
-// 기사의 여정: 행동 카드 2장 중 1장을 골라 기사를 움직여, 몬스터 4마리를 잡고 오른쪽 아래 성(4칸)에 도착하기
+// 기사의 여정: 행동 카드 2장 중 1장을 골라 기사를 움직여, 몬스터 5마리를 모두를 잡고 오른쪽 아래 성(4칸)에 도착하기
 import { rng, randInt, shuffle } from '../rng.js';
 import { burst } from '../fx.js';
 
 export const N = 12;
 const HAND = 2; // 한 번에 보여 주는 행동 카드 수
-const POTION = 20, NEED = 4, MAX_HP = 100, HEAL = 3, HIT = 40, PAIN = 10, START = 0;
+const POTION = 20, NEED = 5, MAX_HP = 100, HEAL = 3, HIT = 40, PAIN = 10, START = 0;
 export const GOAL = [(N - 2) * N + N - 2, (N - 2) * N + N - 1, (N - 1) * N + N - 2, N * N - 1]; // 오른쪽 아래 구석 2x2
 const isGoal = (c) => GOAL.includes(c);
 const X = (c) => c % N, Y = (c) => Math.floor(c / N);
