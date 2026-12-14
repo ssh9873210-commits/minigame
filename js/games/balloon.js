@@ -1,4 +1,4 @@
-// 풍선 터트리기: 25개 풍선 (풍선 색 ≠ 적힌 글자). 문제에 맞는 풍선을 터트리기. 5라운드 × 20초, 맞으면 +1 / 틀리면 -1
+// 풍선 터트리기: 25개 풍선 (풍선 색 ≠ 적힌 글자). 문제에 맞는 풍선을 터트리기. 5라운드 × 15초, 맞으면 +1 / 틀리면 -1
 import { rng, randInt, shuffle } from '../rng.js';
 import { burst } from '../fx.js';
 
@@ -12,24 +12,28 @@ const COLORS = [
 ];
 const NC = COLORS.length;
 
-/** 라운드 문제 만들기 (같은 시드 → 모든 학생이 같은 문제) */
+/** 라운드 문제 만들기 (같은 시드 → 모든 학생이 같은 문제)
+ *  함정 풍선: 문제에 나온 색이 다른 곳(풍선 색·글자·글자 색)에 들어간 '비슷하지만 틀린' 풍선을 일부러 많이 넣음 */
 export function makeRounds(seed) {
   const r = rng(seed ^ 0xba11),
-    // 1 풍선 색 · 2 쓰인 글자 · 3 글자+풍선 색 · 4 글자 색 · 5 글자 색+쓰인 글자
-    types = ['color', 'word', 'both', 'ink', 'inkword'];
+    // 1 풍선 색 · 2 쓰인 글자 · 3 반대 문제(…이라고 쓰이지 않은 ○색 풍선) · 4 글자 색 · 5 글자 색+쓰인 글자
+    types = ['color', 'word', 'not', 'ink', 'inkword'];
   return types.map((type) => {
+    const tc = randInt(r, NC); let tw = randInt(r, NC - 1); if (tw >= tc) tw++;
+    const q0 = { type, tc, tw, ti: tc };
+    // 문제에 나온 색(hot)을 자주 쓰도록 치우친 무작위 → 함정이 많이 생김
+    const hot = [tc, tw];
+    const pick = (avoid) => {
+      const pool = [...Array(NC).keys()].filter((k) => !avoid.includes(k));
+      const h = pool.filter((k) => hot.includes(k));
+      return h.length && r() < 0.45 ? h[randInt(r, h.length)] : pool[randInt(r, pool.length)];
+    };
     for (;;) {
-      const balloons = Array.from({ length: 25 }, () => {
-        const c = randInt(r, NC); let w = randInt(r, NC - 1); if (w >= c) w++;
-        const rest = [...Array(NC).keys()].filter((k) => k !== c && k !== w);
-        return { c, w, ink: rest[randInt(r, rest.length)] }; // 글자 색: 풍선 색·글자 뜻과 모두 다름
-      });
-      const tc = randInt(r, NC); let tw = randInt(r, NC - 1); if (tw >= tc) tw++;
-      const ti = tc; // 글자 색 문제는 tc 자리를 글자 색으로 사용 (tw와 항상 다름)
-      const q = { type, tc, tw, ti, balloons };
-      const n = balloons.filter((b) => isTarget(q, b)).length;
-      const two = type === 'both' || type === 'inkword';
-      if (two ? n >= 2 && n <= 4 : n >= 4 && n <= 7) return { ...q, targets: n };
+      const balloons = Array.from({ length: 25 }, () => { const c = pick([]); const w = pick([c]); const ink = pick([c, w]); return { c, w, ink }; });
+      const q = { ...q0, balloons };
+      const n = balloons.filter((b) => isTarget(q, b)).length, t = balloons.filter((b) => isTrap(q, b)).length;
+      const [lo, hi, minTrap] = { color: [3, 5, 9], word: [3, 5, 9], not: [3, 5, 3], ink: [3, 5, 9], inkword: [2, 3, 7] }[type];
+      if (n >= lo && n <= hi && t >= minTrap) return { ...q, targets: n, traps: t };
     }
   });
 }
@@ -37,16 +41,27 @@ export function isTarget(q, b) {
   switch (q.type) {
     case 'color': return b.c === q.tc;
     case 'word': return b.w === q.tw;
-    case 'both': return b.c === q.tc && b.w === q.tw;
+    case 'not': return b.c === q.tc && b.w !== q.tw;
     case 'ink': return b.ink === q.ti;
     default: return b.ink === q.ti && b.w === q.tw; // inkword
+  }
+}
+/** 함정 풍선: 정답은 아니지만 문제 속 색이 들어 있는 풍선 */
+export function isTrap(q, b) {
+  if (isTarget(q, b)) return false;
+  switch (q.type) {
+    case 'color': return b.w === q.tc || b.ink === q.tc;
+    case 'word': return b.c === q.tw || b.ink === q.tw;
+    case 'not': return b.c === q.tc && b.w === q.tw; // 정확히 '하지 말아야 할' 풍선
+    case 'ink': return b.c === q.ti || b.w === q.ti;
+    default: return b.w === q.tw || b.ink === q.ti || b.c === q.ti;
   }
 }
 export function questionHTML(q) {
   const C = (i) => `<b class="bl-k">${COLORS[i].adj}</b>`, W = (i) => `<b class="bl-k">'${COLORS[i].word}'</b>${COLORS[i].word === '보라' ? '라고' : '이라고'}`;
   if (q.type === 'color') return `${C(q.tc)} 풍선을 모두 터트리세요!`;
   if (q.type === 'word') return `${W(q.tw)} 쓰인 풍선을 모두 터트리세요!`;
-  if (q.type === 'both') return `${W(q.tw)} 쓰인 ${C(q.tc)} 풍선을 모두 터트리세요!`;
+  if (q.type === 'not') return `${W(q.tw)} 쓰이지 <b class="bl-not">않은</b> ${C(q.tc)} 풍선을 모두 터트리세요!`;
   if (q.type === 'ink') return `글자가 ${C(q.ti)}인 풍선을 모두 터트리세요!`;
   return `${C(q.ti)} 글자로 ${W(q.tw)} 쓰인 풍선을 모두 터트리세요!`;
 }

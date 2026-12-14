@@ -223,3 +223,4 @@
 .bl-intro .bl-ir { font-size: clamp(36px, 7vw, 64px); text-shadow: 0 4px 0 rgba(0,0,0,.3); }
 .bl-intro .bl-ir.small { font-size: clamp(28px, 5vw, 44px); }
 .bl-intro .bl-iq { background: var(--cream); color: var(--ink); border-radius: 18px; padding: 12px 22px; font-size: clamp(22px, 4vw, 34px); max-width: 92%; }
+.bl-not { color: var(--red); text-decoration: underline; text-underline-offset: 4px; font-weight: normal; }
