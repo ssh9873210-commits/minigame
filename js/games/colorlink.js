@@ -1,14 +1,14 @@
 // 컬러 링크: 같은 글자(색)의 동그라미 두 개를 선으로 잇기. 선끼리 겹치면 안 됨. 칸을 다 채울 필요는 없음.
 import { rng, shuffle, randInt } from '../rng.js';
 import { burst } from '../fx.js';
-import { COLORLINK } from './colorlink-puzzles.js';
+import { COLORLINK, LINK_N } from './colorlink-puzzles.js';
 
-const N = 6;
+const N = LINK_N;
 const COLORS = [
   { c: '#e53935', t: '#fff' }, { c: '#1e88e5', t: '#fff' }, { c: '#43a047', t: '#fff' },
-  { c: '#fbc02d', t: '#5a3d00' }, { c: '#8e24aa', t: '#fff' },
+  { c: '#fbc02d', t: '#5a3d00' }, { c: '#8e24aa', t: '#fff' }, { c: '#ff7f0e', t: '#fff' },
 ];
-const LETTERS = ['A', 'B', 'C', 'D', 'E'];
+const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 /** 시드로 퍼즐 고르기 + 회전/뒤집기 (같은 시드 → 모든 학생 같은 퍼즐) */
 export function pickPuzzle(seed) {
@@ -30,14 +30,14 @@ export default function create(stage, ctx) {
   const paths = pairs.map(() => []);
   let active = false, drawing = -1, won = false, raf = 0, gone = false;
 
-  stage.classList.add('g-link');
+  stage.classList.add('g-link', 'lk-hidden'); // 시작 전에는 판을 숨김
   stage.innerHTML = `<canvas class="g-canvas"></canvas><div class="lk-bar"><button class="btn small" data-a="reset">🔄 처음부터</button></div>`;
   const cv = stage.querySelector('canvas'), g = cv.getContext('2d');
   let W = 0, H = 0, dpr = 1, C = 60, OX = 0, OY = 0;
   function layout() {
     dpr = Math.min(2, devicePixelRatio || 1); W = stage.clientWidth; H = stage.clientHeight;
     cv.width = W * dpr; cv.height = H * dpr;
-    C = Math.floor(Math.min((W - 24) / N, (H - 84) / N, 110));
+    C = Math.floor(Math.min((W - 24) / N, (H - 84) / N, 90));
     OX = Math.floor((W - C * N) / 2); OY = Math.floor((H - 64 - C * N) / 2);
   }
   const ro = new ResizeObserver(layout); ro.observe(stage); layout();
@@ -138,7 +138,7 @@ export default function create(stage, ctx) {
   window.__lk = { pairs, paths, geo: () => { const rc = cv.getBoundingClientRect(); return { x: rc.left + OX, y: rc.top + OY, C }; } };
 
   return {
-    start() { active = true; },
+    start() { active = true; stage.classList.remove('lk-hidden'); },
     snapshot: () => ({ score: nDone(), cleared: false }),
     stop() { active = false; drawing = -1; },
     destroy() { gone = true; cancelAnimationFrame(raf); ro.disconnect(); },

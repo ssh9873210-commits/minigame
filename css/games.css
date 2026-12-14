@@ -194,4 +194,5 @@
 /* ---------- 컬러 링크 ---------- */
 .g-link { touch-action: none; }
 .g-link .g-canvas { touch-action: none; }
+.g-link.lk-hidden .g-canvas, .g-link.lk-hidden .lk-bar { visibility: hidden; }
 .lk-bar { position: absolute; left: 0; right: 0; bottom: 12px; display: flex; justify-content: center; gap: 10px; z-index: 3; }

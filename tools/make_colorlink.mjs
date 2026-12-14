@@ -1,9 +1,10 @@
 // 컬러 링크 퍼즐 생성기: node tools/make_colorlink.mjs > js/games/colorlink-puzzles.js
-// 6x6 판, 5쌍. 판 전체를 지나는 한붓 경로를 무작위로 만들고 5조각으로 잘라 양 끝을 점으로 사용 → 항상 풀 수 있음.
+// 기본 8x8 판, 6쌍 (환경변수 N, K로 바꿀 수 있음). 판 전체를 지나는 한붓 경로를 무작위로 만들고 5조각으로 잘라 양 끝을 점으로 사용 → 항상 풀 수 있음.
 // 칸을 다 채울 필요가 없어서 쉬워지기 쉬우므로, '가장 짧은 길로만은 못 풀고 돌아가야 하는 양(minDetour)'이 큰 퍼즐만 고름.
 function rng(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const randInt = (r, n) => Math.floor(r() * n);
-const N = 6, K = 5, MIN_DETOUR = Number(process.argv[2] || 4), COUNT = Number(process.argv[3] || 40);
+const N = Number(process.env.N || 8), K = Number(process.env.K || 6), MIN_DETOUR = Number(process.argv[2] || 4), COUNT = Number(process.argv[3] || 40), TRIES = Number(process.env.TRIES || 2);
+const HIST = process.env.HIST;
 function hamPath(r, n) {
   // serpentine start
   let p = []; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) p.push(y * n + (y % 2 ? n - 1 - x : x));
@@ -72,11 +73,15 @@ function minDetour(pz, tries = 3, r = Math.random) {
 }
 
 const out = []; let s = 20261225;
+const hist = {}, t0 = Date.now();
 while (out.length < COUNT) {
   const pz = makePuzzle(s++, N, K);
-  const d = minDetour(pz, 4, rng(s));
+  const d = minDetour(pz, TRIES, rng(s));
+  hist[d] = (hist[d] || 0) + 1;
+  if (HIST && s - 20261225 >= Number(HIST)) { console.error(JSON.stringify(hist), (Date.now() - t0) / Number(HIST), 'ms each'); process.exit(0); }
   if (d >= MIN_DETOUR && d < Infinity) out.push({ pairs: pz.pairs, detour: d });
 }
-console.log('// tools/make_colorlink.mjs 로 생성됨 (6x6, 5쌍, 칸 번호 = 행*6+열)');
+console.log(`// tools/make_colorlink.mjs 로 생성됨 (${N}x${N}, ${K}쌍, 칸 번호 = 행*${N}+열, 최소 우회 ${MIN_DETOUR}칸 이상)`);
+console.log(`export const LINK_N = ${N};`);
 console.log('export const COLORLINK = ' + JSON.stringify(out.map((p) => p.pairs)) + ';');
 console.error(out.map((p) => p.detour).join(','));
