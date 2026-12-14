@@ -181,3 +181,12 @@
 .gm-face .ar.l { left: 2px; top: calc(50% - .32em); border-right-color: var(--c); }
 .gm-face .ar.r { right: 2px; top: calc(50% - .32em); border-left-color: var(--c); }
 @media (max-width: 500px) { .gm-lamp { display: none; } .gm-grid { padding: 8px; border-width: 8px; } }
+
+/* ---------- 포화 속으로 ---------- */
+.g-fire { position: relative; }
+.fr-pad { position: absolute; right: 18px; bottom: 18px; display: grid; grid-template-columns: repeat(3, 62px); grid-template-rows: repeat(3, 62px); gap: 6px; z-index: 3; }
+.fr-pad button { border: 0; border-radius: 16px; font-size: 26px; color: #fff; background: rgba(60,70,40,.85); box-shadow: 0 5px 0 rgba(30,35,20,.9); touch-action: none; font-family: inherit; cursor: pointer; }
+.fr-pad button.press, .fr-pad button:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(30,35,20,.9); }
+.fr-pad [data-d="u"] { grid-column: 2; grid-row: 1; } .fr-pad [data-d="l"] { grid-column: 1; grid-row: 2; }
+.fr-pad [data-d="r"] { grid-column: 3; grid-row: 2; } .fr-pad [data-d="d"] { grid-column: 2; grid-row: 3; }
+@media (max-aspect-ratio: 9/10) { .fr-pad { left: 50%; right: auto; transform: translateX(-50%); bottom: 8px; grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(3, 54px); } }
