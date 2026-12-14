@@ -81,30 +81,31 @@ export default function create(stage, ctx) {
       const dur = Math.max(38, 130 - hopQ.length * 35);
       hop = { from: to - 1, to, t0: now, dur };
     }
-    let squash = 1 + Math.sin(now / 260) * 0.025, leg = 0, arm = 0, rot = 0, mood = won && !hop && !hopQ.length ? 'yay' : 'happy';
+    let squash = 1, rot = 0, state = 'stand'; // 가만히 있으면 서 있는 그림 그대로 (흔들림 없음)
     if (hop) {
       const t = Math.min(1, (now - hop.t0) / hop.dur);
       const a = steps[hop.from], b = steps[hop.to];
       vis.x = a.x + (b.x - a.x) * t;
       vis.y = hop.from + t + Math.sin(t * Math.PI) * 0.55;
-      squash = t < 0.2 ? 1.18 : t < 0.8 ? 1.06 : 0.86;
-      rot = facing * 0.16 * Math.sin(t * Math.PI); // 뛰는 방향으로 몸을 살짝 숙임
+      squash = t < 0.25 ? 1.04 : 1; state = 'jump';
       if (t >= 1) {
         vis = { x: b.x, y: hop.to }; hop = null; lastLand = now;
         for (let k = 0; k < 4; k++) parts.push({ x: b.x + (Math.random() - 0.5) * 0.4, y: hop ? 0 : vis.y, vx: (Math.random() - 0.5) * 0.02, vy: Math.random() * 0.02, t0: now });
       }
     } else if (!fall) {
       const s = steps[pos]; vis = { x: s.x, y: pos };
-      const since = now - lastLand; if (since < 140) squash = 0.82 + (since / 140) * 0.18;
+      const since = now - lastLand;
+      if (since < 90) { squash = 0.95 + (since / 90) * 0.05; } // 착지할 때 살짝만 눌림
+      if (since < 70 || hopQ.length) state = 'jump';
     }
-    if (won && !hop && !hopQ.length) { arm = -1; squash = 1 + Math.abs(Math.sin(now / 150)) * 0.12; vis.y = pos + Math.abs(Math.sin(now / 150)) * 0.35; }
+    if (won && !hop && !hopQ.length) { const j = Math.abs(Math.sin(now / 220)); state = j > 0.15 ? 'jump' : 'stand'; vis.y = pos + j * 0.3; } // 성공: 제자리 깡총깡총
     // --- 떨어지기 ---
     let fx = 0, fy = 0;
     if (fall) {
       const t = (now - fall.t0) / 1000;
       fx = fall.dir * Math.min(t, 0.25) * 3.2;
       fy = t < 0.15 ? Math.sin((t / 0.15) * Math.PI / 2) * 0.5 : 0.5 - (t - 0.15) ** 2 * 30;
-      rot = fall.dir * t * 9; mood = 'oops'; squash = 1;
+      rot = fall.dir * Math.min(t, 0.5) * 1.1; state = 'fall'; squash = 1;
       if (t > 0.35 && !msg) msg = { text: '앗! 처음부터 다시! ❄️', t0: now };
       if (t > 1.05) { fall = null; pos = 0; vis = { x: 0, y: 0 }; }
     }
@@ -113,7 +114,7 @@ export default function create(stage, ctx) {
     const k = fall ? 0.03 : pos === 0 && cam.y > 3 ? 0.12 : 0.2;
     cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
 
-    draw(now, { squash, leg, arm, rot, mood, fx, fy });
+    draw(now, { squash, rot, state, fx, fy });
     raf = requestAnimationFrame(frame);
   }
 
@@ -147,7 +148,7 @@ export default function create(stage, ctx) {
     const bx = SX(vis.x + P.fx), by = SY(vis.y + P.fy);
     if (!fall) { g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(SX(vis.x), SY(Math.floor(vis.y + 0.001)) + 2, sh * 0.42, sh * 0.1, 0, 0, 7); g.fill(); }
     const blink = now > blinkAt && now < blinkAt + 120; if (now > blinkAt + 120) blinkAt = now + 1800 + Math.random() * 2500;
-    drawBear(g, bx, by + 2, sh * 1.25, { face: facing, squash: P.squash, rot: P.rot, mood: P.mood, look: 'run' });
+    drawBear(g, bx, by + 2, sh * 1.25, { face: facing, squash: P.squash, rot: P.rot, state: P.state, look: 'stairs' });
     // 눈
     g.fillStyle = 'rgba(255,255,255,.8)';
     for (const f of flakes) { f.y += 0.0012 * f.s; if (f.y > 1) f.y = 0; g.beginPath(); g.arc(((f.x * W + Math.sin(now / 900 + f.y * 9) * 12) + W) % W, f.y * H, f.r, 0, 7); g.fill(); }

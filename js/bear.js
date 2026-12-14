@@ -5,7 +5,11 @@ const SRC = {
   run: 'bear_run.png',   // 달리기 옆모습 (오른쪽을 봄)
   guard: 'bear_guard.png', // 방어·아야 (방패)
   sprout: 'sprout.png',  // 머리 위 새싹 (달리기·방어 그림엔 없어서 따로 얹음)
+  // 계단 오르기 전용 (사용자 제공 그림): 서 있기·점프 좌우, 떨어지기
+  st_r: 'stair_r.png', st_l: 'stair_l.png', jp_r: 'stair_jr.png', jp_l: 'stair_jl.png', fall: 'stair_fall.png',
 };
+// 계단 그림 기준점: 머리 가운데 x (그림 픽셀). 모두 같은 배율로 그려서 크기가 튀지 않게 함
+const ST_AX = { st_r: 189.5, st_l: 136.1, jp_r: 179.2, jp_l: 142.5, fall: 152.1 }, ST_H = 405;
 const IMG = {};
 for (const k in SRC) { SRC[k] = new URL('../img/' + SRC[k], import.meta.url).href; const im = new Image(); im.src = SRC[k]; IMG[k] = im; }
 const ok = (im) => im && im.complete && im.naturalWidth > 0;
@@ -56,6 +60,7 @@ function drawHelmet(ctx, hd, askew = 0) {
  */
 export function drawBear(ctx, x, y, size, pose = {}) {
   const { face = 1, squash = 1, rot = 0, mood = 'happy', look = 'front' } = pose;
+  if (look === 'stairs') return drawStairs(ctx, x, y, size, pose);
   let key = look === 'front' ? 'main' : 'run';
   if (mood === 'yay') key = 'yay';
   else if (mood === 'oops' && look !== 'front') key = 'guard';
@@ -72,6 +77,18 @@ export function drawBear(ctx, x, y, size, pose = {}) {
   if (hd && look !== 'army') drawSprout(ctx, hd);           // 새싹은 머리 뒤에서 솟아나게
   ctx.drawImage(im, 0, 0);
   if (hd && look === 'army') { drawSprout(ctx, { ...hd, top: hd.rim - hd.rx * 0.7 }, 36, 7); drawHelmet(ctx, hd, key === 'guard' ? 0.22 : 0); }
+  ctx.restore();
+}
+
+/** 계단 오르기: state 'stand' | 'jump' | 'fall', face 1=오른쪽 -1=왼쪽. 그림을 고르기만 하고 거의 그대로 그림 */
+function drawStairs(ctx, x, y, size, { face = 1, squash = 1, rot = 0, state = 'stand' }) {
+  const side = face < 0 ? 'l' : 'r';
+  let key = state === 'fall' ? 'fall' : (state === 'jump' ? 'jp_' : 'st_') + side;
+  let im = IMG[key]; if (!ok(im)) return;
+  const k = size * 1.2 / ST_H, flip = key === 'fall' && face < 0;
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rot); ctx.scale((flip ? -1 : 1) / Math.sqrt(squash), squash);
+  ctx.drawImage(im, -ST_AX[key] * k, -im.naturalHeight * k, im.naturalWidth * k, im.naturalHeight * k);
   ctx.restore();
 }
 
