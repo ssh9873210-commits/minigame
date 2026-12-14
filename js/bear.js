@@ -1,4 +1,4 @@
-// 오리지널 '포근곰' 캐릭터 (캔버스로 직접 그림). (x,y) = 발 아래 중앙
+// 오리지널 '포근곰' 캐릭터 (캔버스로 직접 그림). 머리·몸통·팔다리가 보이는 모습. (x,y) = 발 아래 중앙
 const OUT = '#3a2418', FUR = '#f6d9a8', FUR2 = '#efc88a';
 
 function fluffy(ctx, cx, cy, r, bumps = 14, amp = 0.055, rot = 0) {
@@ -25,77 +25,89 @@ function ell(ctx, x, y, rx, ry, rot = 0) { ctx.beginPath(); ctx.ellipse(x, y, Ma
  */
 export function drawBear(ctx, x, y, size, pose = {}) {
   const { face = 1, squash = 1, leg = 0, arm = 0, blink = false, rot = 0, mood = 'happy', hat = true } = pose;
-  const R = size / 2;
+  const R = size / 2, H = R * 0.6; // H = 머리 반지름
+  const hy = -R * 1.62, by = -R * 0.82; // 머리·몸통 중심
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot);
   ctx.lineWidth = Math.max(2, size * 0.035); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = OUT;
   const sx = 1 / Math.sqrt(squash), sy = squash;
-
-  // 발
-  const fy = -R * 0.12;
-  for (const s of [-1, 1]) {
-    const lift = Math.max(0, s * leg) * R * 0.35;
-    const fx = s * R * 0.38 + face * R * 0.05 + (s * leg) * R * 0.12;
-    ctx.fillStyle = FUR2; ell(ctx, fx, fy - lift, R * 0.24, R * 0.16); ctx.fill(); ctx.stroke();
-  }
   ctx.scale(sx, sy);
-  const cy = -R * 1.02;
-  // 귀 (뒤)
+
+  // 다리 (엉덩이에서 발까지) + 발
   for (const s of [-1, 1]) {
-    ctx.fillStyle = FUR; ell(ctx, s * R * 0.62 + face * R * 0.06, cy - R * 0.78, R * 0.24, R * 0.22); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#e8a98d'; ell(ctx, s * R * 0.62 + face * R * 0.06, cy - R * 0.76, R * 0.11, R * 0.1); ctx.fill();
+    const lift = Math.max(0, s * leg) * R * 0.3;
+    const hx = s * R * 0.22, fx = s * R * 0.3 + face * R * 0.04 + s * leg * R * 0.1, fy = -R * 0.1 - lift;
+    ctx.strokeStyle = OUT; ctx.lineWidth = R * 0.3 + Math.max(2, size * 0.035) * 2;
+    ctx.beginPath(); ctx.moveTo(hx, by + R * 0.2); ctx.lineTo(fx, fy); ctx.stroke();
+    ctx.strokeStyle = FUR2; ctx.lineWidth = R * 0.3; ctx.stroke();
+    ctx.lineWidth = Math.max(2, size * 0.035); ctx.strokeStyle = OUT;
+    ctx.fillStyle = FUR2; ell(ctx, fx + face * R * 0.06, fy, R * 0.2, R * 0.12); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e8a98d'; ell(ctx, fx + face * R * 0.06, fy + R * 0.01, R * 0.08, R * 0.05); ctx.fill();
   }
-  // 팔 (뒤쪽 팔)
+  // 팔 (어깨에서 길게)
   const drawArm = (s) => {
-    const ang = s * (0.5 + arm * 0.9 * s);
-    ctx.save(); ctx.translate(s * R * 0.86, cy + R * 0.3); ctx.rotate(ang);
-    ctx.fillStyle = FUR2; ell(ctx, 0, R * 0.16, R * 0.15, R * 0.24); ctx.fill(); ctx.stroke(); ctx.restore();
+    const ang = s * (0.35 + arm * 0.9 * s);
+    ctx.save(); ctx.translate(s * R * 0.4, by - R * 0.26); ctx.rotate(ang);
+    const L = R * 0.6;
+    ctx.strokeStyle = OUT; ctx.lineWidth = R * 0.24 + Math.max(2, size * 0.035) * 2;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, L); ctx.stroke();
+    ctx.strokeStyle = FUR2; ctx.lineWidth = R * 0.24; ctx.stroke();
+    ctx.lineWidth = Math.max(2, size * 0.035); ctx.strokeStyle = OUT;
+    ctx.fillStyle = FUR2; ell(ctx, 0, L + R * 0.02, R * 0.13, R * 0.13); ctx.fill(); ctx.stroke();
+    ctx.restore();
   };
   drawArm(-face);
-  // 몸(머리) - 몽글몽글
-  ctx.fillStyle = FUR; fluffy(ctx, 0, cy, R, 15, 0.05, 0.2); ctx.fill(); ctx.stroke();
-  // 목도리
-  ctx.save(); fluffy(ctx, 0, cy, R, 15, 0.05, 0.2); ctx.clip();
-  ctx.fillStyle = '#2f8f5b'; ctx.fillRect(-R * 1.2, cy + R * 0.52, R * 2.4, R * 0.3);
-  ctx.fillStyle = '#e04848';
-  for (let i = -5; i <= 5; i++) ctx.fillRect(i * R * 0.24 - R * 0.04, cy + R * 0.52, R * 0.08, R * 0.3);
+  // 몸통 + 배
+  ctx.fillStyle = FUR; ell(ctx, 0, by, R * 0.48, R * 0.46); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fff1d6'; ell(ctx, face * R * 0.06, by + R * 0.08, R * 0.28, R * 0.28); ctx.fill();
+  // 목도리 + 늘어진 끝
+  ctx.save(); ctx.translate(-face * R * 0.24, by - R * 0.3); ctx.rotate(-face * 0.12 + arm * 0.2);
+  ctx.fillStyle = '#2f8f5b'; ctx.beginPath(); ctx.roundRect(-R * 0.09, 0, R * 0.18, R * 0.46, R * 0.05); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#e04848'; ctx.fillRect(-R * 0.09 + 1, R * 0.12, R * 0.18 - 2, R * 0.07); ctx.fillRect(-R * 0.09 + 1, R * 0.28, R * 0.18 - 2, R * 0.07);
   ctx.restore();
-  ctx.beginPath(); ctx.moveTo(-R * 0.96, cy + R * 0.52); ctx.quadraticCurveTo(0, cy + R * 0.6, R * 0.96, cy + R * 0.52); ctx.stroke();
-  ctx.save(); ctx.translate(-face * R * 0.45, cy + R * 0.7); ctx.rotate(-face * 0.15 + arm * 0.2);
-  ctx.fillStyle = '#2f8f5b'; ctx.beginPath(); ctx.roundRect(-R * 0.1, 0, R * 0.2, R * 0.42, R * 0.05); ctx.fill(); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = '#2f8f5b'; ctx.beginPath(); ctx.roundRect(-R * 0.5, by - R * 0.5, R * 1.0, R * 0.22, R * 0.1); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#e04848'; for (let i = -3; i <= 3; i++) ctx.fillRect(i * R * 0.13 - R * 0.025, by - R * 0.48, R * 0.05, R * 0.18);
   drawArm(face);
 
+  // 귀
+  for (const s of [-1, 1]) {
+    const ex = s * H * 0.66 + face * H * 0.06, ey = hy - H * 0.74;
+    ctx.fillStyle = FUR; ell(ctx, ex, ey, H * 0.27, H * 0.25); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e8a98d'; ell(ctx, ex, ey + H * 0.02, H * 0.13, H * 0.12); ctx.fill();
+  }
+  // 머리 (몽글몽글)
+  ctx.fillStyle = FUR; fluffy(ctx, 0, hy, H, 13, 0.05, 0.2); ctx.fill(); ctx.stroke();
+
   // 얼굴
-  const fx = face * R * 0.16, ey = cy - R * 0.05;
+  const fx = face * H * 0.16, ey = hy + H * 0.02;
   ctx.fillStyle = 'rgba(255,120,120,.55)';
-  ell(ctx, fx - R * 0.5, ey + R * 0.22, R * 0.16, R * 0.11); ctx.fill();
-  ell(ctx, fx + R * 0.5, ey + R * 0.22, R * 0.16, R * 0.11); ctx.fill();
+  ell(ctx, fx - H * 0.52, ey + H * 0.26, H * 0.17, H * 0.12); ctx.fill();
+  ell(ctx, fx + H * 0.52, ey + H * 0.26, H * 0.17, H * 0.12); ctx.fill();
   ctx.fillStyle = OUT;
   if (mood === 'oops') {
-    for (const s of [-1, 1]) { const ex = fx + s * R * 0.3; ctx.beginPath(); ctx.moveTo(ex - R * 0.08, ey - R * 0.08); ctx.lineTo(ex + R * 0.08, ey + R * 0.08); ctx.moveTo(ex + R * 0.08, ey - R * 0.08); ctx.lineTo(ex - R * 0.08, ey + R * 0.08); ctx.stroke(); }
-    ell(ctx, fx, ey + R * 0.3, R * 0.09, R * 0.12); ctx.fill();
+    for (const s of [-1, 1]) { const ex = fx + s * H * 0.32; ctx.beginPath(); ctx.moveTo(ex - H * 0.09, ey - H * 0.09); ctx.lineTo(ex + H * 0.09, ey + H * 0.09); ctx.moveTo(ex + H * 0.09, ey - H * 0.09); ctx.lineTo(ex - H * 0.09, ey + H * 0.09); ctx.stroke(); }
+    ell(ctx, fx, ey + H * 0.34, H * 0.1, H * 0.13); ctx.fill();
   } else {
     for (const s of [-1, 1]) {
-      const ex = fx + s * R * 0.3;
-      if (blink || mood === 'yay') { ctx.beginPath(); ctx.arc(ex, ey + R * 0.04, R * 0.08, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
-      else { ell(ctx, ex, ey, R * 0.065, R * 0.085); ctx.fill(); ctx.fillStyle = '#fff'; ell(ctx, ex + R * 0.025, ey - R * 0.03, R * 0.02, R * 0.025); ctx.fill(); ctx.fillStyle = OUT; }
+      const ex = fx + s * H * 0.32;
+      if (blink || mood === 'yay') { ctx.beginPath(); ctx.arc(ex, ey + H * 0.05, H * 0.09, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+      else { ell(ctx, ex, ey, H * 0.075, H * 0.1); ctx.fill(); ctx.fillStyle = '#fff'; ell(ctx, ex + H * 0.03, ey - H * 0.035, H * 0.025, H * 0.03); ctx.fill(); ctx.fillStyle = OUT; }
     }
-    // 코 + 입
-    ell(ctx, fx, ey + R * 0.13, R * 0.06, R * 0.04); ctx.fill();
+    ell(ctx, fx, ey + H * 0.15, H * 0.07, H * 0.05); ctx.fill();
     ctx.beginPath();
-    ctx.moveTo(fx - R * 0.12, ey + R * 0.22); ctx.quadraticCurveTo(fx - R * 0.06, ey + R * 0.3, fx, ey + R * 0.2);
-    ctx.quadraticCurveTo(fx + R * 0.06, ey + R * 0.3, fx + R * 0.12, ey + R * 0.22); ctx.stroke();
-    if (mood === 'yay') { ctx.fillStyle = '#e46a6a'; ell(ctx, fx, ey + R * 0.31, R * 0.06, R * 0.06); ctx.fill(); }
+    ctx.moveTo(fx - H * 0.14, ey + H * 0.25); ctx.quadraticCurveTo(fx - H * 0.07, ey + H * 0.34, fx, ey + H * 0.23);
+    ctx.quadraticCurveTo(fx + H * 0.07, ey + H * 0.34, fx + H * 0.14, ey + H * 0.25); ctx.stroke();
+    if (mood === 'yay') { ctx.fillStyle = '#e46a6a'; ell(ctx, fx, ey + H * 0.35, H * 0.07, H * 0.07); ctx.fill(); }
   }
   // 산타 모자
   if (hat) {
-    ctx.save(); ctx.translate(face * R * 0.05, cy - R * 0.72); ctx.rotate(face * 0.18 - arm * 0.08);
+    ctx.save(); ctx.translate(face * H * 0.05, hy - H * 0.72); ctx.rotate(face * 0.18 - arm * 0.08);
     ctx.fillStyle = '#e04848';
-    ctx.beginPath(); ctx.moveTo(-R * 0.52, R * 0.05); ctx.quadraticCurveTo(-R * 0.2, -R * 0.75, face * R * 0.55, -R * 0.62);
-    ctx.quadraticCurveTo(R * 0.3, -R * 0.4, R * 0.52, R * 0.05); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(-R * 0.6, -R * 0.06, R * 1.2, R * 0.22, R * 0.11); ctx.fill(); ctx.stroke();
-    fluffy(ctx, face * R * 0.58, -R * 0.62, R * 0.14, 8, 0.08); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-H * 0.55, H * 0.05); ctx.quadraticCurveTo(-H * 0.2, -H * 0.8, face * H * 0.6, -H * 0.66);
+    ctx.quadraticCurveTo(H * 0.3, -H * 0.42, H * 0.55, H * 0.05); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(-H * 0.64, -H * 0.06, H * 1.28, H * 0.24, H * 0.12); ctx.fill(); ctx.stroke();
+    fluffy(ctx, face * H * 0.62, -H * 0.66, H * 0.15, 8, 0.08); ctx.fill(); ctx.stroke();
     ctx.restore();
   }
   ctx.restore();
