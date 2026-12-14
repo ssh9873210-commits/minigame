@@ -1,10 +1,14 @@
 import { GAMES } from './games/index.js';
 
 // 점수표
-const TABLE_STD = [[1, 6], [3, 5], [6, 4], [10, 3], [15, 2]]; // 16등~ 1점
-const TABLE_MEM = [[1, 5], [3, 4], [6, 3], [10, 2]];          // 11등~ 1점
+const TABLE_STD = [[1, 5], [4, 4], [10, 3], [15, 2]]; // 1등 5 / 2~4등 4 / 5~10등 3 / 11~15등 2 / 16등~ 1
 export function pointsFor(rank, table) {
   for (const [maxRank, pts] of table) if (rank <= maxRank) return pts;
+  return 1;
+}
+/** 찾은 개수로 점수 (game.countPts: [[최소 개수, 점수], ...] 큰 개수부터) */
+export function countPoints(n, table) {
+  for (const [min, pts] of table) if (n >= min) return pts;
   return 1;
 }
 
@@ -29,7 +33,7 @@ export function rankRound(gameIdx, players, results) {
   const game = GAMES[gameIdx];
   const byId = new Map(results.map((r) => [r.player_id, r]));
   const rows = players.map((p) => ({ id: p.id, name: p.nickname, r: byId.get(p.id) || null }));
-  const table = game.table === 'memory' ? TABLE_MEM : TABLE_STD;
+  const table = TABLE_STD;
   const q = (ms) => Math.round(ms / 10); // 0.01초 단위로 비교
   let cmp, eligible;
   if (game.rank === 'scoreTime') {
@@ -49,7 +53,7 @@ export function rankRound(gameIdx, players, results) {
   const rest = rows.filter((x) => !eligible(x));
   ok.forEach((x, i) => {
     x.rank = i > 0 && cmp(ok[i - 1], x) === 0 ? ok[i - 1].rank : i + 1;
-    x.pts = pointsFor(x.rank, table);
+    x.pts = game.countPts ? countPoints(x.r ? x.r.score : 0, game.countPts) : pointsFor(x.rank, table);
   });
   // 미완주자: 기록이 있으면 참고용으로 정렬 (점수는 1점)
   rest.sort((a, b) => (b.r ? b.r.score : -1) - (a.r ? a.r.score : -1));
