@@ -5,8 +5,9 @@ import { COLORLINK, LINK_N } from './colorlink-puzzles.js';
 
 const N = LINK_N;
 const COLORS = [
-  { c: '#e53935', t: '#fff' }, { c: '#1e88e5', t: '#fff' }, { c: '#43a047', t: '#fff' },
-  { c: '#fbc02d', t: '#5a3d00' }, { c: '#8e24aa', t: '#fff' }, { c: '#ff7f0e', t: '#fff' },
+  // 곰 캐릭터 화풍: 채도를 낮춘 웜 파스텔 + 코코아 글자
+  { c: '#EC7D6B', t: '#4A3222' }, { c: '#7FA6DA', t: '#4A3222' }, { c: '#8DB860', t: '#4A3222' },
+  { c: '#F7D064', t: '#4A3222' }, { c: '#B08ED6', t: '#4A3222' }, { c: '#F2A45C', t: '#4A3222' },
 ];
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
@@ -102,22 +103,32 @@ export default function create(stage, ctx) {
 
   // ---------- 그리기 ----------
   const cx = (c) => OX + ((c % N) + 0.5) * C, cy = (c) => OY + (Math.floor(c / N) + 0.5) * C;
+  const grain = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 96; const q = c.getContext('2d');
+    for (let i = 0; i < 900; i++) { const d = Math.random() < 0.6; q.fillStyle = d ? `rgba(74,50,34,${0.04 + Math.random() * 0.07})` : `rgba(255,246,223,${0.08 + Math.random() * 0.14})`; q.fillRect(Math.random() * 96, Math.random() * 96, 1 + Math.random() * 1.6, 1 + Math.random() * 1.2); }
+    return g.createPattern(c, 'repeat');
+  })();
   function draw(now) {
     if (gone) return;
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     // 판
-    g.fillStyle = '#1f3b33'; g.beginPath(); g.roundRect(OX - 10, OY - 10, C * N + 20, C * N + 20, 18); g.fill();
+    g.fillStyle = 'rgba(74,50,34,.3)'; g.beginPath(); g.roundRect(OX - 12, OY - 4, C * N + 24, C * N + 24, 22); g.fill();
+    g.fillStyle = '#E8C38E'; g.beginPath(); g.roundRect(OX - 12, OY - 12, C * N + 24, C * N + 24, 22); g.fill();
+    g.save(); g.clip(); g.fillStyle = grain; g.fillRect(OX - 12, OY - 12, C * N + 24, C * N + 24); g.restore();
+    g.strokeStyle = '#4A3222'; g.lineWidth = 4; g.stroke();
     for (let c = 0; c < N * N; c++) {
       const x = OX + (c % N) * C, y = OY + Math.floor(c / N) * C, k = owner(c);
-      g.fillStyle = '#fffaf0'; g.beginPath(); g.roundRect(x + 2, y + 2, C - 4, C - 4, C * 0.14); g.fill();
-      if (k >= 0) { g.fillStyle = COLORS[k].c + (done(k) ? '40' : '22'); g.fill(); }
+      g.fillStyle = '#FFF6DF'; g.beginPath(); g.roundRect(x + 2, y + 2, C - 4, C - 4, C * 0.2); g.fill();
+      if (k >= 0) { g.fillStyle = COLORS[k].c + (done(k) ? '55' : '30'); g.fill(); }
+      g.strokeStyle = 'rgba(74,50,34,.45)'; g.lineWidth = 1.5; g.stroke();
     }
     // 선
     g.lineCap = 'round'; g.lineJoin = 'round';
     paths.forEach((p, k) => {
       if (p.length < 2) return;
-      g.strokeStyle = COLORS[k].c; g.lineWidth = C * 0.3;
-      g.beginPath(); g.moveTo(cx(p[0]), cy(p[0])); for (const c of p.slice(1)) g.lineTo(cx(c), cy(c)); g.stroke();
+      g.beginPath(); g.moveTo(cx(p[0]), cy(p[0])); for (const c of p.slice(1)) g.lineTo(cx(c), cy(c));
+      g.strokeStyle = '#4A3222'; g.lineWidth = C * 0.3 + 5; g.stroke(); // 코코아 테두리
+      g.strokeStyle = COLORS[k].c; g.lineWidth = C * 0.3; g.stroke();
     });
     // 동그라미
     pairs.forEach(([a, b], k) => {
@@ -126,7 +137,8 @@ export default function create(stage, ctx) {
         const x = cx(c), y = cy(c), r = C * 0.36;
         if (ok) { g.fillStyle = COLORS[k].c + '55'; g.beginPath(); g.arc(x, y, r + C * 0.08 + Math.sin(now / 250) * 2, 0, 7); g.fill(); }
         g.fillStyle = COLORS[k].c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-        g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.25)'; g.stroke();
+        g.lineWidth = Math.max(2.5, C * 0.05); g.strokeStyle = '#4A3222'; g.stroke();
+        g.fillStyle = 'rgba(255,246,223,.7)'; g.beginPath(); g.ellipse(x - r * 0.35, y - r * 0.45, r * 0.28, r * 0.13, -0.5, 0, 7); g.fill();
         g.fillStyle = COLORS[k].t; g.font = `${Math.round(C * 0.36)}px Jua, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
         g.fillText(LETTERS[k], x, y + 1);
       }

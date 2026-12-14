@@ -37,7 +37,7 @@ export function drawModel(g, W, H, model, theta, { layers = 99, hi = -1, hiT = 1
   list.sort((a, b) => a.d - b.d);
   const L = [0.35, 0.85, 0.45]; const ln = Math.hypot(...L);
   // 바닥 그림자
-  g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath();
+  g.fillStyle = 'rgba(74,50,34,.16)'; g.beginPath();
   [[-0.3, -0.3], [5.3, -0.3], [5.3, 5.3], [-0.3, 5.3]].forEach(([x, z], i) => { const p = proj(x, 0, z); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); });
   g.fill();
   g.lineJoin = 'round';
@@ -48,15 +48,15 @@ export function drawModel(g, W, H, model, theta, { layers = 99, hi = -1, hiT = 1
       if (ny * st + nz * ct <= 0.001) continue; // 뒤쪽 면
       if (model.has(c.x + f.n[0], c.y + f.n[1], c.z + f.n[2]) && c.y + f.n[1] < layers) continue; // 맞닿은 면
       const light = Math.max(0, (nx * L[0] + ny * L[1] + nz * L[2]) / ln);
-      const b = 0.62 + 0.38 * light;
-      const base = isHi ? [255, 214, 79] : [190, 225, 255];
-      const col = base.map((v) => Math.round(v * b));
+      // 곰 캐릭터 화풍: 위쪽 빛 → 소프트 아이보리, 그늘 → 따뜻한 샌드 한 단계 (강조 층은 피치 코랄)
+      const lo = isHi ? [226, 120, 100] : [222, 172, 120], up = isHi ? [252, 200, 188] : [255, 246, 223];
+      const col = lo.map((v, k) => Math.round(v + (up[k] - v) * Math.pow(light, 0.8)));
       g.beginPath();
       f.v.forEach(([x, y, z], i) => { const p = proj(c.x + x, c.y + y, c.z + z); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); });
       g.closePath();
       g.globalAlpha = isHi ? Math.min(1, hiT) : 1;
       g.fillStyle = `rgb(${col})`; g.fill();
-      g.strokeStyle = isHi ? '#a86a00' : '#2c4a6b'; g.lineWidth = Math.max(1.2, S * 0.035); g.stroke();
+      g.strokeStyle = '#4A3222'; g.lineWidth = Math.max(1.2, S * 0.035); g.stroke();
       g.globalAlpha = 1;
     }
   }

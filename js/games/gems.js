@@ -29,24 +29,24 @@ export function makeBoard(seed) {
 
 /** 보석 그림 (위에서 본 모양) */
 export function gemSVG(kind) {
-  if (kind === 'R') return `<svg viewBox="0 0 100 100"><polygon points="50,6 81,19 94,50 81,81 50,94 19,81 6,50 19,19" fill="#c8102e" stroke="#7a0618" stroke-width="3"/>
-    <polygon points="50,24 68,32 76,50 68,68 50,76 32,68 24,50 32,32" fill="#ff4d5e"/>
-    <path d="M50 6 L50 24 M81 19 L68 32 M94 50 L76 50 M81 81 L68 68 M50 94 L50 76 M19 81 L32 68 M6 50 L24 50 M19 19 L32 32" stroke="#7a0618" stroke-width="2"/>
-    <polygon points="50,24 68,32 50,50 32,32" fill="#ff8a95"/><polygon points="32,32 50,50 24,50" fill="#ff6b78"/>
-    <ellipse cx="40" cy="30" rx="9" ry="5" fill="#fff" opacity=".8" transform="rotate(-30 40 30)"/></svg>`;
-  if (kind === 'G') return `<svg viewBox="0 0 100 100"><polygon points="28,10 72,10 88,26 88,74 72,90 28,90 12,74 12,26" fill="#0e8a4a" stroke="#065a2f" stroke-width="3"/>
-    <polygon points="34,22 66,22 76,32 76,68 66,78 34,78 24,68 24,32" fill="#22c46c"/>
-    <polygon points="40,34 60,34 64,38 64,62 60,66 40,66 36,62 36,38" fill="#5fe39a"/>
-    <path d="M28 10 L34 22 M72 10 L66 22 M88 26 L76 32 M88 74 L76 68 M72 90 L66 78 M28 90 L34 78 M12 74 L24 68 M12 26 L24 32" stroke="#065a2f" stroke-width="2"/>
-    <rect x="38" y="26" width="16" height="5" rx="2.5" fill="#fff" opacity=".75"/></svg>`;
-  if (kind === 'P') return `<svg viewBox="0 0 100 100"><polygon points="50,5 90,28 90,72 50,95 10,72 10,28" fill="#6a1fb8" stroke="#3e0b75" stroke-width="3"/>
-    <polygon points="50,22 74,36 74,64 50,78 26,64 26,36" fill="#9b4dff"/>
-    <polygon points="50,22 74,36 50,50 26,36" fill="#c08bff"/>
-    <path d="M50 5 L50 22 M90 28 L74 36 M90 72 L74 64 M50 95 L50 78 M10 72 L26 64 M10 28 L26 36" stroke="#3e0b75" stroke-width="2"/>
-    <ellipse cx="42" cy="30" rx="8" ry="4" fill="#fff" opacity=".8" transform="rotate(-25 42 30)"/></svg>`;
-  return `<svg viewBox="0 0 100 100"><path d="M18 62 Q14 40 30 30 Q40 16 58 22 Q80 22 84 44 Q92 62 76 74 Q60 86 38 80 Q20 78 18 62z" fill="#9aa0a8" stroke="#5f656d" stroke-width="3"/>
-    <path d="M30 40 Q40 32 54 34" fill="none" stroke="#c9cdd2" stroke-width="5" stroke-linecap="round"/>
-    <path d="M56 52 L64 60 L60 70 M40 58 L46 64" fill="none" stroke="#5f656d" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+  if (kind === 'R') return `<svg viewBox="0 0 100 100"><polygon points="50,6 81,19 94,50 81,81 50,94 19,81 6,50 19,19" fill="#E0503D" stroke="#4A3222" stroke-width="3"/>
+    <polygon points="50,24 68,32 76,50 68,68 50,76 32,68 24,50 32,32" fill="#EC7D6B"/>
+    <path d="M50 6 L50 24 M81 19 L68 32 M94 50 L76 50 M81 81 L68 68 M50 94 L50 76 M19 81 L32 68 M6 50 L24 50 M19 19 L32 32" stroke="#4A3222" stroke-width="2"/>
+    <polygon points="50,24 68,32 50,50 32,32" fill="#FBC3BA"/><polygon points="32,32 50,50 24,50" fill="#F29B8D"/>
+    <ellipse cx="40" cy="30" rx="9" ry="5" fill="#FFF6DF" opacity=".8" transform="rotate(-30 40 30)"/></svg>`;
+  if (kind === 'G') return `<svg viewBox="0 0 100 100"><polygon points="28,10 72,10 88,26 88,74 72,90 28,90 12,74 12,26" fill="#6C9443" stroke="#4A3222" stroke-width="3"/>
+    <polygon points="34,22 66,22 76,32 76,68 66,78 34,78 24,68 24,32" fill="#8DB860"/>
+    <polygon points="40,34 60,34 64,38 64,62 60,66 40,66 36,62 36,38" fill="#B9D893"/>
+    <path d="M28 10 L34 22 M72 10 L66 22 M88 26 L76 32 M88 74 L76 68 M72 90 L66 78 M28 90 L34 78 M12 74 L24 68 M12 26 L24 32" stroke="#4A3222" stroke-width="2"/>
+    <rect x="38" y="26" width="16" height="5" rx="2.5" fill="#FFF6DF" opacity=".75"/></svg>`;
+  if (kind === 'P') return `<svg viewBox="0 0 100 100"><polygon points="50,5 90,28 90,72 50,95 10,72 10,28" fill="#8C6AB6" stroke="#4A3222" stroke-width="3"/>
+    <polygon points="50,22 74,36 74,64 50,78 26,64 26,36" fill="#B08ED6"/>
+    <polygon points="50,22 74,36 50,50 26,36" fill="#D2BDEB"/>
+    <path d="M50 5 L50 22 M90 28 L74 36 M90 72 L74 64 M50 95 L50 78 M10 72 L26 64 M10 28 L26 36" stroke="#4A3222" stroke-width="2"/>
+    <ellipse cx="42" cy="30" rx="8" ry="4" fill="#FFF6DF" opacity=".8" transform="rotate(-25 42 30)"/></svg>`;
+  return `<svg viewBox="0 0 100 100"><path d="M18 62 Q14 40 30 30 Q40 16 58 22 Q80 22 84 44 Q92 62 76 74 Q60 86 38 80 Q20 78 18 62z" fill="#C9B9A3" stroke="#4A3222" stroke-width="3"/>
+    <path d="M30 40 Q40 32 54 34" fill="none" stroke="#EFE3CF" stroke-width="5" stroke-linecap="round"/>
+    <path d="M56 52 L64 60 L60 70 M40 58 L46 64" fill="none" stroke="#4A3222" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 }
 const PEBBLES = '<i class="pb a"></i><i class="pb b"></i><i class="pb c"></i>';
 
@@ -58,10 +58,10 @@ const ROCKS = [
 ];
 function rockSVG(v) {
   const [o, top, side, cr] = ROCKS[v];
-  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points="${o}" fill="#7b6650" stroke="#3f3022" stroke-width="3" stroke-linejoin="round"/>
-    <polygon points="${top}" fill="#9c8468"/><polygon points="${side}" fill="#6a5641"/>
-    <path d="${cr}" fill="none" stroke="#3f3022" stroke-width="2.5" stroke-linecap="round"/>
-    <circle cx="${70 - v * 12}" cy="${76 - v * 6}" r="3" fill="#5a4836"/><circle cx="${24 + v * 8}" cy="${62 + v * 4}" r="2.2" fill="#a8927a"/></svg>`;
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points="${o}" fill="#B08561" stroke="#4A3222" stroke-width="3" stroke-linejoin="round"/>
+    <polygon points="${top}" fill="#CFA57A"/><polygon points="${side}" fill="#94694A"/>
+    <path d="${cr}" fill="none" stroke="#4A3222" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="${70 - v * 12}" cy="${76 - v * 6}" r="3" fill="#7A5038"/><circle cx="${24 + v * 8}" cy="${62 + v * 4}" r="2.2" fill="#E0C29A"/></svg>`;
 }
 
 function faceHTML(k) {
@@ -122,10 +122,10 @@ export default function create(stage, ctx) {
     setTimeout(() => {
       pick.remove(); b.classList.add('open');
       const rc = b.getBoundingClientRect(), gr = grid.getBoundingClientRect(), x = rc.left - gr.left + rc.width / 2, y = rc.top - gr.top + rc.height / 2;
-      burst(grid, x, y, '#8a6f52', 14);
-      if (k === 'R') { ctx.sfx.good(); burst(grid, x, y, '#ff4d5e', 18); }
+      burst(grid, x, y, '#B08561', 14);
+      if (k === 'R') { ctx.sfx.good(); burst(grid, x, y, '#EC7D6B', 18); }
       else if (k === 'S') ctx.sfx.pop();
-      else { ctx.sfx.tap(); burst(grid, x, y, k === 'G' ? '#5fe39a' : '#c08bff', 10); }
+      else { ctx.sfx.tap(); burst(grid, x, y, k === 'G' ? '#B9D893' : '#D2BDEB', 10); }
     }, DIG_MS);
   }
   btns.forEach((b) => b.addEventListener('click', () => open(b)));
