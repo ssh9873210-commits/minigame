@@ -4,7 +4,7 @@ import { burst } from '../fx.js';
 
 export const N = 12;
 const HAND = 2; // 한 번에 보여 주는 행동 카드 수
-const NEED = 4, MAX_HP = 100, HEAL = 5, HIT = 40, PAIN = 10, START = 0;
+const NEED = 4, MAX_HP = 100, HEAL = 3, HIT = 40, PAIN = 10, START = 0;
 export const GOAL = [(N - 2) * N + N - 2, (N - 2) * N + N - 1, (N - 1) * N + N - 2, N * N - 1]; // 오른쪽 아래 구석 2x2
 const isGoal = (c) => GOAL.includes(c);
 const X = (c) => c % N, Y = (c) => Math.floor(c / N);
@@ -368,7 +368,8 @@ export default function create(stage, ctx) {
     at(kEl, t); ctx.sfx.step(st.moves);
     await wait(300); if (gone) return;
     st.pos = t;
-    if (st.hp < MAX_HP) { st.hp = Math.min(MAX_HP, st.hp + HEAL); float(t, '+' + HEAL, 'heal'); }
+    const hurtTile = T[t] === 'spike' || T[t] === 'trap';
+    if (!hurtTile && st.hp < MAX_HP) { st.hp = Math.min(MAX_HP, st.hp + HEAL); float(t, '+' + HEAL, 'heal'); } // 가시·함정 칸에서는 회복 없음
     render();
     // 가시·함정
     if (T[t] === 'spike' || T[t] === 'trap') {
