@@ -116,7 +116,7 @@ $('startGame').onclick = async () => {
 // ---------- 진행 중 ----------
 function renderPlaying() {
   const g = gameDef(state.game, state.fast);
-  $('playTitle').textContent = `${g.emoji} ${g.title}`;
+  $('playTitle').innerHTML = `${g.emoji} ${g.title}`;
   $('statLabel').textContent = g.endAfter ? `성공 (${g.endAfter}명이면 종료)` : '제출';
   renderLive(); show('playing');
   const tick = () => {
@@ -179,7 +179,7 @@ function podium(el, top) {
 function renderResult() {
   const g = GAMES[state.game];
   $('showKey').hidden = !['spot', 'memory', 'cube'].includes(g.id);
-  $('resTitle').textContent = `${g.emoji} ${g.title} 결과`;
+  $('resTitle').innerHTML = `${g.emoji} ${g.title} 결과`;
   const rr = state.roundResult || [];
   podium($('podium'), rr.filter((x) => x.rank));
   $('resList').innerHTML = rr.map((x, i) => `<li style="animation-delay:${Math.min(i, 25) * 50}ms"><span class="rk">${x.rank ? x.rank + '등' : '-'}</span><span>${esc(x.name)}</span><span class="sub">${esc(x.text)}</span><span class="pts">+${x.pts}</span></li>`).join('');

@@ -4,7 +4,7 @@ import { burst } from '../fx.js';
 
 export const N = 12;
 const HAND = 2; // 한 번에 보여 주는 행동 카드 수
-const NEED = 4, MAX_HP = 100, HEAL = 3, HIT = 40, PAIN = 10, START = 0;
+const POTION = 20, NEED = 4, MAX_HP = 100, HEAL = 3, HIT = 40, PAIN = 10, START = 0;
 export const GOAL = [(N - 2) * N + N - 2, (N - 2) * N + N - 1, (N - 1) * N + N - 2, N * N - 1]; // 오른쪽 아래 구석 2x2
 const isGoal = (c) => GOAL.includes(c);
 const X = (c) => c % N, Y = (c) => Math.floor(c / N);
@@ -93,8 +93,16 @@ function tryMap(r) {
     }
   }
   put('rock', 4 + randInt(r, 2));
-  put('spike', 5 + randInt(r, 2));
-  put('trap', 5 + randInt(r, 2));
+  put('spike', 6 + randInt(r, 2));
+  put('trap', 6 + randInt(r, 2));
+  // 회복 물약 2개: 가장자리가 아닌 안쪽, 서로 멀리
+  const pots = [];
+  for (const c of shuffle(r, free())) {
+    if (pots.length >= 2) break;
+    if (X(c) < 2 || Y(c) < 2 || X(c) > N - 3 || Y(c) > N - 3 || cheb(c, START) < 3 || !gap(c, 2) || pots.some((q) => cheb(q, c) < 5)) continue;
+    pots.push(c); T[c] = 'potion';
+  }
+  if (pots.length < 2) return null;
 
   // 몬스터 5마리: 출발·성·서로에게서 떨어진 곳
   const mons = [];
@@ -215,6 +223,13 @@ const TREE = SV('<ellipse cx="50" cy="90" rx="30" ry="6" fill="rgba(0,0,0,.25)"/
   '<path d="M50 6 L80 44 H66 L88 70 H64 L84 82 H16 L36 70 H12 L34 44 H20Z" fill="#2e8b57" stroke="#14452a" stroke-width="3" stroke-linejoin="round"/>' +
   '<path d="M50 6 L80 44 H66 L88 70 H64 L84 82 H50Z" fill="#23704a"/>' +
   '<path d="M50 6 L62 22 Q56 26 50 22 Q44 27 38 22Z M34 44 Q42 49 50 45 Q58 50 66 44 L60 37 Q50 41 40 37Z M36 70 Q46 75 54 71 Q60 75 64 70 L58 62 Q48 66 42 62Z" fill="#f4fbff" stroke="#bcd7e6" stroke-width="1.2" stroke-linejoin="round"/>');
+const POTION_SVG = SV('<ellipse cx="50" cy="90" rx="24" ry="5" fill="rgba(0,0,0,.25)"/><circle cx="50" cy="58" r="34" fill="#ff8a80" opacity=".28"/>' +
+  '<path d="M40 14 H60 V32 Q78 40 78 62 Q78 88 50 88 Q22 88 22 62 Q22 40 40 32Z" fill="#e3f2fd" fill-opacity=".85" stroke="#37474f" stroke-width="3.5" stroke-linejoin="round"/>' +
+  '<path d="M25 60 Q50 52 75 60 Q76 86 50 86 Q24 86 25 60Z" fill="#e53935"/><path d="M30 64 Q50 58 70 64" stroke="#ff8a80" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+  '<path d="M50 80 Q36 70 38 63 Q41 57 50 63 Q59 57 62 63 Q64 70 50 80Z" fill="#fff"/>' +
+  '<rect x="37" y="8" width="26" height="10" rx="3" fill="#8d5a2b" stroke="#3b2412" stroke-width="3"/>' +
+  '<path d="M32 44 Q30 52 31 58" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".9"/>' +
+  '<path d="M80 22 l3 -7 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3Z M14 30 l2 -5 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2Z" fill="#ffd54f"/>');
 const SPIKE = SV('<rect x="5" y="5" width="90" height="90" rx="10" fill="#d9b779" stroke="#7a5a2a" stroke-width="4"/><rect x="12" y="12" width="76" height="76" rx="6" fill="#c9a263" stroke="#b23b2e" stroke-width="3" stroke-dasharray="9 6"/>' +
   '<ellipse cx="28" cy="35" rx="8" ry="3" fill="#5a4426"/><path d="M21 35 L28 18 L28 35Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M28 18 L35 35 L28 35Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="50" cy="35" rx="8" ry="3" fill="#5a4426"/><path d="M43 35 L50 18 L50 35Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M50 18 L57 35 L50 35Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="72" cy="35" rx="8" ry="3" fill="#5a4426"/><path d="M65 35 L72 18 L72 35Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M72 18 L79 35 L72 35Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="28" cy="58" rx="8" ry="3" fill="#5a4426"/><path d="M21 58 L28 41 L28 58Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M28 41 L35 58 L28 58Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="50" cy="58" rx="8" ry="3" fill="#5a4426"/><path d="M43 58 L50 41 L50 58Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M50 41 L57 58 L50 58Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="72" cy="58" rx="8" ry="3" fill="#5a4426"/><path d="M65 58 L72 41 L72 58Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M72 41 L79 58 L72 58Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="28" cy="81" rx="8" ry="3" fill="#5a4426"/><path d="M21 81 L28 64 L28 81Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M28 64 L35 81 L28 81Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="50" cy="81" rx="8" ry="3" fill="#5a4426"/><path d="M43 81 L50 64 L50 81Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M50 64 L57 81 L50 81Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="72" cy="81" rx="8" ry="3" fill="#5a4426"/><path d="M65 81 L72 64 L72 81Z" fill="#f1f4f7" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/><path d="M72 64 L79 81 L72 81Z" fill="#8995a1" stroke="#38424c" stroke-width="1.6" stroke-linejoin="round"/>');
 const TRAP = SV('<ellipse cx="50" cy="56" rx="42" ry="32" fill="#9a7650" stroke="#4e3a24" stroke-width="3"/><ellipse cx="50" cy="58" rx="32" ry="23" fill="#2e1d10"/><ellipse cx="50" cy="65" rx="24" ry="14" fill="#140b05"/>' +
@@ -305,7 +320,7 @@ export default function create(stage, ctx) {
     grid.innerHTML = T.map((t, c) => {
       const cls = ['kq-c', (X(c) + Y(c)) % 2 ? 'alt' : '', t, isGoal(c) ? 'goal' : '', c === START ? 'start' : ''];
       if (t === 'bridge') cls.push(map.bdir[c]);
-      const art = t === 'rock' ? ROCK : t === 'tree' ? TREE : t === 'spike' ? SPIKE : t === 'trap' ? TRAP : t === 'bridge' ? BRIDGE : '';
+      const art = t === 'potion' ? POTION_SVG : t === 'rock' ? ROCK : t === 'tree' ? TREE : t === 'spike' ? SPIKE : t === 'trap' ? TRAP : t === 'bridge' ? BRIDGE : '';
       return `<div class="${cls.join(' ')}">${art}</div>`;
     }).join('');
   }
@@ -370,6 +385,11 @@ export default function create(stage, ctx) {
     st.pos = t;
     const hurtTile = T[t] === 'spike' || T[t] === 'trap';
     if (!hurtTile && st.hp < MAX_HP) { st.hp = Math.min(MAX_HP, st.hp + HEAL); float(t, '+' + HEAL, 'heal'); } // 가시·함정 칸에서는 회복 없음
+    if (T[t] === 'potion') { // 회복 물약: 한 번 먹으면 사라짐
+      T[t] = ''; st.hp = Math.min(MAX_HP, st.hp + POTION); ctx.sfx.good(); float(t, '+' + POTION, 'heal big');
+      const [px, py] = cellXY(t); burst(stage, px, py, '#ff8a80', 14);
+      say(`🧪 회복 물약! ❤️ +${POTION}`); paintGrid();
+    }
     render();
     // 가시·함정
     if (T[t] === 'spike' || T[t] === 'trap') {

@@ -115,3 +115,5 @@ input.big:focus { border-color: var(--green-l); }
 body.playing .lights, body.playing .mute-btn, body.playing .mode-badge { display: none; }
 .countdown { backdrop-filter: blur(14px); background: rgba(10,40,25,.75); }
 [hidden] { display: none !important; }
+/* 직접 그린 게임 아이콘 (이모지 자리) */
+.emo { width: 1.05em; height: 1.05em; display: inline-block; vertical-align: -0.15em; overflow: visible; }

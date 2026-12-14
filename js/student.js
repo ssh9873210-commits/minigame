@@ -116,7 +116,7 @@ function render() {
 
 function renderResult(s) {
   const g = GAMES[s.game];
-  $('resTitle').textContent = `${g.emoji} ${g.title} 결과`;
+  $('resTitle').innerHTML = `${g.emoji} ${g.title} 결과`;
   const rr = s.roundResult || [];
   const mine = rr.find((x) => x.id === me.id);
   $('resMine').innerHTML = mine
