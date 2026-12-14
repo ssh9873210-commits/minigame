@@ -72,16 +72,16 @@ function minDetour(pz, tries = 3, r = Math.random) {
   return best;
 }
 
-const out = []; let s = 20261225;
+const out = []; let s = Number(process.env.START || 20261225);
 const hist = {}, t0 = Date.now();
 while (out.length < COUNT) {
   const pz = makePuzzle(s++, N, K);
   const d = minDetour(pz, TRIES, rng(s));
   hist[d] = (hist[d] || 0) + 1;
-  if (HIST && s - 20261225 >= Number(HIST)) { console.error(JSON.stringify(hist), (Date.now() - t0) / Number(HIST), 'ms each'); process.exit(0); }
+  if (HIST && s - Number(process.env.START || 20261225) >= Number(HIST)) { console.error(JSON.stringify(hist), (Date.now() - t0) / Number(HIST), 'ms each'); process.exit(0); }
   if (d >= MIN_DETOUR && d < Infinity) {
     const d2 = minDetour(pz, TRIES * 4, rng(s * 7 + 1)); // 더 꼼꼼히 다시 확인
-    if (d2 >= MIN_DETOUR && d2 < Infinity) { out.push({ pairs: pz.pairs, detour: d2 }); console.error(out.length, d2, s - 20261225); }
+    if (d2 >= MIN_DETOUR && d2 < Infinity) { out.push({ pairs: pz.pairs, detour: d2 }); console.error(out.length, d2, s - Number(process.env.START || 20261225)); }
   }
 }
 console.log(`// tools/make_colorlink.mjs 로 생성됨 (${N}x${N}, ${K}쌍, 칸 번호 = 행*${N}+열, 최소 우회 ${MIN_DETOUR}칸 이상)`);
