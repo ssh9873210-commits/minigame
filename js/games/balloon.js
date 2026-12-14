@@ -15,7 +15,8 @@ const NC = COLORS.length;
 /** 라운드 문제 만들기 (같은 시드 → 모든 학생이 같은 문제) */
 export function makeRounds(seed) {
   const r = rng(seed ^ 0xba11),
-    types = ['color', 'word', 'both', r() < 0.5 ? 'color' : 'word', 'both'];
+    // 1 풍선 색 · 2 쓰인 글자 · 3 글자+풍선 색 · 4 글자 색 · 5 글자 색+쓰인 글자
+    types = ['color', 'word', 'both', 'ink', 'inkword'];
   return types.map((type) => {
     for (;;) {
       const balloons = Array.from({ length: 25 }, () => {
@@ -24,18 +25,30 @@ export function makeRounds(seed) {
         return { c, w, ink: rest[randInt(r, rest.length)] }; // 글자 색: 풍선 색·글자 뜻과 모두 다름
       });
       const tc = randInt(r, NC); let tw = randInt(r, NC - 1); if (tw >= tc) tw++;
-      const hit = (b) => (type === 'color' ? b.c === tc : type === 'word' ? b.w === tw : b.c === tc && b.w === tw);
-      const n = balloons.filter(hit).length;
-      if (type === 'both' ? n >= 2 && n <= 4 : n >= 4 && n <= 7) return { type, tc, tw, balloons, targets: n };
+      const ti = tc; // 글자 색 문제는 tc 자리를 글자 색으로 사용 (tw와 항상 다름)
+      const q = { type, tc, tw, ti, balloons };
+      const n = balloons.filter((b) => isTarget(q, b)).length;
+      const two = type === 'both' || type === 'inkword';
+      if (two ? n >= 2 && n <= 4 : n >= 4 && n <= 7) return { ...q, targets: n };
     }
   });
 }
-export function isTarget(q, b) { return q.type === 'color' ? b.c === q.tc : q.type === 'word' ? b.w === q.tw : b.c === q.tc && b.w === q.tw; }
+export function isTarget(q, b) {
+  switch (q.type) {
+    case 'color': return b.c === q.tc;
+    case 'word': return b.w === q.tw;
+    case 'both': return b.c === q.tc && b.w === q.tw;
+    case 'ink': return b.ink === q.ti;
+    default: return b.ink === q.ti && b.w === q.tw; // inkword
+  }
+}
 export function questionHTML(q) {
   const C = (i) => `<b class="bl-k">${COLORS[i].adj}</b>`, W = (i) => `<b class="bl-k">'${COLORS[i].word}'</b>${COLORS[i].word === '보라' ? '라고' : '이라고'}`;
   if (q.type === 'color') return `${C(q.tc)} 풍선을 모두 터트리세요!`;
   if (q.type === 'word') return `${W(q.tw)} 쓰인 풍선을 모두 터트리세요!`;
-  return `${W(q.tw)} 쓰인 ${C(q.tc)} 풍선을 모두 터트리세요!`;
+  if (q.type === 'both') return `${W(q.tw)} 쓰인 ${C(q.tc)} 풍선을 모두 터트리세요!`;
+  if (q.type === 'ink') return `글자가 ${C(q.ti)}인 풍선을 모두 터트리세요!`;
+  return `${C(q.ti)} 글자로 ${W(q.tw)} 쓰인 풍선을 모두 터트리세요!`;
 }
 
 function balloonSVG(col) {
