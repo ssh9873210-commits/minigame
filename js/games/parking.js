@@ -199,7 +199,7 @@ export default function create(stage, ctx) {
     if (!drag || e.pointerId !== drag.id) return;
     const { i, c, p0 } = drag, np = Math.round(drag.cur);
     els[i].classList.remove('drag'); drag = null;
-    if (np !== p0) { history.push(pos.slice()); pos[i] = np; moves++; ctx.setProgress(`이동 ${moves}번`); ctx.sfx.pop(); }
+    if (np !== p0) { history.push(pos.slice()); pos[i] = np; moves++; ctx.sfx.pop(); }
     place(i);
     if (c.hero && pos[0] === N - 2) win();
   }
@@ -218,10 +218,9 @@ export default function create(stage, ctx) {
       ctx.finish({ score: moves, cleared: true });
     }, 650);
   }
-  undoBtn.onclick = () => { if (!active || won || drag || !history.length) return; pos = history.pop(); moves++; ctx.setProgress(`이동 ${moves}번`); cars.forEach((_, i) => place(i)); ctx.sfx.tap(); };
+  undoBtn.onclick = () => { if (!active || won || drag || !history.length) return; pos = history.pop(); moves++; cars.forEach((_, i) => place(i)); ctx.sfx.tap(); };
   resetBtn.onclick = () => { if (!active || won || drag) return; history = []; pos = init.slice(); cars.forEach((_, i) => place(i)); ctx.sfx.tap(); };
 
-  ctx.setProgress('이동 0번');
   window.__pk = { cars, get pos() { return pos; }, moves: P.moves };
   return {
     start() { active = true; },

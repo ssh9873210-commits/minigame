@@ -3,7 +3,7 @@ import { rng, randInt } from '../rng.js';
 import { drawBear } from '../bear.js';
 
 const GAP = 1; // 공격 간격 배율 (공격 횟수 조절)
-const N = 5, LIMIT = 120000, DEAD_MS = 4000, SAFE_MS = 1000, PTS_PER_SEC = 10;
+const N = 5, LIMIT = 120000, DEAD_MS = 3000, SAFE_MS = 1000, PTS_PER_SEC = 10;
 const cellsOf = (pred) => { const o = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (pred(x, y)) o.push(y * N + x); return o; };
 const NAMES = { pistol: '권총', dual: '쌍권총', grenade: '수류탄', shotgun: '샷건', mortar: '박격포', air: '공중 포격' };
 
@@ -33,7 +33,7 @@ export function makeSchedule(seed) {
   return out;
 
   function build(type, t, p, r) {
-    const sp = lerp(0.75, 0.45, Math.pow(p, 0.7)); // 예고 시간이 점점 짧아짐
+    const sp = lerp(0.75, 0.45, Math.pow(p, 0.7)) * (t < 90000 ? 0.85 : lerp(0.85, 1, (t - 90000) / 30000)); // 예고 시간이 점점 짧아짐 (1분 30초까지 15% 더 짧게)
     const h = r() < 0.5, side = randInt(r, 2); // h: 가로줄(왼/오른쪽에서), side 0=왼/위 1=오른/아래
     if (type === 'pistol' || type === 'dual') {
       const k = randInt(r, N), warn = 1300 * sp;
@@ -73,9 +73,9 @@ export default function create(stage, ctx) {
   let W = 0, H = 0, dpr = 1, C = 60, OX = 0, OY = 0;
   function layout() {
     dpr = Math.min(2, devicePixelRatio || 1); W = stage.clientWidth; H = stage.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
-    const narrow = W < H * 0.9, padH = narrow ? 190 : 0, padW = narrow ? 0 : 230;
-    C = Math.floor(Math.min((W - padW - 10) / 7.8, (H - padH - 50) / 7.6));
-    OX = Math.floor((W - padW - C * 5) / 2); OY = Math.floor(50 + (H - padH - 50 - C * 5) / 2);
+    const narrow = W < H * 0.9, padH = narrow ? 186 : 0, padW = narrow ? 0 : 220;
+    C = Math.floor(Math.min((W - padW - 4) / 7.0, (H - padH - 4) / 7.0));
+    OX = Math.floor((W - padW - C * 5) / 2); OY = Math.floor((H - padH - C * 5) / 2);
   }
   const ro = new ResizeObserver(layout); ro.observe(stage); layout();
 
@@ -83,7 +83,7 @@ export default function create(stage, ctx) {
   let deadUntil = -1, safeUntil = -1, aliveMs = 0, lastEl = 0, deaths = 0, done = -1; // done: 처리한 공격 타격 index
   const hits = []; // 처리된 타격 기록 {a, si}
   const fxs = []; // 효과 {kind, t0, ...}
-  let shake = 0, warned = new Set();
+  let shake = 0, warned = new Set(), lastScore = -1;
   const score = () => Math.floor((aliveMs / 1000) * PTS_PER_SEC);
 
   function move(d) {
@@ -138,8 +138,8 @@ export default function create(stage, ctx) {
   const cx = (x) => OX + (x + 0.5) * C, cy = (y) => OY + (y + 0.5) * C;
   // 줄 끝(보드 밖) 위치: h 줄이면 side0=왼쪽 바깥, side1=오른쪽 바깥
   function edgePos(h, side, k) {
-    if (h) return { x: side ? OX + 5 * C + C * 0.6 : OX - C * 0.6, y: cy(k), rot: 0, flip: !side };
-    return { x: cx(k), y: side ? OY + 5 * C + C * 0.6 : OY - C * 0.6, rot: side ? Math.PI / 2 : -Math.PI / 2, flip: false };
+    if (h) return { x: side ? OX + 5 * C + C * 0.52 : OX - C * 0.52, y: cy(k), rot: 0, flip: !side };
+    return { x: cx(k), y: side ? OY + 5 * C + C * 0.52 : OY - C * 0.52, rot: side ? Math.PI / 2 : -Math.PI / 2, flip: false };
   }
   // 권총 (기본: 총구가 왼쪽)
   function drawPistol(x, y, rot, flip, k) {
@@ -207,8 +207,8 @@ export default function create(stage, ctx) {
   // 공중 포격 예고 위치: 두 줄 사이, 제트기가 들어오는 쪽 바깥
   function airEdge(a) {
     const mid = a.k + 1;
-    if (a.h) return { x: a.side ? OX + 5 * C + C * 0.6 : OX - C * 0.6, y: OY + mid * C, rot: a.side ? Math.PI : 0 };
-    return { x: OX + mid * C, y: a.side ? OY + 5 * C + C * 0.6 : OY - C * 0.6, rot: a.side ? -Math.PI / 2 : Math.PI / 2 };
+    if (a.h) return { x: a.side ? OX + 5 * C + C * 0.52 : OX - C * 0.52, y: OY + mid * C, rot: a.side ? Math.PI : 0 };
+    return { x: OX + mid * C, y: a.side ? OY + 5 * C + C * 0.52 : OY - C * 0.52, rot: a.side ? -Math.PI / 2 : Math.PI / 2 };
   }
   function drawShotgun(x, y, rot) {
     g.save(); g.translate(x, y); g.rotate(rot); const s = C / 115;
@@ -264,11 +264,11 @@ export default function create(stage, ctx) {
       const pulse = 1 + 0.06 * Math.sin(now / (prog > 0.7 ? 45 : 110));
       if (a.type === 'pistol' || a.type === 'dual') {
         const e = place(edgePos(a.h, a.side, a.k), a.h, a.side);
-        badge(e.x, e.y, C * 0.46 * pulse, prog);
+        badge(e.x, e.y, C * 0.42 * pulse, prog);
         if (a.type === 'dual') { const o = C * 0.14; for (const sg of [-1, 1]) drawPistol(e.x + (a.h ? 0 : sg * o), e.y + (a.h ? sg * o : 0), e.rot, e.flip, 0.62); }
-        else drawPistol(e.x, e.y, e.rot, e.flip, 0.78);
+        else drawPistol(e.x, e.y, e.rot, e.flip, 0.72);
       } else if (a.type === 'shotgun') {
-        const e = place(edgePos(a.h, a.side, a.c), a.h, a.side); badge(e.x, e.y, C * 0.5 * pulse, prog);
+        const e = place(edgePos(a.h, a.side, a.c), a.h, a.side); badge(e.x, e.y, C * 0.44 * pulse, prog);
         drawShotgun(e.x, e.y, a.h ? (a.side ? 0 : Math.PI) : (a.side ? Math.PI / 2 : -Math.PI / 2));
       } else if (a.type === 'grenade') {
         // 던져진 수류탄이 날아와 2x2 가운데에 떨어짐
@@ -282,7 +282,7 @@ export default function create(stage, ctx) {
         drawReticle(mx, my, C * 0.42 * pulse, now);
         if (prog > 0.45) { const f = (prog - 0.45) / 0.55; drawShell(mx, my - (1 - f) * C * 4.5, C * 0.9); }
       } else if (a.type === 'air') {
-        const e = place(airEdge(a), a.h, a.side); badge(e.x, e.y, C * 0.5 * pulse, prog); drawJet(e.x, e.y, C * 0.75, e.rot);
+        const e = place(airEdge(a), a.h, a.side); badge(e.x, e.y, C * 0.44 * pulse, prog); drawJet(e.x, e.y, C * 0.68, e.rot);
       }
     }
     // 제트기 통과 (타격 0.7초 전 ~ 0.3초 후)
@@ -334,15 +334,13 @@ export default function create(stage, ctx) {
     // 부활 대기 안내
     if (deadNow && active) {
       const left = Math.ceil((deadUntil - el) / 1000);
-      const bw = C * 3.4, bh = C * 0.62, bxx = OX + C * 2.5 - bw / 2, byy = Math.max(Math.round(Math.min(44, C * 0.55)) + 12, OY - C * 0.95 - bh / 2);
-      g.fillStyle = 'rgba(170,20,20,.9)'; g.beginPath(); g.roundRect(bxx, byy, bw, bh, bh / 2); g.fill();
+      const bw = C * 3.4, bh = C * 0.62, bxx = OX + C * 2.5 - bw / 2, byy = OY + C * 0.2;
+      g.fillStyle = 'rgba(170,20,20,.82)'; g.beginPath(); g.roundRect(bxx, byy, bw, bh, bh / 2); g.fill();
       g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.font = `${Math.round(C * 0.32)}px Jua, sans-serif`; g.fillText(`💥 앗! 부활까지 ${left}초`, OX + C * 2.5, byy + bh / 2 + 1);
     }
-    // 점수
-    g.textAlign = 'center'; g.textBaseline = 'top'; g.font = `${Math.round(Math.min(44, C * 0.55))}px Jua, sans-serif`;
-    g.lineWidth = 6; g.strokeStyle = 'rgba(60,40,10,.85)'; const txt = `⭐ ${score()}점`;
-    g.strokeText(txt, OX + C * 2.5, 6); g.fillStyle = deadNow ? '#ccc' : '#fff7c2'; g.fillText(txt, OX + C * 2.5, 6); g.textBaseline = 'alphabetic';
+    // 점수는 위쪽 막대(HUD)에 표시
+    const sc = score(); if (sc !== lastScore) { lastScore = sc; ctx.setProgress(`⭐ ${sc}점`); }
   }
 
   function frame(now) {
