@@ -41,6 +41,8 @@
 3. 정적 호스팅에 올리기 (GitHub Pages / Netlify 등). `file://`로 직접 열면 동작하지 않으니 웹 주소로 접속하세요.
    - 로컬 테스트: `python3 -m http.server 8000` → http://localhost:8000/host.html
 
+현재 `js/config.js`에는 Supabase 프로젝트(block-puzzle 프로젝트에 `mg_` 표 3개를 함께 둠)가 연결되어 있어요. 넣은 키는 공개용(publishable) 키예요.
+
 `config.js`가 비어 있으면 **로컬 테스트 모드**로 동작합니다(같은 브라우저 탭끼리만 연결).
 
 ### 통신량을 줄인 방식
