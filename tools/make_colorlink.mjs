@@ -73,6 +73,7 @@ function minDetour(pz, tries = 3, r = Math.random) {
 }
 
 const out = []; let s = Number(process.env.START || 20261225);
+if (process.env.SEEDS) { for (const sd of process.env.SEEDS.split(',').map(Number)) { const pz = makePuzzle(sd, N, K); console.log('PZ' + JSON.stringify(pz.pairs) + ' D' + minDetour(pz, 6, rng(sd))); } process.exit(0); }
 const hist = {}, t0 = Date.now();
 while (out.length < COUNT) {
   const pz = makePuzzle(s++, N, K);
@@ -81,7 +82,7 @@ while (out.length < COUNT) {
   if (HIST && s - Number(process.env.START || 20261225) >= Number(HIST)) { console.error(JSON.stringify(hist), (Date.now() - t0) / Number(HIST), 'ms each'); process.exit(0); }
   if (d >= MIN_DETOUR && d < Infinity) {
     const d2 = minDetour(pz, TRIES * 4, rng(s * 7 + 1)); // 더 꼼꼼히 다시 확인
-    if (d2 >= MIN_DETOUR && d2 < Infinity) { out.push({ pairs: pz.pairs, detour: d2 }); console.error(out.length, d2, s - Number(process.env.START || 20261225)); }
+    if (d2 >= MIN_DETOUR && d2 < Infinity) { out.push({ pairs: pz.pairs, detour: d2 }); console.error(out.length, d2, s - Number(process.env.START || 20261225), 'PZ' + JSON.stringify(pz.pairs)); }
   }
 }
 console.log(`// tools/make_colorlink.mjs 로 생성됨 (${N}x${N}, ${K}쌍, 칸 번호 = 행*${N}+열, 최소 우회 ${MIN_DETOUR}칸 이상)`);
