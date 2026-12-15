@@ -35,6 +35,11 @@
 - 순위와 상관없이 점수가 정해지는 게임(틀린 그림·달라진 곳·풍선·기사의 대결)은 결과에 등수 없이 점수만 표시
 - 게임마다 결과(점수)만 보여 주고, 누적 순위는 선생님이 **🏁 올림픽 종료 · 최종 순위 발표**를 눌렀을 때 한 번에 발표(게임별 받은 점수도 함께 표시). 학생 대기 화면에는 내 점수만 표시
 
+## 학생용 주소 (GitHub Pages)
+- 학생: https://ssh9873210-commits.github.io/minigame/
+- 선생님: https://ssh9873210-commits.github.io/minigame/host.html
+- 켜는 법: 저장소 **Settings → Pages → Build and deployment**에서 Source를 **Deploy from a branch**, Branch를 `claude/gallant-lovelace-8cxje5` / `/(root)`로 두고 Save
+
 ## 설치 (Supabase 무료 플랜)
 1. Supabase 프로젝트 생성 → **SQL Editor**에 `supabase/schema.sql` 내용을 붙여넣고 실행
 2. **Project Settings → API**의 `Project URL`, `anon public` 키를 `js/config.js`에 입력
