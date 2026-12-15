@@ -6,8 +6,8 @@
 // 패링 성공 시 히트스톱 0.08초 · 화면 흔들림 ±3px · 밀려남 8px, 찌그러짐·늘어남(squash & stretch)
 import { rng, randInt } from '../rng.js';
 
-export const HP = 3;              // 반격 3번이면 승리
-export const LENS = [3, 4, 5];    // 반격할 때마다 공격 수가 늘어남
+export const HP = 5;                    // 반격 5번이면 승리
+export const LENS = [3, 4, 5, 5, 6];    // 반격 1번째 3개 · 2번째 4개 · 3~4번째 5개 · 마지막 5번째 6개를 막아야 함
 const SHOW_MS = 650, GAP_MS = 220; // 공격 예고: 한 개 보여 주는 시간 · 사이 간격
 // 방어 고르는 제한 시간: 기본 1.5초 + 공격 1개당 0.8초 (3개 3.9초 · 4개 4.7초 · 5개 5.5초). 시간 안에 못 고른 공격은 그대로 맞음
 export const inputMs = (n) => 1500 + 800 * n;
@@ -276,7 +276,7 @@ export default function create(stage, ctx) {
     knight.f = 'k_atk3'; tween(knight, 'dx', 0, 380); await wait(300); guard();
     gob.f = 'g_hit3';
     if (st.hp <= 0) { st.phase = 'won'; st.won = true; active = false; slots(); say('🏆 고블린을 물리쳤어요!'); float('승리!', W / 2, ground - ch * 1.2, '#F7D064', true); ctx.sfx.good(); await wait(500); ctx.finish({ score: st.hits, cleared: true }); return; }
-    say(`😵 고블린 체력 <b>${st.hp}</b> 남음! 다음엔 공격이 <b>${LENS[Math.min(st.level + 1, LENS.length - 1)]}번</b>이에요.`);
+    say(st.hp === 1 ? `🔥 마지막 한 방! 이번엔 공격이 <b>${LENS[Math.min(st.level + 1, LENS.length - 1)]}번</b>이에요.` : `😵 고블린 체력 <b>${st.hp}</b> 남음! 다음엔 공격이 <b>${LENS[Math.min(st.level + 1, LENS.length - 1)]}번</b>이에요.`);
     await wait(900); guard();
     gob.f = IDLE_G; tween(gob, 'dx', 0, 350); squash(gob, 0.92, 1.08); await wait(500); guard();
     st.level++; st.attempt = 0; return round();

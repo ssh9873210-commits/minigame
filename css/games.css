@@ -390,3 +390,6 @@
 .du-b.undo span { font-size: .8em; }
 .du-b:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #4A3222; }
 .du-b:disabled { opacity: .45; cursor: default; }
+@media (max-width: 520px) { .du-slots { gap: 3px; flex-wrap: nowrap; } .du-s { min-width: 0; width: 54px; flex: 0 1 auto; height: 40px; padding: 0 2px; font-size: 13px; gap: 1px; }
+  .du-hud { gap: 6px; padding: 6px 6px 0; font-size: 15px; } .du-combo, .du-boss { padding: 3px 8px; gap: 5px; } .du-hp { gap: 3px; } .du-hp i { width: 16px; height: 14px; } }
+.du-combo, .du-boss { white-space: nowrap; }
