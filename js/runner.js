@@ -93,6 +93,7 @@ export function recordText(def, r) {
   if (def.id === 'stairs') return `<b>${r.score}</b>계단`;
   if (def.id === 'fire' || def.id === 'balloon') return `<b>${r.score}</b>점`;
   if (def.rank === 'score') return `정답 <b>${r.score}</b>개`;
+  if (def.noRank) return r.cleared ? '🏆 <b>고블린 처치!</b>' : `아쉽게 실패 (반격 ${r.score}번)`;
   return r.cleared ? `기록 <b>${fmtTime(r.time_ms)}</b>` : `아쉽게 미완료 (${def.id === 'stairs' ? '최고 ' + r.score + '칸' : def.id === 'numbers' ? r.score + '까지' : def.id === 'gems' ? '빨간 보석 ' + r.score + '개' : def.id === 'link' ? r.score + '쌍 연결' : def.id === 'knight' ? '몬스터 ' + r.score + '마리' : def.id === 'duel' ? '반격 ' + r.score + '번' : '다음엔 꼭!'})`;
 }
 

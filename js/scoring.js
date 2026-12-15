@@ -20,6 +20,7 @@ export function fmtTime(ms) {
 export function resultText(game, r) {
   if (!r) return game.rank === 'clearTime' && !game.hideAnswers ? '미완주' : '미제출';
   const t = fmtTime(r.time_ms);
+  if (game.noRank && r.cleared) return '고블린 처치!';
   if (game.id === 'cube') return r.score > 0 ? `${r.cleared ? '정답' : '오답'} ${r.score}개 · ${t}` : '미제출';
   switch (game.rank) {
     case 'scoreTime': return `${r.score}개 · ${r.time_ms >= game.limitMs ? '시간 종료' : t}`;
@@ -58,7 +59,13 @@ export function rankRound(gameIdx, players, results) {
   // 미완주자: 기록이 있으면 참고용으로 정렬 (점수는 1점)
   rest.sort((a, b) => (b.r ? b.r.score : -1) - (a.r ? a.r.score : -1));
   rest.forEach((x) => { x.rank = null; x.pts = 1; });
-  return [...ok, ...rest].map((x) => ({ id: x.id, name: x.name, rank: x.rank, pts: x.pts, text: resultText(game, x.r) }));
+  // 순위가 의미 없는 게임(기사의 대결): 등수 없이 성공 → 실패, 같은 결과끼리는 이름순
+  if (game.noRank) {
+    const byName = (a, b) => a.name.localeCompare(b.name);
+    ok.sort(byName); rest.sort((a, b) => (b.r ? b.r.score : -1) - (a.r ? a.r.score : -1) || byName(a, b));
+    ok.forEach((x) => (x.rank = null));
+  }
+  return [...ok, ...rest].map((x) => ({ id: x.id, name: x.name, rank: x.rank, pts: x.pts, ok: !!(x.r && x.r.cleared), text: resultText(game, x.r) }));
 }
 
 export function rankBoard(players, prevRanks = {}) {

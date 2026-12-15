@@ -182,7 +182,8 @@ function renderResult() {
   $('resTitle').innerHTML = `${g.emoji} ${g.title} 결과`;
   const rr = state.roundResult || [];
   podium($('podium'), rr.filter((x) => x.rank));
-  $('resList').innerHTML = rr.map((x, i) => `<li style="animation-delay:${Math.min(i, 25) * 50}ms"><span class="rk">${x.rank ? x.rank + '등' : '-'}</span><span>${esc(x.name)}</span><span class="sub">${esc(x.text)}</span><span class="pts">+${x.pts}</span></li>`).join('');
+  $('podium').hidden = !!g.noRank; // 순위 없는 게임은 시상대 없이 성공·실패만
+  $('resList').innerHTML = rr.map((x, i) => `<li style="animation-delay:${Math.min(i, 25) * 50}ms"><span class="rk">${x.rank ? x.rank + '등' : g.noRank ? (x.ok ? '<span class="okc">성공</span>' : '실패') : '-'}</span><span>${esc(x.name)}</span><span class="sub">${esc(x.text)}</span><span class="pts">+${x.pts}</span></li>`).join('');
   show('result'); confetti(180); sfx.win();
 }
 $('showKey').onclick = async () => {

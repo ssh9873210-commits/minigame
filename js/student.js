@@ -120,7 +120,7 @@ function renderResult(s) {
   const rr = s.roundResult || [];
   const mine = rr.find((x) => x.id === me.id);
   $('resMine').innerHTML = mine
-    ? `${mine.rank ? `<b>${mine.rank}등</b>` : g.id === 'cube' || g.rank === 'score' ? '<b>아쉬워요!</b>' : '<b>완주 실패</b>'} · ${esc(mine.text)}<br><span style="color:var(--green)">+${mine.pts}점 획득!</span>`
+    ? `${g.noRank ? (mine.ok ? '<b>🏆 성공!</b>' : '<b>아쉬워요!</b>') : mine.rank ? `<b>${mine.rank}등</b>` : g.id === 'cube' || g.rank === 'score' ? '<b>아쉬워요!</b>' : '<b>완주 실패</b>'} · ${esc(mine.text)}<br><span style="color:var(--green)">+${mine.pts}점 획득!</span>`
     : '이번 게임에는 참여하지 않았어요';
   // 틀린 그림 찾기: 내 답 확인 (정답은 게임이 끝난 뒤에만 공개)
   const saved = JSON.parse(localStorage.getItem(doneKey(s.round)) || 'null');
@@ -128,9 +128,9 @@ function renderResult(s) {
     $('resMine').insertAdjacentHTML('beforeend', '<br><button class="btn small gold" id="myAns" style="margin-top:10px">🔍 내 답 확인하기</button>');
     $('myAns').onclick = async () => (await import('./games/spot.js')).showAnswers(saved.marks);
   }
-  $('resList').innerHTML = rr.map((x, i) => li(x.rank ? x.rank + '등' : '-', x.name, x.text, '+' + x.pts, x.id === me.id, i)).join('');
+  $('resList').innerHTML = rr.map((x, i) => li(x.rank ? x.rank + '등' : g.noRank ? (x.ok ? '<span class="okc">성공</span>' : '실패') : '-', x.name, x.text, '+' + x.pts, x.id === me.id, i)).join('');
   show('result');
-  if (mine && mine.rank && mine.rank <= 3) { confetti(160); sfx.win(); } else sfx.bells();
+  if (mine && ((mine.rank && mine.rank <= 3) || (g.noRank && mine.ok))) { confetti(160); sfx.win(); } else sfx.bells();
   scrollMe('resList');
 }
 function renderBoard(s) {
