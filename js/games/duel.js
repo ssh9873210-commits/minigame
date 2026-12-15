@@ -9,11 +9,13 @@ import { rng, randInt } from '../rng.js';
 export const HP = 3;              // 반격 3번이면 승리
 export const LENS = [3, 4, 5];    // 반격할 때마다 공격 수가 늘어남
 const SHOW_MS = 650, GAP_MS = 220; // 공격 예고: 한 개 보여 주는 시간 · 사이 간격
+// 방어 고르는 제한 시간: 기본 1.5초 + 공격 1개당 0.8초 (3개 3.9초 · 4개 4.7초 · 5개 5.5초). 시간 안에 못 고른 공격은 그대로 맞음
+export const inputMs = (n) => 1500 + 800 * n;
 const HK = ['상단', '중단', '하단'], HC = ['h', 'm', 'l'], HICON = ['⬆', '➡', '⬇'];
 const IDLE_G = 'g_m2'; // 고블린 기본 자세 (곤봉을 어깨 뒤로)
 const IMG = new URL('../../img/duel/', import.meta.url).href;
 // 프레임 정보 [발 x, 발 y, 크기 보정(시트마다 그림 크기가 달라 같은 키로 맞춤, 키 1000 기준)]
-const FR = {k_ph0: [170, 419, 2.237], k_ph1: [171, 420, 2.237], k_ph2: [205, 428, 2.237], k_pm0: [129, 268, 3.311], k_pm1: [132, 268, 3.311], k_pm2: [142, 268, 3.311], k_pl0: [144, 262, 3.311], k_pl1: [164, 263, 3.311], k_pl2: [152, 265, 3.311], k_hit0: [150, 363, 2.513], k_hit1: [141, 364, 2.513], k_hit2: [156, 333, 2.513], k_hit3: [176, 341, 2.513], k_atk0: [185, 363, 2.564], k_atk1: [163, 370, 2.564], k_atk2: [156, 360, 2.564], k_atk3: [167, 365, 2.564], g_h0: [73, 179, 6.250], g_h1: [131, 172, 6.250], g_h2: [100, 147, 6.250], g_m0: [121, 155, 6.250], g_m1: [147, 158, 6.250], g_m2: [56, 162, 6.250], g_l0: [133, 144, 6.250], g_l1: [119, 146, 6.250], g_l2: [95, 143, 6.250], g_hit0: [192, 343, 3.077], g_hit1: [144, 317, 3.077], g_hit2: [240, 287, 3.077], g_hit3: [154, 252, 3.077]};
+const FR = {k_ph0: [169, 419, 2.237], k_ph1: [171, 419, 2.237], k_ph2: [204, 427, 2.237], k_pm0: [127, 266, 3.311], k_pm1: [130, 265, 3.311], k_pm2: [141, 264, 3.311], k_pl0: [145, 258, 3.311], k_pl1: [164, 262, 3.311], k_pl2: [154, 262, 3.311], k_hit0: [149, 359, 2.513], k_hit1: [138, 359, 2.513], k_hit2: [156, 333, 2.513], k_hit3: [175, 333, 2.513], k_atk0: [185, 362, 2.564], k_atk1: [163, 369, 2.564], k_atk2: [156, 360, 2.564], k_atk3: [166, 364, 2.564], g_h0: [73, 179, 6.250], g_h1: [131, 170, 6.250], g_h2: [96, 146, 6.250], g_m0: [120, 154, 6.250], g_m1: [147, 153, 6.250], g_m2: [57, 161, 6.250], g_l0: [132, 142, 6.250], g_l1: [114, 146, 6.250], g_l2: [94, 142, 6.250], g_hit0: [199, 332, 3.077], g_hit1: [144, 317, 3.077], g_hit2: [240, 285, 3.077], g_hit3: [153, 251, 3.077]};
 
 /** 공격 순서 (같은 시드 → 모든 학생이 같은 순서. 반격 횟수·실패 횟수에 따라 정해짐) */
 export function makeSeq(seed, level, attempt) {
@@ -29,12 +31,13 @@ export default function create(stage, ctx) {
   stage.classList.add('g-duel');
   stage.innerHTML = `<div class="du-hud"><div class="du-boss"><span class="du-name">고블린</span><span class="du-hp"></span></div><div class="du-combo">🛡️ 막기 <b>0</b>연속</div></div>
     <canvas class="du-cv"></canvas><div class="du-say"></div>
-    <div class="du-pad"><div class="du-slots"></div><div class="du-btns">
+    <div class="du-pad"><div class="du-tbar" hidden><i></i><span></span></div><div class="du-slots"></div><div class="du-btns">
       <button class="du-b" data-h="0"><span class="du-i">⬆</span>상단 방어</button><button class="du-b" data-h="1"><span class="du-i">➡</span>중단 방어</button><button class="du-b" data-h="2"><span class="du-i">⬇</span>하단 방어</button><button class="du-b undo" data-h="-1">↩<span>지우기</span></button>
     </div></div>`;
   const cv = stage.querySelector('.du-cv'), g = cv.getContext('2d');
   const sayEl = stage.querySelector('.du-say'), slotsEl = stage.querySelector('.du-slots'), hpEl = stage.querySelector('.du-hp'), comboEl = stage.querySelector('.du-combo b');
   const btns = [...stage.querySelectorAll('.du-b')];
+  const tbar = stage.querySelector('.du-tbar'), tfill = tbar.querySelector('i'), ttxt = tbar.querySelector('span');
   const font = getComputedStyle(stage).fontFamily || 'sans-serif';
 
   // ---------- 그림 불러오기 ----------
@@ -182,7 +185,7 @@ export default function create(stage, ctx) {
       g.setTransform(dpr, 0, 0, dpr, ox * dpr, oy * dpr);
       // 공격하는 쪽을 앞에 그림
       if (st.phase === 'counter') { sprite(gob, gx, 1); sprite(knight, kx, 1); } else { sprite(knight, kx, 1); sprite(gob, gx, 1); }
-      drawTele(); drawFx(dt);
+      drawTele(); drawFx(dt); inputClock();
     }
     raf = requestAnimationFrame(frame);
   }
@@ -201,7 +204,8 @@ export default function create(stage, ctx) {
       st.tele = null; gob.f = IDLE_G; squash(gob, 0.97, 1.03);
       await wait(GAP_MS); guard();
     }
-    st.phase = 'input'; slots(); say('🛡️ 기억한 순서대로 <b>방어</b>를 고르세요!');
+    st.phase = 'input'; st.deadline = gt + inputMs(st.seq.length); tbar.hidden = false; slots();
+    say(`🛡️ 기억한 순서대로 <b>방어</b>를 고르세요! (${(inputMs(st.seq.length) / 1000).toFixed(1)}초 안에)`);
   }
   function choose(h) {
     if (!active || st.phase !== 'input') return;
@@ -209,14 +213,22 @@ export default function create(stage, ctx) {
     st.input.push(h); ctx.sfx.step ? ctx.sfx.step(st.input.length) : ctx.sfx.tap(); slots();
     if (st.input.length === st.seq.length) fight().catch(() => {});
   }
-  async function fight() {
-    st.phase = 'fight'; st.res = []; slots(); say('⚔️ 고블린의 공격!');
+  // 제한 시간 표시 · 시간 초과면 고른 데까지만 방어하고 공격 시작
+  function inputClock() {
+    if (st.phase !== 'input') return;
+    const left = Math.max(0, st.deadline - gt), f = left / inputMs(st.seq.length);
+    tfill.style.transform = `scaleX(${f})`; tbar.classList.toggle('warn', f < 0.35); ttxt.textContent = `⏱ ${(left / 1000).toFixed(1)}초`;
+    if (left <= 0 && active) { ctx.sfx.bad(); fight(true).catch(() => {}); }
+  }
+  async function fight(late) {
+    st.phase = 'fight'; st.res = []; tbar.hidden = true; slots();
+    say(late ? `⏰ 시간 초과! ${st.input.length ? `고른 ${st.input.length}개까지만 막을 수 있어요.` : '방어를 하나도 못 골랐어요.'}` : '⚔️ 고블린의 공격!');
     await wait(350); guard();
     const lunge = Math.max(0, gx - kx - ch * 1.25);
     for (let i = 0; i < st.seq.length; i++) {
       const a = st.seq[i], d = st.input[i], c = HC[a]; st.cur = i; slots();
       // 예비 동작 0.35초 (고블린 몸을 웅크림 · 기사는 고른 높이로 방패 준비)
-      gob.f = `g_${c}0`; squash(gob, 1.1, 0.9); knight.f = `k_p${HC[d]}0`; squash(knight, 1.04, 0.96);
+      gob.f = `g_${c}0`; squash(gob, 1.1, 0.9); knight.f = d == null ? 'k_atk3' : `k_p${HC[d]}0`; squash(knight, 1.04, 0.96);
       await wait(350); guard();
       // 타격 0.06초
       gob.f = `g_${c}1`; tween(gob, 'dx', -lunge, 60, (t) => t); squash(gob, 0.92, 1.08); ctx.sfx.step && ctx.sfx.step(i);
@@ -236,11 +248,11 @@ export default function create(stage, ctx) {
         st.res[i] = -1; st.combo = 0; hud(); slots();
         knight.f = 'k_hit0'; knight.flash = 1; squash(knight, 1.12, 0.88); stopFor(90); shake(6, 240); ctx.sfx.bad(); ctx.sfx.bang();
         sparks(shieldX() - ch * 0.15, hitY(a), 10, ['#F29B8D', '#E07A68', '#FFF6DF'], 0.8);
-        float(`${HK[a]} 공격에 맞았어요!`, kx, ground - ch * 1.05, '#F29B8D', true);
+        float(d == null ? '방어 못 함!' : `${HK[a]} 공격에 맞았어요!`, kx, ground - ch * 1.05, '#F29B8D', true);
         await wait(120); guard();
         knight.f = 'k_hit1'; await wait(130); guard();
         knight.f = 'k_hit2'; gob.f = `g_${c}2`; tween(knight, 'dx', -ch * 0.28, 220); await wait(240); guard();
-        knight.f = 'k_hit3'; tween(gob, 'dx', 0, 300); gob.f = IDLE_G; say(`💥 ${i + 1}번째 공격(${HK[a]})을 막지 못했어요… 반격 실패! 다시 공격이 와요.`);
+        knight.f = 'k_hit3'; tween(gob, 'dx', 0, 300); gob.f = IDLE_G; say(d == null ? `⏰ ${i + 1}번째 공격(${HK[a]})은 방어를 고르지 못해 맞았어요… 다시 공격이 와요.` : `💥 ${i + 1}번째 공격(${HK[a]})을 막지 못했어요… 반격 실패! 다시 공격이 와요.`);
         await wait(900); guard();
         tween(knight, 'dx', 0, 300); knight.f = 'k_atk3'; await wait(400); guard();
         st.attempt++; return round();
@@ -280,7 +292,7 @@ export default function create(stage, ctx) {
   return {
     start() { active = true; ready.then(() => round()).catch(() => {}); },
     snapshot: () => ({ score: st.hits, cleared: false }),
-    stop() { active = false; slots(); },
+    stop() { active = false; tbar.hidden = true; slots(); },
     destroy() { gone = true; active = false; cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('keydown', onKey); },
   };
 }

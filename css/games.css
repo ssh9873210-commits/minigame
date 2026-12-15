@@ -368,6 +368,12 @@
 .du-say { text-align: center; font-size: clamp(16px, 2.5vw, 22px); min-height: 1.5em; padding: 2px 10px; }
 .du-say b { color: #C9604E; font-weight: normal; }
 .du-pad { background: url(../img/grain.png) 0 0 / 128px, #E8C38E; border-top: 3px solid #4A3222; padding: 8px 10px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.du-tbar { position: relative; width: min(520px, 92%); height: 22px; border: 3px solid #4A3222; border-radius: 12px; background: #FFF6DF; overflow: hidden; }
+.du-tbar[hidden] { display: none; }
+.du-tbar i { position: absolute; inset: 0; background: linear-gradient(#A9C77E, #7EA653); transform-origin: left; }
+.du-tbar.warn i { background: linear-gradient(#F29B8D, #E07A68); }
+.du-tbar span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #4A3222; }
+.du-tbar.warn span { animation: dunext .5s ease-in-out infinite; }
 .du-slots { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; min-height: 44px; }
 .du-s { min-width: 62px; height: 44px; padding: 0 8px; display: flex; align-items: center; justify-content: center; gap: 3px; border: 3px dashed rgba(74,50,34,.5); border-radius: 14px; background: rgba(255,246,223,.6); font-size: 17px; color: #8B5A3C; transition: transform .15s; }
 .du-s b { font-weight: normal; font-size: 1.15em; }
