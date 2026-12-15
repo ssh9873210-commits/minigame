@@ -42,3 +42,8 @@
 .pchip button { background: #F8D9D2; color: #C9604E; }
 .stat-v { color: #C9604E; }
 .hfast { border: 2px solid #4A3222; }
+/* 최종 순위: 게임마다 받은 점수 */
+.rank-list .pg { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; font-size: 15px; }
+.rank-list .pg i { font-style: normal; background: #FCE5B4; border: 2px solid #4A3222; border-radius: 10px; padding: 0 6px; display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.rank-list .pg i .emo { width: 1.1em; height: 1.1em; }
+.rank-list .pg b { font-weight: normal; color: #C9604E; }

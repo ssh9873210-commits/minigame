@@ -3,6 +3,7 @@ import { startSnow, toggleMute, isMuted, sfx, confetti, esc } from './fx.js';
 import { bearDataURL } from './bear.js';
 import { GAMES, ruleHTML } from './games/index.js';
 import { runGame } from './runner.js';
+import { rankCell } from './scoring.js';
 
 const $ = (id) => document.getElementById(id);
 const snow = startSnow($('snow'));
@@ -110,7 +111,7 @@ function render() {
     default:
       show('wait');
       $('waitMsg').textContent = '선생님이 게임을 시작할 때까지 기다려요';
-      $('meTotal').textContent = myBoard ? `현재 ${myBoard.rank}등 · ${myBoard.total}점` : '';
+      $('meTotal').textContent = myBoard && myBoard.total ? `지금까지 내 점수 ${myBoard.total}점` : ''; // 순위는 올림픽이 끝날 때 발표
   }
 }
 
@@ -120,7 +121,7 @@ function renderResult(s) {
   const rr = s.roundResult || [];
   const mine = rr.find((x) => x.id === me.id);
   $('resMine').innerHTML = mine
-    ? `${g.noRank ? (mine.ok ? '<b>🏆 성공!</b>' : '<b>아쉬워요!</b>') : mine.rank ? `<b>${mine.rank}등</b>` : g.id === 'cube' || g.rank === 'score' ? '<b>아쉬워요!</b>' : '<b>완주 실패</b>'} · ${esc(mine.text)}<br><span style="color:var(--green)">+${mine.pts}점 획득!</span>`
+    ? `${g.noRank ? (g.rank === 'clearTime' ? (mine.ok ? '<b>🏆 성공!</b>' : '<b>아쉬워요!</b>') : mine.pts >= 4 ? '<b>🎉 잘했어요!</b>' : '<b>수고했어요!</b>') : mine.rank ? `<b>${mine.rank}등</b>` : g.id === 'cube' || g.rank === 'score' ? '<b>아쉬워요!</b>' : '<b>완주 실패</b>'} · ${esc(mine.text)}<br><span style="color:var(--green)">+${mine.pts}점 획득!</span>`
     : '이번 게임에는 참여하지 않았어요';
   // 틀린 그림 찾기: 내 답 확인 (정답은 게임이 끝난 뒤에만 공개)
   const saved = JSON.parse(localStorage.getItem(doneKey(s.round)) || 'null');
@@ -128,9 +129,9 @@ function renderResult(s) {
     $('resMine').insertAdjacentHTML('beforeend', '<br><button class="btn small gold" id="myAns" style="margin-top:10px">🔍 내 답 확인하기</button>');
     $('myAns').onclick = async () => (await import('./games/spot.js')).showAnswers(saved.marks);
   }
-  $('resList').innerHTML = rr.map((x, i) => li(x.rank ? x.rank + '등' : g.noRank ? (x.ok ? '<span class="okc">성공</span>' : '실패') : '-', x.name, x.text, '+' + x.pts, x.id === me.id, i)).join('');
+  $('resList').innerHTML = rr.map((x, i) => li(rankCell(g, x), x.name, x.text, '+' + x.pts, x.id === me.id, i)).join('');
   show('result');
-  if (mine && ((mine.rank && mine.rank <= 3) || (g.noRank && mine.ok))) { confetti(160); sfx.win(); } else sfx.bells();
+  if (mine && ((mine.rank && mine.rank <= 3) || (g.noRank && (g.rank === 'clearTime' ? mine.ok : mine.pts >= 4)))) { confetti(160); sfx.win(); } else sfx.bells();
   scrollMe('resList');
 }
 function renderBoard(s) {
@@ -138,11 +139,10 @@ function renderBoard(s) {
   $('boardTitle').textContent = final ? '🎉 최종 순위 🎉' : '🏆 누적 순위';
   const bd = s.board || [];
   const mine = bd.find((x) => x.id === me.id);
-  $('boardMine').innerHTML = mine ? `나는 <b>${mine.rank}등</b> · 총 ${mine.total}점` : '';
+  const myGames = (s.hist || []).filter((h) => h.p[me.id] != null).map((h) => `${GAMES[h.g].emoji}${h.p[me.id]}`).join(' ');
+  $('boardMine').innerHTML = mine ? `나는 <b>${mine.rank}등</b> · 총 ${mine.total}점${myGames ? `<div style="font-size:.75em;margin-top:4px">${myGames}</div>` : ''}` : '';
   $('boardList').innerHTML = bd.map((x, i) => {
-    const d = x.prev ? x.prev - x.rank : 0;
-    const delta = d > 0 ? `<span class="delta up">▲${d}</span>` : d < 0 ? `<span class="delta down">▼${-d}</span>` : '<span class="delta muted">-</span>';
-    return li(x.rank + '등', x.name, delta, x.total + '점', x.id === me.id, i, true);
+    return li(x.rank + '등', x.name, '', x.total + '점', x.id === me.id, i, true);
   }).join('');
   show('board');
   if (final && mine && mine.rank <= 3) { confetti(220); sfx.win(); } else sfx.bells();

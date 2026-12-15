@@ -2,7 +2,7 @@ import { getBackend } from './backend.js';
 import { startSnow, toggleMute, isMuted, sfx, confetti, esc } from './fx.js';
 import { bearDataURL } from './bear.js';
 import { GAMES, gameDef, ruleHTML } from './games/index.js';
-import { rankRound, rankBoard, fmtTime, resultText } from './scoring.js';
+import { rankRound, rankBoard, fmtTime, resultText, rankCell } from './scoring.js';
 
 const $ = (id) => document.getElementById(id);
 startSnow($('snow'), 90);
@@ -83,9 +83,8 @@ function renderLobby() {
 }
 function renderPlayers(animLast) {
   $('hCount').textContent = players.length;
-  const tot = new Map((state.board || []).map((b) => [b.id, b]));
   $('players').innerHTML = players.length
-    ? players.map((p, i) => `<span class="pchip" style="${animLast && i < players.length - 1 ? 'animation:none' : ''}">🎅 ${esc(p.nickname)} ${tot.get(p.id) ? `<small>${p.total}점</small>` : ''}<button data-id="${p.id}" title="내보내기">✕</button></span>`).join('')
+    ? players.map((p, i) => `<span class="pchip" style="${animLast && i < players.length - 1 ? 'animation:none' : ''}">🎅 ${esc(p.nickname)}<button data-id="${p.id}" title="내보내기">✕</button></span>`).join('')
     : '<div class="big-msg muted">친구들이 들어오기를 기다리는 중... ❄️</div>';
   $('players').querySelectorAll('button[data-id]').forEach((b) => (b.onclick = async () => {
     const p = players.find((x) => x.id === b.dataset.id);
@@ -93,8 +92,11 @@ function renderPlayers(animLast) {
     await B.removePlayer(p.id); players = players.filter((x) => x.id !== p.id); renderPlayers(false);
   }));
 }
-$('showBoard').onclick = () => setState({ phase: 'leaderboard', board: rankBoard(players, ranksOf(state.board)) });
-$('toFinal').onclick = () => setState({ phase: 'final', board: rankBoard(players, ranksOf(state.board)) });
+$('toFinal').onclick = async () => {
+  if (!confirm('미니게임 올림픽을 끝내고 최종 순위를 발표할까요?')) return;
+  players = await B.listPlayers(code);
+  setState({ phase: 'final', board: rankBoard(players) });
+};
 
 // ---------- 게임 소개 ----------
 function renderIntro() {
@@ -166,7 +168,9 @@ async function finalize() {
     for (const p of players) p.total = (p.total || 0) + (pts.get(p.id) || 0);
     await B.saveTotals(players);
     const done = [...new Set([...(state.done || []), state.game])];
-    await setState({ phase: 'round_result', roundResult: rr, board: rankBoard(players, prev), done });
+    // 게임별 점수 기록 (최종 발표 때 게임마다 받은 점수를 함께 보여 줌)
+    const hist = [...(state.hist || []), { g: state.game, p: Object.fromEntries(rr.map((x) => [x.id, x.pts])) }];
+    await setState({ phase: 'round_result', roundResult: rr, board: rankBoard(players, prev), done, hist });
   } catch (e) { console.error(e); alert('결과 집계 중 오류: ' + (e.message || e)); finalizing = false; }
 }
 const ranksOf = (board) => Object.fromEntries((board || []).map((b) => [b.id, b.rank]));
@@ -174,7 +178,7 @@ const ranksOf = (board) => Object.fromEntries((board || []).map((b) => [b.id, b.
 // ---------- 결과 ----------
 function podium(el, top) {
   const order = [top[1], top[0], top[2]];
-  el.innerHTML = order.map((x, i) => x ? `<div class="p"><div class="nm">${esc(x.name)}</div><b>${[2, 1, 3][i]}</b></div>` : '<div class="p"></div>').join('');
+  el.innerHTML = order.map((x, i) => x ? `<div class="p"><div class="nm">${esc(x.name)}</div><b>${x.rank || [2, 1, 3][i]}</b></div>` : '<div class="p"></div>').join('');
 }
 function renderResult() {
   const g = GAMES[state.game];
@@ -183,7 +187,7 @@ function renderResult() {
   const rr = state.roundResult || [];
   podium($('podium'), rr.filter((x) => x.rank));
   $('podium').hidden = !!g.noRank; // 순위 없는 게임은 시상대 없이 성공·실패만
-  $('resList').innerHTML = rr.map((x, i) => `<li style="animation-delay:${Math.min(i, 25) * 50}ms"><span class="rk">${x.rank ? x.rank + '등' : g.noRank ? (x.ok ? '<span class="okc">성공</span>' : '실패') : '-'}</span><span>${esc(x.name)}</span><span class="sub">${esc(x.text)}</span><span class="pts">+${x.pts}</span></li>`).join('');
+  $('resList').innerHTML = rr.map((x, i) => `<li style="animation-delay:${Math.min(i, 25) * 50}ms"><span class="rk">${rankCell(g, x)}</span><span>${esc(x.name)}</span><span class="sub">${esc(x.text)}</span><span class="pts">+${x.pts}</span></li>`).join('');
   show('result'); confetti(180); sfx.win();
 }
 $('showKey').onclick = async () => {
@@ -191,8 +195,12 @@ $('showKey').onclick = async () => {
   const mod = g.id === 'spot' ? await import('./games/spot.js') : g.id === 'cube' ? await import('./games/cube.js') : await import('./games/memory.js');
   mod.showKey();
 };
-$('toBoard').onclick = () => setState({ phase: 'leaderboard' });
+$('toBoard').onclick = () => setState({ phase: 'lobby' }); // 누적 순위는 올림픽을 끝낼 때만 발표
 
+// 게임마다 받은 점수 (예: 🔍5 🎈4 ⚔️4)
+function perGame(hist, id) {
+  return `<span class="pg">${(hist || []).filter((h) => h.p[id] != null).map((h) => `<i>${GAMES[h.g].emoji}<b>${h.p[id]}</b></i>`).join('')}</span>`;
+}
 function renderBoard() {
   const final = state.phase === 'final';
   $('boardTitle').textContent = final ? '🎉 최종 순위 🎉' : '🏆 누적 순위';
@@ -200,9 +208,7 @@ function renderBoard() {
   podium($('boardPodium'), bd);
   $('boardPodium').hidden = !final;
   $('boardList').innerHTML = bd.map((x, i) => {
-    const d = x.prev ? x.prev - x.rank : 0;
-    const delta = d > 0 ? `<span class="delta up">▲${d}</span>` : d < 0 ? `<span class="delta down">▼${-d}</span>` : '<span class="delta muted">-</span>';
-    return `<li style="animation-delay:${Math.min(i, 25) * 50}ms"><span class="rk">${x.rank}등</span><span>${esc(x.name)}</span>${delta}<span class="pts">${x.total}점</span></li>`;
+    return `<li style="animation-delay:${Math.min(i, 25) * 50}ms"><span class="rk">${x.rank}등</span><span>${esc(x.name)}</span>${perGame(state.hist, x.id)}<span class="pts">${x.total}점</span></li>`;
   }).join('');
   $('toLobby').textContent = final ? '로비로' : '게임 고르기 ▶';
   show('board');
@@ -222,6 +228,6 @@ $('mReset').onclick = async () => {
   players = await B.listPlayers(code); players.forEach((p) => (p.total = 0));
   await B.saveTotals(players);
   $('menu').hidden = true;
-  setState({ phase: 'lobby', board: [], done: [] });
+  setState({ phase: 'lobby', board: [], done: [], hist: [] });
 };
 $('mNew').onclick = () => { if (confirm('지금 방을 닫고 새 방을 만들까요?')) { localStorage.removeItem('mg_host'); location.reload(); } };
