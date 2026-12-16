@@ -170,3 +170,15 @@ input.big:focus { border-color: #E07A68; box-shadow: 0 0 0 3px rgba(242,155,141,
 .modal { background: rgba(74,50,34,.45); }
 .mode-badge { background: rgba(74,50,34,.55); color: #FFF6DF; }
 .rank-list .rk .okc { color: #6F9A45; }
+/* 게임 안 안내 창 (confirm/alert 대신) */
+.gdlg { animation: gdIn .16s ease-out; padding: 16px; }
+.gdlg.out { opacity: 0; transition: opacity .16s; }
+.gdlg .card { width: min(460px, 92vw); padding: 26px 26px 24px; border: 4px solid #4A3222; border-radius: 26px; background: #FFF6DF url(../img/grain.png) 0 0 / 128px; box-shadow: 0 10px 0 #4A3222, 0 18px 40px rgba(0,0,0,.35); animation: gdPop .22s cubic-bezier(.3,1.5,.6,1); color: #4A3222; }
+.gdlg .gd-ic { font-size: 54px; line-height: 1; margin-bottom: 8px; }
+.gdlg .gd-t { font-size: 26px; line-height: 1.35; }
+.gdlg .gd-m { font-size: 18px; color: #7A5A44; margin-top: 8px; line-height: 1.5; }
+.gdlg .row { display: flex; gap: 12px; margin-top: 22px; }
+.gdlg .row .btn { flex: 1; min-width: 0; }
+.gdlg .gd-no { background: #E8D5B5; color: #4A3222; box-shadow: 0 6px 0 #B89A72; }
+@keyframes gdIn { from { opacity: 0; } }
+@keyframes gdPop { from { transform: scale(.85); opacity: 0; } }

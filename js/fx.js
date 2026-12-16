@@ -83,3 +83,26 @@ export function burst(el, x, y, color = '#ffd54f', n = 10) {
 }
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/**
+ * 게임 화면 위에 뜨는 안내 창 (브라우저 기본 confirm/alert 대신)
+ * ask(제목, 설명, { ok, cancel, icon, danger }) → Promise<boolean>
+ * cancel: false 이면 확인 버튼만 (알림 창)
+ */
+export function ask(title, msg = '', { ok = '확인', cancel = '취소', icon = '🐻', danger = false } = {}) {
+  return new Promise((done) => {
+    const m = document.createElement('div'); m.className = 'modal gdlg';
+    m.innerHTML = `<div class="card" role="dialog" aria-modal="true">
+      <div class="gd-ic">${icon}</div><div class="gd-t">${title}</div>${msg ? `<div class="gd-m">${msg}</div>` : ''}
+      <div class="row">${cancel === false ? '' : `<button class="btn gd-no">${cancel}</button>`}<button class="btn ${danger ? '' : 'green'} gd-ok">${ok}</button></div></div>`;
+    const close = (v) => { removeEventListener('keydown', onKey, true); m.classList.add('out'); setTimeout(() => m.remove(), 160); done(v); };
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(false); } else if (e.key === 'Enter') { e.preventDefault(); close(true); } };
+    m.querySelector('.gd-ok').onclick = () => close(true);
+    const no = m.querySelector('.gd-no'); if (no) no.onclick = () => close(false);
+    m.addEventListener('pointerdown', (e) => { if (e.target === m && cancel !== false) close(false); });
+    addEventListener('keydown', onKey, true);
+    document.body.appendChild(m); sfx.tap?.();
+    setTimeout(() => m.querySelector('.gd-ok').focus(), 30);
+  });
+}
+export const notice = (title, msg, opt = {}) => ask(title, msg, { cancel: false, ...opt });

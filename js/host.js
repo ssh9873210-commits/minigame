@@ -1,5 +1,5 @@
 import { getBackend } from './backend.js';
-import { startSnow, toggleMute, isMuted, sfx, confetti, esc } from './fx.js';
+import { startSnow, toggleMute, isMuted, sfx, confetti, esc, ask, notice } from './fx.js';
 import { bearDataURL } from './bear.js';
 import { GAMES, gameDef, ruleHTML } from './games/index.js';
 import { rankRound, rankBoard, fmtTime, resultText, rankCell } from './scoring.js';
@@ -88,12 +88,12 @@ function renderPlayers(animLast) {
     : '<div class="big-msg muted">친구들이 들어오기를 기다리는 중... ❄️</div>';
   $('players').querySelectorAll('button[data-id]').forEach((b) => (b.onclick = async () => {
     const p = players.find((x) => x.id === b.dataset.id);
-    if (!p || !confirm(`'${p.nickname}' 학생을 내보낼까요? (점수도 사라져요)`)) return;
+    if (!p || !(await ask(`<b>${esc(p.nickname)}</b> 학생을 내보낼까요?`, '내보내면 그 학생의 점수도 사라져요.', { ok: '내보내기', icon: '👋', danger: true }))) return;
     await B.removePlayer(p.id); players = players.filter((x) => x.id !== p.id); renderPlayers(false);
   }));
 }
 $('toFinal').onclick = async () => {
-  if (!confirm('미니게임 올림픽을 끝내고 최종 순위를 발표할까요?')) return;
+  if (!(await ask('미니게임 올림픽을 끝내고<br>최종 순위를 발표할까요?', '두구두구… 모두 화면을 봐 주세요!', { ok: '🏁 발표하기', icon: '🏆' }))) return;
   players = await B.listPlayers(code);
   setState({ phase: 'final', board: rankBoard(players) });
 };
@@ -153,7 +153,7 @@ function onResult() {
   if (results.size >= players.length) setTimeout(finalize, 1200);
   else if (g.endAfter && cleared >= g.endAfter) setTimeout(finalize, 800);
 }
-$('endNow').onclick = () => { if (confirm('지금 게임을 끝내고 결과를 집계할까요?\n(아직 제출하지 않은 학생은 기록이 없는 것으로 처리돼요)')) finalize(); };
+$('endNow').onclick = async () => { if (await ask('지금 게임을 끝내고 결과를 집계할까요?', '아직 끝내지 못한 학생은 기록이 없는 것으로 처리돼요.', { ok: '지금 끝내기', icon: '⏱️', danger: true })) finalize(); };
 
 async function finalize() {
   if (finalizing || state.phase !== 'playing') return;
@@ -171,7 +171,7 @@ async function finalize() {
     // 게임별 점수 기록 (최종 발표 때 게임마다 받은 점수를 함께 보여 줌)
     const hist = [...(state.hist || []), { g: state.game, p: Object.fromEntries(rr.map((x) => [x.id, x.pts])) }];
     await setState({ phase: 'round_result', roundResult: rr, board: rankBoard(players, prev), done, hist });
-  } catch (e) { console.error(e); alert('결과 집계 중 오류: ' + (e.message || e)); finalizing = false; }
+  } catch (e) { console.error(e); notice('결과를 집계하지 못했어요', esc(e.message || e) + '<br>다시 한 번 눌러 주세요.', { icon: '😵' }); finalizing = false; }
 }
 const ranksOf = (board) => Object.fromEntries((board || []).map((b) => [b.id, b.rank]));
 
@@ -224,10 +224,11 @@ function fastLabel() { $('mFast').textContent = state && state.fast ? '⚡ 빠�
 $('hMenu').addEventListener('click', fastLabel);
 $('mFast').onclick = async () => { await setState({ fast: !state.fast }); fastLabel(); };
 $('mReset').onclick = async () => {
-  if (!confirm('모든 학생의 점수를 0점으로 만들까요?')) return;
+  $('menu').hidden = true;
+  if (!(await ask('모든 학생의 점수를<br>0점으로 만들까요?', '지금까지 모은 점수가 모두 사라져요.', { ok: '0점으로', icon: '🔄', danger: true }))) return;
   players = await B.listPlayers(code); players.forEach((p) => (p.total = 0));
   await B.saveTotals(players);
   $('menu').hidden = true;
   setState({ phase: 'lobby', board: [], done: [], hist: [] });
 };
-$('mNew').onclick = () => { if (confirm('지금 방을 닫고 새 방을 만들까요?')) { localStorage.removeItem('mg_host'); location.reload(); } };
+$('mNew').onclick = async () => { $('menu').hidden = true; if (await ask('지금 방을 닫고<br>새 방을 만들까요?', '새 게임 코드가 생기고, 학생들은 다시 들어와야 해요.', { ok: '새 방 만들기', icon: '🎁', danger: true })) { localStorage.removeItem('mg_host'); location.reload(); } };
