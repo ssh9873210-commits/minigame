@@ -69,11 +69,11 @@ export default function create(stage, ctx) {
   const pad = document.createElement('div'); pad.className = 'fr-pad';
   pad.innerHTML = `<button data-d="u" aria-label="위">▲</button><button data-d="l" aria-label="왼쪽">◀</button><button data-d="r" aria-label="오른쪽">▶</button><button data-d="d" aria-label="아래">▼</button>`;
   stage.classList.add('g-fire'); stage.append(cv, pad);
-  const g = cv.getContext('2d');
-  let W = 0, H = 0, dpr = 1, C = 60, OX = 0, OY = 0;
+  let g = cv.getContext('2d');
+  let W = 0, H = 0, dpr = 1, C = 60, OX = 0, OY = 0, staticCv = null; // staticCv: 움직이지 않는 배경·판·타일을 한 번만 그려 둔 그림
   function layout() {
-    dpr = Math.min(2, devicePixelRatio || 1); W = stage.clientWidth; H = stage.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
-    const narrow = W < H * 0.9, padH = narrow ? 186 : 0, padW = narrow ? 0 : 220;
+    staticCv = null; dpr = Math.min(1.5, devicePixelRatio || 1); W = stage.clientWidth; H = stage.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
+    const narrow = W < H * 0.9, padH = narrow ? 186 : 0, padW = narrow ? 0 : 250;
     C = Math.floor(Math.min((W - padW - 4) / 7.0, (H - padH - 4) / 7.0));
     OX = Math.floor((W - padW - C * 5) / 2); OY = Math.floor((H - padH - C * 5) / 2);
   }
@@ -94,6 +94,7 @@ export default function create(stage, ctx) {
     if (nx < 0 || ny < 0 || nx >= N || ny >= N) return;
     px = nx; py = ny; ctx.sfx.step(2);
   }
+  window.__fire.pos = () => [px, py];
   const KEYS = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', w: 'u', s: 'd', a: 'l', d: 'r', W: 'u', S: 'd', A: 'l', D: 'r' };
   const CODES = { KeyW: 'u', KeyS: 'd', KeyA: 'l', KeyD: 'r', Numpad8: 'u', Numpad2: 'd', Numpad4: 'l', Numpad6: 'r' }; // 한글 입력 상태·숫자패드도
   const onKey = (e) => { const d = KEYS[e.key] || CODES[e.code]; if (!d) return; e.preventDefault(); move(d); flash(d); };
@@ -101,13 +102,31 @@ export default function create(stage, ctx) {
   const btn = (d) => pad.querySelector(`[data-d="${d}"]`);
   function flash(d) { const b = btn(d); b.classList.add('press'); setTimeout(() => b.classList.remove('press'), 90); }
   pad.querySelectorAll('button').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); move(b.dataset.d); flash(b.dataset.d); }));
-  // 옆 칸을 직접 눌러도 이동
+  // 화면 어디서든: 손가락으로 밀면(스와이프) 그 방향으로 이동, 계속 끌면 여러 칸 연속 이동
+  //               톡 누르면 곰에서 누른 곳 쪽으로 한 칸 이동
+  let sw = null; // {id, x, y, moved}
+  const dirOf = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : dy > 0 ? 'd' : 'u');
   cv.addEventListener('pointerdown', (e) => {
-    const rc = cv.getBoundingClientRect(), x = Math.floor((e.clientX - rc.left - OX) / C), y = Math.floor((e.clientY - rc.top - OY) / C);
-    const dx = x - px, dy = y - py;
-    if (Math.abs(dx) + Math.abs(dy) !== 1) return;
-    move(dx === 1 ? 'r' : dx === -1 ? 'l' : dy === 1 ? 'd' : 'u');
+    e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {}
+    sw = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
   });
+  cv.addEventListener('pointermove', (e) => {
+    if (!sw || e.pointerId !== sw.id) return;
+    const dx = e.clientX - sw.x, dy = e.clientY - sw.y, th = Math.max(22, Math.min(C * 0.55, 48));
+    if (Math.hypot(dx, dy) < th) return;
+    const d = dirOf(dx, dy); move(d); flash(d);
+    sw.x = e.clientX; sw.y = e.clientY; sw.moved = true; // 이어서 끌면 한 칸씩 더
+  });
+  const swEnd = (e) => {
+    if (!sw || e.pointerId !== sw.id) return;
+    const was = sw; sw = null;
+    if (was.moved || e.type === 'pointercancel') return;
+    const rc = cv.getBoundingClientRect();
+    const tx = e.clientX - rc.left - (OX + (px + 0.5) * C), ty = e.clientY - rc.top - (OY + (py + 0.5) * C);
+    if (Math.hypot(tx, ty) < C * 0.45) return; // 곰 자신을 누르면 그대로
+    const d = dirOf(tx, ty); move(d); flash(d);
+  };
+  cv.addEventListener('pointerup', swEnd); cv.addEventListener('pointercancel', swEnd);
 
   // 타격 목록 (시간순)
   const strikes = []; sched.forEach((a) => a.strikes.forEach((s, si) => strikes.push({ a, s, si })));
@@ -145,11 +164,12 @@ export default function create(stage, ctx) {
   // ---------- 화풍: 다크 코코아 손그림 선 + 웜 파스텔 + 색연필 그레인 (곰 캐릭터 스타일 가이드) ----------
   const INK = '#4A3222', IVORY = '#FFF6DF', CREAM = '#FCE5B4', SAND = '#E8C38E', CORAL = '#F29B8D', RED = '#E07A68';
   const SPROUT = '#7EA653', ACORN = '#8B5A3C', KHAKI = '#6F7D56', DBLUE = '#7A9CC6', GOLD = '#E8B865';
-  const grain = (() => { // 색연필·도화지 그레인 무늬
+  const grainTile = (() => { // 색연필·도화지 그레인 무늬
     const c = document.createElement('canvas'); c.width = c.height = 96; const q = c.getContext('2d'), R = rng(7);
     for (let i = 0; i < 900; i++) { const d = R() < 0.6; q.fillStyle = d ? `rgba(74,50,34,${0.04 + R() * 0.07})` : `rgba(255,246,223,${0.08 + R() * 0.12})`; q.fillRect(R() * 96, R() * 96, 1 + R() * 1.6, 1 + R() * 1.2); }
-    return g.createPattern(c, 'repeat');
+    return c;
   })();
+  let grain = g.createPattern(grainTile, 'repeat');
   // 손그림처럼 아주 살짝 흔들리는 둥근 사각형 경로
   function wob(x, y, w, h, r, seed = 0, amp = 0.7) {
     r = Math.min(r, w / 2, h / 2); const pts = [];
@@ -256,7 +276,10 @@ export default function create(stage, ctx) {
   // 배경 장식 (한 번 정해 두고 매번 같은 자리에)
   const deco = (() => { const R = rng(31), o = []; for (let i = 0; i < 26; i++) o.push({ x: R(), y: R(), k: R() < 0.55 ? 'tuft' : 'pebble', s: 0.6 + R() * 0.7, r: R() * 6 }); return o; })();
 
-  function draw(now, el) {
+  // 움직이지 않는 부분(배경·장식·판·모래주머니·타일)은 화면 크기가 바뀔 때만 한 번 그려 둠 → 매 프레임은 그림 한 장만 붙임 (태블릿 렉 줄이기)
+  function buildStatic() {
+    const oc = document.createElement('canvas'); oc.width = Math.max(1, Math.round(W * dpr)); oc.height = Math.max(1, Math.round(H * dpr));
+    const keepG = g, keepGrain = grain; g = oc.getContext('2d'); grain = g.createPattern(grainTile, 'repeat');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     // 배경: 따뜻한 도화지 + 풀 덤불·조약돌 (외곽선 없이 한 톤 어두운 색선)
     const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#F7EBD2'); bg.addColorStop(1, '#EEDCB8');
@@ -268,8 +291,6 @@ export default function create(stage, ctx) {
       if (d.k === 'tuft') { g.strokeStyle = '#A9B77E'; g.lineWidth = Math.max(1.5, s * 0.18); for (const a of [-0.5, 0, 0.5]) { g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + a * s * 0.6, y - s * 0.6, x + a * s * 1.1, y - s * (1.1 - Math.abs(a) * 0.4)); g.stroke(); } }
       else { g.fillStyle = '#E3CFA6'; g.beginPath(); g.ellipse(x, y, s * 0.6, s * 0.42, d.r, 0, 7); g.fill(); g.strokeStyle = '#CDB487'; g.lineWidth = 1.5; g.stroke(); }
     }
-    let sx = 0, sy = 0; if (shake > 0.2) { sx = (Math.random() - 0.5) * shake; sy = (Math.random() - 0.5) * shake; shake *= 0.88; }
-    g.save(); g.translate(sx, sy);
     // 판 그림자 + 흙 바닥
     const B0 = C * 0.2, L = C * 5 + B0 * 2;
     g.fillStyle = 'rgba(74,50,34,.16)'; wob(OX - B0 + C * 0.05, OY - B0 + C * 0.12, L, L, C * 0.3, 3); g.fill();
@@ -292,6 +313,15 @@ export default function create(stage, ctx) {
       if ((x * 3 + y * 5) % 4 === 0) { g.strokeStyle = 'rgba(126,166,83,.55)'; g.lineWidth = Math.max(1, C * 0.014); g.lineCap = 'round'; for (const a of [-1, 0, 1]) { g.beginPath(); g.moveTo(X + S * 0.7, Y + S * 0.78); g.lineTo(X + S * 0.7 + a * S * 0.06, Y + S * 0.66); g.stroke(); } }
       wob(X, Y, S, S, C * 0.16, x * 7 + y * 3, 0.6); g.strokeStyle = '#93A96A'; g.lineWidth = Math.max(1.2, C * 0.016); g.stroke();
     }
+    g = keepG; grain = keepGrain; staticCv = oc;
+  }
+  function draw(now, el) {
+    if (!staticCv) buildStatic();
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#F2E3C5'; g.fillRect(0, 0, cv.width, cv.height);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    let sx = 0, sy = 0; if (shake > 0.2) { sx = (Math.random() - 0.5) * shake; sy = (Math.random() - 0.5) * shake; shake *= 0.88; }
+    g.save(); g.translate(sx, sy);
+    g.drawImage(staticCv, 0, 0, W, H);
     // 예고: 코랄 칸은 처음 잠깐만 깜빡, 무기 그림은 공격 순간까지 남음
     const taken = [];
     // 같은 자리에 무기 그림이 겹치면 바깥쪽으로 밀어내기

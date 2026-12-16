@@ -38,9 +38,11 @@ export default function create(stage, ctx) {
   const [undoBtn, resetBtn] = tools.querySelectorAll('button');
   const g = cv.getContext('2d');
   let W = 0, H = 0, dpr = 1, bw = 40, bh = 140, homes = [];
+  const lvMemo = new Map(); // 똑바로 선 병의 수면 높이 (병 입구 기준) 계산 결과 저장
+  let lastSig = '';
 
   function layout() {
-    dpr = Math.min(2, window.devicePixelRatio || 1);
+    dpr = Math.min(1.5, window.devicePixelRatio || 1);
     W = stage.clientWidth; H = stage.clientHeight;
     cv.width = W * dpr; cv.height = H * dpr;
     const rows = W / H > 2.3 ? 1 : 2, per = Math.ceil(N / rows);
@@ -54,6 +56,7 @@ export default function create(stage, ctx) {
       const x0 = (W - count * slotW) / 2;
       homes.push({ x: x0 + slotW * (col + 0.5), y: 20 + rowH * (row + 0.5) + bh / 2 + 10 });
     }
+    lvMemo.clear(); lastSig = '';
   }
   const ro = new ResizeObserver(layout); ro.observe(stage); layout();
 
@@ -84,12 +87,16 @@ export default function create(stage, ctx) {
     g.beginPath(); wp.forEach((p, n) => (n ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath();
     g.fillStyle = 'rgba(255,246,223,0.55)'; g.fill();
     g.save(); g.clip();
-    let cum = 0, prevL = levelFor(wp, 0);
+    let cum = 0, prevL = th === 0 ? Math.max(...wp.map((p) => p[1])) : levelFor(wp, 0);
     const minX = Math.min(...wp.map((p) => p[0])) - 2, maxX = Math.max(...wp.map((p) => p[0])) + 2;
     for (const L of layers) {
       if (L.a <= 0.001) continue;
       cum += L.a;
-      const lev = levelFor(wp, cum * ua);
+      let lev;
+      if (th === 0) { // 똑바로 선 병: 위치만 다르고 모양은 같으니 한 번 계산해 둔 값 재사용
+        let v = lvMemo.get(cum); if (v === undefined) { v = levelFor(lp.map((p) => xf(p, 0, 0, 0)), cum * ua); lvMemo.set(cum, v); }
+        lev = my + v;
+      } else lev = levelFor(wp, cum * ua);
       g.fillStyle = COLORS[L.c]; g.fillRect(minX, lev, maxX - minX, prevL - lev + 0.6);
       // 수면 하이라이트
       g.fillStyle = 'rgba(255,246,223,.4)'; g.fillRect(minX, lev, maxX - minX, 3);
@@ -121,6 +128,11 @@ export default function create(stage, ctx) {
 
   function frame(now) {
     if (dead) return;
+    // 움직이는 것도 바뀐 것도 없으면 다시 그리지 않음 (태블릿 렉 줄이기)
+    const moving = anims.length || pops.length || shakes.size || lift.some((v, k) => Math.abs(v - (sel === k ? -22 : 0)) > 0.3);
+    const sig = sel + '|' + st.map((a) => a.join(',')).join('/') + '|' + complete.size;
+    if (!moving && sig === lastSig) { raf = requestAnimationFrame(frame); return; }
+    lastSig = moving ? '' : sig;
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     // 선반
     const ys = [...new Set(homes.map((h) => Math.round(h.y)))];

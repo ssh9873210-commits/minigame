@@ -30,7 +30,6 @@ export default function create(stage, ctx) {
       ctx.sfx.step(next); 
       const rc = b.getBoundingClientRect(), gr = grid.getBoundingClientRect();
       burst(grid, rc.left - gr.left + rc.width / 2, rc.top - gr.top + rc.height / 2, ['#ffd54f', '#ff5252', '#69f0ae'][next % 3], 12);
-      const g = document.createElement('span'); g.className = 'ghost'; g.textContent = v; b.appendChild(g); setTimeout(() => g.remove(), 500);
       // 빈칸 없이: 1~25 → +25, 이후는 51~99 사이 장식 숫자
       const nv = v <= 25 ? v + 25 : 51 + randInt(decoy, 49);
       b.dataset.v = nv;

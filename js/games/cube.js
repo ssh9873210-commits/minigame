@@ -64,7 +64,7 @@ export function drawModel(g, W, H, model, theta, { layers = 99, hi = -1, hiT = 1
 
 function setupCanvas(cv) {
   const g = cv.getContext('2d'); let W = 0, H = 0;
-  function size() { const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  function size() { const r = cv.getBoundingClientRect(), dpr = Math.min(1.5, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); }
   return { g, size, get W() { return W; }, get H() { return H; } };
 }
 

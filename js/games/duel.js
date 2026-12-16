@@ -54,7 +54,7 @@ export default function create(stage, ctx) {
   const waits = [], tweens = [], parts = [], floats = [];
 
   function layout() {
-    dpr = Math.min(2, window.devicePixelRatio || 1);
+    dpr = Math.min(1.5, window.devicePixelRatio || 1);
     W = cv.clientWidth; H = cv.clientHeight; if (!W || !H) return;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const tall = H > W * 0.9; ground = H * (tall ? 0.8 : 0.86); ch = Math.min(H * 0.62, W * (tall ? 0.34 : 0.27)); // ch = 캐릭터 키
@@ -120,16 +120,20 @@ export default function create(stage, ctx) {
   }
 
   const tint = document.createElement('canvas'), tg = tint.getContext('2d');
+  const scaled = new Map(); // 프레임 이름 → 화면 크기로 줄인 그림
   function sprite(a, x, face) {
     const im = imgs[a.f], fr = FR[a.f]; if (!im || !im.complete || !im.naturalWidth) return;
     const k = (ch / 1000) * fr[2];
     g.save(); g.translate(x + a.dx, ground - a.lift);
     // 그림자
     g.save(); g.scale(1, 1); g.fillStyle = 'rgba(74,50,34,.16)'; g.beginPath(); g.ellipse(0, a.lift + 2, ch * 0.32 * (1 - Math.min(0.5, a.lift / ch)), ch * 0.045, 0, 0, Math.PI * 2); g.fill(); g.restore();
-    g.scale(a.sx * k * face, a.sy * k);
-    let src = im;
-    if (a.flash > 0) { tint.width = im.naturalWidth; tint.height = im.naturalHeight; tg.globalCompositeOperation = 'source-over'; tg.drawImage(im, 0, 0); tg.globalCompositeOperation = 'source-atop'; tg.globalAlpha = Math.min(1, a.flash) * a.fa; tg.fillStyle = a.fc; tg.fillRect(0, 0, tint.width, tint.height); tg.globalAlpha = 1; src = tint; }
-    g.drawImage(src, -fr[0], -fr[1]);
+    // 큰 원본을 매 프레임 줄여 그리지 않도록, 화면 크기로 한 번 줄여 둔 그림을 씀
+    const kd = k * dpr; let sc = scaled.get(a.f);
+    if (!sc || sc.kd !== kd) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * kd)); c.height = Math.max(1, Math.round(im.naturalHeight * kd)); const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(im, 0, 0, c.width, c.height); sc = { c, kd }; scaled.set(a.f, sc); }
+    g.scale(a.sx * face, a.sy);
+    let src = sc.c;
+    if (a.flash > 0) { if (tint.width !== src.width || tint.height !== src.height) { tint.width = src.width; tint.height = src.height; } else tg.clearRect(0, 0, tint.width, tint.height); tg.globalCompositeOperation = 'source-over'; tg.drawImage(src, 0, 0); tg.globalCompositeOperation = 'source-atop'; tg.globalAlpha = Math.min(1, a.flash) * a.fa; tg.fillStyle = a.fc; tg.fillRect(0, 0, tint.width, tint.height); tg.globalAlpha = 1; src = tint; }
+    g.drawImage(src, -fr[0] * k, -fr[1] * k, src.width / dpr, src.height / dpr);
     g.restore();
   }
   function rr(x, y, w, h, r) { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }

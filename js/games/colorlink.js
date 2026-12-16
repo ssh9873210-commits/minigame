@@ -34,13 +34,14 @@ export default function create(stage, ctx) {
 
   stage.classList.add('g-link', 'lk-hidden'); // 시작 전에는 판을 숨김
   stage.innerHTML = `<canvas class="g-canvas"></canvas><div class="lk-bar"><button class="btn small" data-a="reset">🔄 처음부터</button></div>`;
-  const cv = stage.querySelector('canvas'), g = cv.getContext('2d');
-  let W = 0, H = 0, dpr = 1, C = 60, OX = 0, OY = 0;
+  const cv = stage.querySelector('canvas'); let g = cv.getContext('2d');
+  let W = 0, H = 0, dpr = 1, C = 60, OX = 0, OY = 0, boardCv = null, lastSig = '';
   function layout() {
-    dpr = Math.min(2, devicePixelRatio || 1); W = stage.clientWidth; H = stage.clientHeight;
+    dpr = Math.min(1.5, devicePixelRatio || 1); W = stage.clientWidth; H = stage.clientHeight;
     cv.width = W * dpr; cv.height = H * dpr;
     C = Math.floor(Math.min((W - 24) / N, (H - 84) / N, 90));
     OX = Math.floor((W - C * N) / 2); OY = Math.floor((H - 64 - C * N) / 2);
+    boardCv = null; lastSig = '';
   }
   const ro = new ResizeObserver(layout); ro.observe(stage); layout();
 
@@ -111,18 +112,36 @@ export default function create(stage, ctx) {
   })();
   function draw(now) {
     if (gone) return;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-    // 판
+    raf = requestAnimationFrame(draw);
+    // 바뀐 게 없고 반짝일 것도 없으면 그리지 않음 (태블릿 렉 줄이기)
+    const sig = paths.map((p) => p.join(',')).join('|'), pulse = paths.some((_, k) => done(k));
+    if (sig === lastSig && !pulse && boardCv) return;
+    lastSig = sig;
+    if (!boardCv) {
+      boardCv = document.createElement('canvas'); boardCv.width = cv.width; boardCv.height = cv.height;
+      const main = g; g = boardCv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); drawBoard(); g = main;
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(boardCv, 0, 0);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // 칠해진 칸
+    paths.forEach((p, k) => {
+      if (!p.length) return; g.fillStyle = COLORS[k].c + (done(k) ? '55' : '30');
+      for (const c of p) { const x = OX + (c % N) * C, y = OY + Math.floor(c / N) * C; g.beginPath(); g.roundRect(x + 2, y + 2, C - 4, C - 4, C * 0.2); g.fill(); }
+    });
+    drawRest(now);
+  }
+  function drawBoard() {
     g.fillStyle = 'rgba(74,50,34,.3)'; g.beginPath(); g.roundRect(OX - 12, OY - 4, C * N + 24, C * N + 24, 22); g.fill();
     g.fillStyle = '#E8C38E'; g.beginPath(); g.roundRect(OX - 12, OY - 12, C * N + 24, C * N + 24, 22); g.fill();
     g.save(); g.clip(); g.fillStyle = grain; g.fillRect(OX - 12, OY - 12, C * N + 24, C * N + 24); g.restore();
     g.strokeStyle = '#4A3222'; g.lineWidth = 4; g.stroke();
     for (let c = 0; c < N * N; c++) {
-      const x = OX + (c % N) * C, y = OY + Math.floor(c / N) * C, k = owner(c);
+      const x = OX + (c % N) * C, y = OY + Math.floor(c / N) * C;
       g.fillStyle = '#FFF6DF'; g.beginPath(); g.roundRect(x + 2, y + 2, C - 4, C - 4, C * 0.2); g.fill();
-      if (k >= 0) { g.fillStyle = COLORS[k].c + (done(k) ? '55' : '30'); g.fill(); }
       g.strokeStyle = 'rgba(74,50,34,.45)'; g.lineWidth = 1.5; g.stroke();
     }
+  }
+  function drawRest(now) {
     // 선
     g.lineCap = 'round'; g.lineJoin = 'round';
     paths.forEach((p, k) => {
@@ -144,9 +163,9 @@ export default function create(stage, ctx) {
         g.fillText(LETTERS[k], x, y + 1);
       }
     });
-    raf = requestAnimationFrame(draw);
   }
   raf = requestAnimationFrame(draw);
+  document.fonts?.ready.then(() => { boardCv = null; });
   progress();
   window.__lk = { pairs, paths, geo: () => { const rc = cv.getBoundingClientRect(); return { x: rc.left + OX, y: rc.top + OY, C }; } };
 

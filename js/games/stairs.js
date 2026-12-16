@@ -20,16 +20,22 @@ export default function create(stage, ctx) {
   const ctrl = document.createElement('div'); ctrl.className = 'st-ctrl';
   ctrl.innerHTML = `<button class="l" aria-label="왼쪽">◀</button><button class="r" aria-label="오른쪽">▶</button>`;
   stage.append(cv, ctrl);
-  const g = cv.getContext('2d');
+  let g = cv.getContext('2d');
   const [bl, br] = ctrl.querySelectorAll('button');
 
   let W = 0, H = 0, dpr = 1, sh = 50, sw = 80;
+  let cache = {}; // 안 바뀌는 그림은 오프스크린 캔버스에 한 번만 그려 두고 복사 (태블릿 렉 줄이기)
+  // fn 안의 그리기를 새 캔버스에 (g를 잠깐 바꿔 끼움)
+  const offCv = (w, h, fn) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * dpr)); c.height = Math.max(1, Math.ceil(h * dpr)); const prev = g; g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); try { fn(); } finally { g = prev; } return c; };
+  const blit = (c, x, y) => g.drawImage(c, Math.round(x * dpr) / dpr, Math.round(y * dpr) / dpr, c.width / dpr, c.height / dpr);
   function layout() {
-    dpr = Math.min(2, window.devicePixelRatio || 1);
+    dpr = Math.min(1.5, window.devicePixelRatio || 1);
     W = stage.clientWidth; H = stage.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
     sh = Math.max(34, Math.min(H / 10.5, 78)); sw = Math.min(sh * 1.55, W / 4.6);
+    cache = {};
   }
   const ro = new ResizeObserver(layout); ro.observe(stage); layout();
+  document.fonts?.ready.then(() => { cache = {}; }); // 글꼴(Jua) 늦게 오면 그림 다시
 
   // 상태
   let pos = 0, best = 0, facing = dirAt(1), active = false, dead = false, raf = 0, won = false;
@@ -134,45 +140,62 @@ export default function create(stage, ctx) {
   const town = (() => { const R = rng(5), o = []; for (let i = 0; i < 7; i++) o.push({ w: 0.8 + R() * 0.5, h: 0.7 + R() * 0.6, roof: R() < 0.5 ? RED : '#C98A6B', tree: R() < 0.55 }); return o; })();
   const mix = (a, b, t) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; };
 
+  function moon() {
+    // 달 (크림 + 코코아 선 + 볼터치 같은 무늬)
+    const mr = Math.min(W, H) * 0.06, mx = W * 0.85, my = H * 0.15;
+    g.fillStyle = 'rgba(255,246,223,.35)'; g.beginPath(); g.arc(mx, my, mr * 1.5, 0, 7); g.fill();
+    g.fillStyle = CREAM; g.beginPath(); g.arc(mx, my, mr, 0, 7); g.fill(); grainFill(); g.beginPath(); g.arc(mx, my, mr, 0, 7); ink(Math.max(2, mr * 0.07));
+    g.fillStyle = 'rgba(232,195,142,.8)'; for (const [dx, dy, rr] of [[-0.3, -0.2, 0.18], [0.25, 0.25, 0.13], [0.3, -0.35, 0.09]]) { g.beginPath(); g.arc(mx + dx * mr, my + dy * mr, rr * mr, 0, 7); g.fill(); }
+  }
   function draw(now, P) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     // 하늘: 따뜻한 겨울 저녁 (높이 올라갈수록 라벤더 빛)
-    const h = Math.min(1, cam.y / 300);
-    const sky = g.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, mix('#8FA9D0', '#9C8FC4', h)); sky.addColorStop(0.6, mix('#C9C3D8', '#C7B3D6', h)); sky.addColorStop(1, mix('#F6D3B8', '#EEC6C8', h));
-    g.fillStyle = sky; g.fillRect(0, 0, W, H); g.fillStyle = grain; g.fillRect(0, 0, W, H);
+    const h = Math.round(Math.min(1, cam.y / 300) * 50) / 50;
+    if (!cache.sky || cache.skyH !== h) {
+      cache.skyH = h;
+      cache.sky = offCv(W, H, () => {
+        const sky = g.createLinearGradient(0, 0, 0, H);
+        sky.addColorStop(0, mix('#8FA9D0', '#9C8FC4', h)); sky.addColorStop(0.6, mix('#C9C3D8', '#C7B3D6', h)); sky.addColorStop(1, mix('#F6D3B8', '#EEC6C8', h));
+        g.fillStyle = sky; g.fillRect(0, 0, W, H); g.fillStyle = grain; g.fillRect(0, 0, W, H);
+        moon();
+      });
+    }
+    g.drawImage(cache.sky, 0, 0, W, H);
     // 반짝이 별 (아이보리 십자)
     for (const s of starsBg) {
       const y = (s.y * H * 0.7 + cam.y * 3) % (H * 0.7); g.globalAlpha = 0.45 + 0.45 * Math.sin(now / 500 + s.p);
       const r = s.r * 2.4, x = s.x * W; g.fillStyle = IVORY; g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r, y); g.quadraticCurveTo(x, y, x, y - r); g.fill();
     }
     g.globalAlpha = 1;
-    // 달 (크림 + 코코아 선 + 볼터치 같은 무늬)
-    const mr = Math.min(W, H) * 0.06, mx = W * 0.85, my = H * 0.15;
-    g.fillStyle = 'rgba(255,246,223,.35)'; g.beginPath(); g.arc(mx, my, mr * 1.5, 0, 7); g.fill();
-    g.fillStyle = CREAM; g.beginPath(); g.arc(mx, my, mr, 0, 7); g.fill(); grainFill(); g.beginPath(); g.arc(mx, my, mr, 0, 7); ink(Math.max(2, mr * 0.07));
-    g.fillStyle = 'rgba(232,195,142,.8)'; for (const [dx, dy, rr] of [[-0.3, -0.2, 0.18], [0.25, 0.25, 0.13], [0.3, -0.35, 0.09]]) { g.beginPath(); g.arc(mx + dx * mr, my + dy * mr, rr * mr, 0, 7); g.fill(); }
     // 먼 언덕과 마을 (시차, 캐릭터보다 얇은 색선)
     const hy = H * 0.68 + cam.y * sh * 0.25 + 40;
     if (hy < H + 200) {
-      const span = 170, off = ((cam.x * sw * 0.2) % (span * town.length) + span * town.length) % (span * town.length);
-      g.fillStyle = '#B9B4CF'; g.beginPath(); g.moveTo(0, hy + 40); for (let x0 = 0; x0 <= W + 60; x0 += 60) g.quadraticCurveTo(x0 - 30, hy - 30 + Math.sin(x0 * 0.013) * 18, x0, hy + 10); g.lineTo(W, H); g.lineTo(0, H); g.fill();
-      for (let i = -1; i < Math.ceil(W / span) + 2; i++) {
-        const t = town[((i % town.length) + town.length) % town.length], bx = i * span - off + span * town.length * 0 + 40;
-        const X = ((bx % (span * town.length)) + span * town.length) % (span * town.length) - span, bw = 54 * t.w, bh = 46 * t.h, base = hy + 30;
-        if (X > W + 80) continue;
-        g.fillStyle = CREAM; g.beginPath(); g.roundRect(X, base - bh, bw, bh + 40, 6); g.fill(); g.strokeStyle = '#C9A57A'; g.lineWidth = 2; g.stroke();
-        g.fillStyle = t.roof; g.beginPath(); g.moveTo(X - 8, base - bh + 4); g.quadraticCurveTo(X + bw / 2, base - bh - 40 * t.h, X + bw + 8, base - bh + 4); g.closePath(); g.fill(); g.strokeStyle = '#B5604F'; g.stroke();
-        g.fillStyle = IVORY; g.beginPath(); g.ellipse(X + bw / 2, base - bh - 2, bw * 0.5, 5, 0, 0, 7); g.fill(); // 지붕 눈
-        g.fillStyle = '#FFD98A'; g.beginPath(); g.roundRect(X + bw / 2 - 8, base - bh * 0.6, 16, 16, 5); g.fill(); g.strokeStyle = '#C9A57A'; g.stroke();
-        if (t.tree) { const tx = X + bw + 24, tb = base + 4; g.fillStyle = '#8FA86A'; g.beginPath(); g.moveTo(tx, tb - 58); g.quadraticCurveTo(tx + 6, tb - 30, tx + 20, tb); g.lineTo(tx - 20, tb); g.quadraticCurveTo(tx - 6, tb - 30, tx, tb - 58); g.fill(); g.strokeStyle = '#6F8A4E'; g.stroke(); }
+      const span = 170, P = span * town.length, off = ((cam.x * sw * 0.2) % P + P) % P;
+      if (!cache.back) {
+        // 뒤 언덕 (위치 고정) / 집들 띠 (가로로 흐름) / 앞 눈밭 + 그레인 — 로컬 좌표 y=0 이 hy
+        cache.back = offCv(W, H + 60, () => { const hy = 60; g.fillStyle = '#B9B4CF'; g.beginPath(); g.moveTo(0, hy + 40); for (let x0 = 0; x0 <= W + 60; x0 += 60) g.quadraticCurveTo(x0 - 30, hy - 30 + Math.sin(x0 * 0.013) * 18, x0, hy + 10); g.lineTo(W, H + 60); g.lineTo(0, H + 60); g.fill(); });
+        const SWd = P + span + W + 20;
+        cache.town = offCv(SWd, 200, () => {
+          const base = 120; g.lineWidth = 2;
+          for (let m = 0; m * P < SWd; m++) for (let k = 0; k < town.length; k++) {
+            const t = town[k], X = k * span + 40 + m * P, bw = 54 * t.w, bh = 46 * t.h;
+            if (X > SWd) continue;
+            g.fillStyle = CREAM; g.beginPath(); g.roundRect(X, base - bh, bw, bh + 40, 6); g.fill(); g.strokeStyle = '#C9A57A'; g.stroke();
+            g.fillStyle = t.roof; g.beginPath(); g.moveTo(X - 8, base - bh + 4); g.quadraticCurveTo(X + bw / 2, base - bh - 40 * t.h, X + bw + 8, base - bh + 4); g.closePath(); g.fill(); g.strokeStyle = '#B5604F'; g.stroke();
+            g.fillStyle = IVORY; g.beginPath(); g.ellipse(X + bw / 2, base - bh - 2, bw * 0.5, 5, 0, 0, 7); g.fill(); // 지붕 눈
+            g.fillStyle = '#FFD98A'; g.beginPath(); g.roundRect(X + bw / 2 - 8, base - bh * 0.6, 16, 16, 5); g.fill(); g.strokeStyle = '#C9A57A'; g.stroke();
+            if (t.tree) { const tx = X + bw + 24, tb = base + 4; g.fillStyle = '#8FA86A'; g.beginPath(); g.moveTo(tx, tb - 58); g.quadraticCurveTo(tx + 6, tb - 30, tx + 20, tb); g.lineTo(tx - 20, tb); g.quadraticCurveTo(tx - 6, tb - 30, tx, tb - 58); g.fill(); g.strokeStyle = '#6F8A4E'; g.stroke(); }
+          }
+        });
+        cache.front = offCv(W, H, () => { g.fillStyle = IVORY; g.beginPath(); g.moveTo(0, 64); for (let x0 = 0; x0 <= W + 80; x0 += 80) g.quadraticCurveTo(x0 - 40, 46, x0, 60); g.lineTo(W, H); g.lineTo(0, H); g.fill(); g.save(); g.beginPath(); g.rect(0, 46, W, H); g.clip(); g.fillStyle = grain; g.fillRect(0, 46, W, H); g.restore(); });
       }
-      g.fillStyle = IVORY; g.beginPath(); g.moveTo(0, hy + 64); for (let x0 = 0; x0 <= W + 80; x0 += 80) g.quadraticCurveTo(x0 - 40, hy + 46, x0, hy + 60); g.lineTo(W, H); g.lineTo(0, H); g.fill();
-      g.save(); g.beginPath(); g.rect(0, hy + 46, W, H); g.clip(); g.fillStyle = grain; g.fillRect(0, hy + 46, W, H); g.restore();
+      g.drawImage(cache.back, 0, Math.round((hy - 60) * dpr) / dpr, W, H + 60);
+      const sx = (off + span) * dpr; g.drawImage(cache.town, sx, 0, W * dpr, cache.town.height, 0, Math.round((hy - 90) * dpr) / dpr, W, cache.town.height / dpr);
+      blit(cache.front, 0, hy);
     }
     // 계단
     const lo = Math.max(0, Math.floor(cam.y) - 12), hi = Math.min(TOTAL, Math.ceil(cam.y) + 14);
-    for (let i = hi; i >= lo; i--) drawStep(i, now);
+    for (let i = hi; i >= lo; i--) drawStep(i);
     // 착지 먼지 구름 (동글동글)
     for (let q = parts.length - 1; q >= 0; q--) {
       const p = parts[q], t = (now - p.t0) / 400; if (t > 1) { parts.splice(q, 1); continue; }
@@ -190,10 +213,18 @@ export default function create(stage, ctx) {
     // 현재 높이: 아이보리 둥근 판 + 코코아 테두리
     const cur = fall ? 0 : pos, fs = Math.round(Math.min(54, sh * 0.78));
     g.font = `${fs}px Jua, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const tw = g.measureText(`${cur}계단`).width + fs * 1.1, ph = fs * 1.35, px0 = W / 2 - tw / 2, py0 = 12;
-    g.fillStyle = 'rgba(74,50,34,.25)'; g.beginPath(); g.roundRect(px0, py0 + 4, tw, ph, ph / 2); g.fill();
-    g.fillStyle = IVORY; g.beginPath(); g.roundRect(px0, py0, tw, ph, ph / 2); g.fill(); grainFill(); g.beginPath(); g.roundRect(px0, py0, tw, ph, ph / 2); ink(3);
-    g.fillStyle = INK; g.fillText(`${cur}계단`, W / 2, py0 + ph / 2 + 2); g.textBaseline = 'alphabetic';
+    if (!cache.hud || cache.hudN !== cur) {
+      cache.hudN = cur;
+      const tw = g.measureText(`${cur}계단`).width + fs * 1.1, ph = fs * 1.35;
+      cache.hud = offCv(tw + 8, ph + 10, () => {
+        const px0 = 3, py0 = 3; g.font = `${fs}px Jua, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillStyle = 'rgba(74,50,34,.25)'; g.beginPath(); g.roundRect(px0, py0 + 4, tw, ph, ph / 2); g.fill();
+        g.fillStyle = IVORY; g.beginPath(); g.roundRect(px0, py0, tw, ph, ph / 2); g.fill(); grainFill(); g.beginPath(); g.roundRect(px0, py0, tw, ph, ph / 2); ink(3);
+        g.fillStyle = INK; g.fillText(`${cur}계단`, px0 + tw / 2, py0 + ph / 2 + 2);
+      });
+      cache.hudW = tw;
+    }
+    blit(cache.hud, W / 2 - cache.hudW / 2 - 3, 9); g.textBaseline = 'alphabetic';
     if (msg) {
       const t = (now - msg.t0) / 1200; if (t > 1) msg = null; else {
         g.globalAlpha = Math.min(1, (1 - t) * 3); g.font = `${Math.round(sh * 0.6)}px Jua, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -206,9 +237,16 @@ export default function create(stage, ctx) {
   }
 
   // 계단 한 칸: 둥근 쿠키 블록 + 크림 아이싱 + 사탕 장식
-  function drawStep(i, now) {
-    const s = steps[i], x = SX(s.x), y = SY(i), w = sw * 0.98, th = sh * 0.78;
+  // 계단 모양은 5가지뿐 (START, i%4) → 한 번 그려 둔 그림을 복사
+  function drawStep(i) {
+    const s = steps[i], x = SX(s.x), y = SY(i), w = sw * 0.98, th = sh * 0.78, pad = 8;
     if (y < -th * 2 || y > H + th * 2) return;
+    const key = i === 0 ? 'S' : 'k' + (i % 4);
+    if (!cache[key]) cache[key] = offCv(w + pad * 2 + 4, th * 1.1 + pad * 2 + 6, () => stepArt(i === 0 ? 0 : (i % 4) || 4, pad + w / 2, pad + th * 0.1));
+    blit(cache[key], x - w / 2 - pad, y - th * 0.1 - pad);
+  }
+  function stepArt(i, x, y) {
+    const w = sw * 0.98, th = sh * 0.78;
     const body = () => { g.beginPath(); g.roundRect(x - w / 2, y, w, th, th * 0.32); };
     g.fillStyle = 'rgba(74,50,34,.16)'; g.beginPath(); g.roundRect(x - w / 2 + 3, y + 5, w, th, th * 0.32); g.fill();
     g.fillStyle = i === 0 ? ACORN : i % 2 ? '#D9A46C' : '#CE9660'; body(); g.fill();
