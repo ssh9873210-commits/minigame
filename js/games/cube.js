@@ -95,7 +95,7 @@ export default function create(stage, ctx) {
     else if (k === 'ok') {
       if (!val || Number(val) < 1) { ctx.sfx.bad(); return; }
       ctx.sfx.tap();
-      confirmBox(`큐브 <b>${Number(val)}</b>개로 제출할까요?<div class="muted" style="font-size:17px;margin-top:6px">제출하면 바꿀 수 없어요!</div>`, () => {
+      confirmBox(`큐브 <b>${Number(val)}</b>개로 제출할까요?`, '한 번 제출하면 바꿀 수 없어요!', () => {
         if (!active || submitted) return;
         submitted = true; const n = Number(val);
         ctx.finish({ score: n, cleared: n === ANSWER, revealLater: true });

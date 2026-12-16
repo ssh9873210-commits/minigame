@@ -1,4 +1,5 @@
 import { SPOT } from '../puzzles.js';
+import { ask } from '../fx.js';
 import { makePic, makeMarker, showAnswerView } from './finder.js';
 
 export default function create(stage, ctx) {
@@ -42,12 +43,9 @@ export default function create(stage, ctx) {
   };
 }
 
-export function confirmBox(html, yes) {
-  const m = document.createElement('div'); m.className = 'modal cfm';
-  m.innerHTML = `<div class="card">${html}<div class="row"><button class="btn ghost" style="color:var(--ink)">취소</button><button class="btn green">제출!</button></div></div>`;
-  const [no, ok] = m.querySelectorAll('button');
-  no.onclick = () => m.remove(); ok.onclick = () => { m.remove(); yes(); };
-  document.body.appendChild(m);
+// 게임 안 안내 창 (선생님 화면과 같은 디자인). 시간이 끝나면 .cfm 으로 찾아 닫음
+export function confirmBox(title, msg, yes, opt = {}) {
+  ask(title, msg, { ok: '제출!', icon: '📮', cls: 'cfm', ...opt }).then((v) => { if (v) yes(); });
 }
 
 /** 내 답 확인하기 (결과 화면에서 사용) */
