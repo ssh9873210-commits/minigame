@@ -24,7 +24,7 @@ export function resultText(game, r) {
   if (game.id === 'cube') return r.score > 0 ? `${r.cleared ? '정답' : '오답'} ${r.score}개 · ${t}` : '미제출';
   switch (game.rank) {
     case 'scoreTime': return `${r.score}개 · ${r.time_ms >= game.limitMs ? '시간 종료' : t}`;
-    case 'score': return game.id === 'stairs' ? `${r.score}계단` : game.id === 'fire' || game.id === 'balloon' || game.id === 'toast' ? `${r.score}점` : `${r.score}개`;
+    case 'score': return game.id === 'stairs' ? `${r.score}계단` : game.id === 'fire' || game.id === 'balloon' || game.id === 'toast' || game.id === 'bear' ? `${r.score}점` : `${r.score}개`;
     default: return r.cleared ? `완주 ${t}` : (game.id === 'stairs' ? `최고 ${r.score}칸` : game.id === 'numbers' ? `${r.score}까지` : game.id === 'gems' ? `빨강 ${r.score}개` : game.id === 'link' ? `${r.score}쌍 연결` : game.id === 'knight' ? `몬스터 ${r.score}마리` : game.id === 'duel' ? `반격 ${r.score}번` : game.id === 'davinci' ? `타일 ${r.score}개` : '미완료');
   }
 }

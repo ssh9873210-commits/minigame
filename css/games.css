@@ -566,3 +566,16 @@
 .dv-wait { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(92%, 420px); height: 44px; border-radius: 12px; overflow: hidden; background: #5A1E18; border: 2px solid #F29B8D; display: grid; place-items: center; }
 .dv-wait i { position: absolute; inset: 0; background: linear-gradient(#E0503D, #B83A2A); transform-origin: left; }
 .dv-wait span { position: relative; color: #fff; font-size: clamp(15px, 1.8vw, 19px); white-space: nowrap; }
+
+/* ---------- 🐻 나쁜곰 잡기 (선생님이 준 숲속 빈터 화면 · 곰 스프라이트 그림 사용) ---------- */
+.g-bear { position: relative; background: #8FB46A url(../img/bear/bg.jpg) center / cover no-repeat; touch-action: none; cursor: pointer; overflow: hidden; }
+.g-bear.oops { animation: brOops .35s; }
+@keyframes brOops { 0%, 100% { box-shadow: inset 0 0 0 0 rgba(224,80,61,0); } 30% { box-shadow: inset 0 0 60px 10px rgba(224,80,61,.55); } }
+.br-board { position: absolute; inset: 0; }
+.br-h { position: absolute; height: auto; pointer-events: none; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 3px 2px rgba(74,50,34,.18)); }
+.br-fx { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+.br-float { position: absolute; transform: translate(-50%, -50%); font-size: clamp(28px, 4vw, 44px); color: #fff; -webkit-text-stroke: 5px #4A3222; paint-order: stroke fill; animation: brFloat .8s ease-out forwards; }
+.br-float.g { color: #F6C85F; } .br-float.b { color: #F29B8D; }
+@keyframes brFloat { 0% { transform: translate(-50%, -20%) scale(.5); opacity: 0; } 20% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; } 100% { transform: translate(-50%, -140%); opacity: 0; } }
+.br-puff { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 3px solid rgba(255,246,223,.9); animation: brPuff .4s ease-out forwards; }
+@keyframes brPuff { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
