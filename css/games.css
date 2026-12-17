@@ -536,6 +536,7 @@
 .dv-tile.b .face { background: linear-gradient(150deg, #4A4A50, #222226 45%, #111113); box-shadow: inset 0 2px 0 rgba(255,255,255,.18), inset 0 -4px 0 rgba(0,0,0,.6), 0 calc(var(--tw) * .08) 0 #050505, 0 calc(var(--tw) * .14) 12px rgba(0,0,0,.55); }
 .dv-tile.w .face { background: linear-gradient(150deg, #FFFDF6, #EDE6D6 55%, #D4CAB4); box-shadow: inset 0 2px 0 #fff, inset 0 -4px 0 rgba(120,100,70,.35), 0 calc(var(--tw) * .08) 0 #A8987A, 0 calc(var(--tw) * .14) 12px rgba(0,0,0,.5); }
 .dv-tile .face b { font-family: Georgia, 'Times New Roman', serif; font-weight: 700; font-size: calc(var(--tw) * .72); line-height: 1; padding-bottom: calc(var(--tw) * .05); border-bottom: calc(var(--tw) * .045) solid currentColor; }
+.dv-tile .face b.two { font-size: calc(var(--tw) * .52); letter-spacing: -.04em; }
 .dv-tile.b .face b { color: #E3B856; text-shadow: 0 1px 0 #7A5A1C; }
 .dv-tile.w .face b { color: #1E1E22; }
 .dv-tile.open { cursor: default; }
@@ -553,7 +554,9 @@
 .dv-q .dot { width: 18px; height: 24px; border-radius: 4px; display: inline-block; }
 .dv-q .dot.b { background: #111; border: 2px solid #C9A45A; } .dv-q .dot.w { background: #F4EEE0; border: 2px solid #C9A45A; }
 .dv-nums { display: flex; gap: clamp(4px, .8vw, 9px); flex-wrap: wrap; justify-content: center; }
-.dv-nums button { width: clamp(34px, 4.6vw, 54px); height: clamp(40px, 5.2vw, 58px); border-radius: 10px; border: 2px solid #4C5D70; background: linear-gradient(#3A4B5E, #273544); color: #fff; font-size: clamp(20px, 2.6vw, 30px); box-shadow: 0 3px 0 #111A24; }
+.dv-nums button { width: clamp(34px, 4.4vw, 52px); height: clamp(40px, 5.2vw, 58px); border-radius: 10px; border: 2px solid #4C5D70; background: linear-gradient(#3A4B5E, #273544); color: #fff; font-size: clamp(20px, 2.6vw, 30px); box-shadow: 0 3px 0 #111A24; }
+.dv-nums button { padding: 0; white-space: nowrap; }
+.dv-nums button[data-n="10"] { font-size: clamp(16px, 2.2vw, 26px); letter-spacing: -.03em; }
 .dv-nums button.on { background: linear-gradient(#FFE9A8, #E9BE55); color: #3A2A10; border-color: #FFF3C9; box-shadow: 0 3px 0 #8E6A20, 0 0 14px rgba(246,215,122,.7); }
 .dv-nums button:active { transform: translateY(2px); box-shadow: 0 1px 0 #111A24; }
 .dv-go { border: 2px solid #C9A45A; border-radius: 12px; padding: 8px 28px; font-size: clamp(17px, 2vw, 22px); color: #2A2216; background: linear-gradient(#FFFDF4, #E6DCC4); box-shadow: 0 4px 0 #8C7A55; }
