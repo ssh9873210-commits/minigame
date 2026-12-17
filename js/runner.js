@@ -17,6 +17,7 @@ const loaders = {
   knight: () => import('./games/knight.js'),
   duel: () => import('./games/duel.js'),
   toast: () => import('./games/toast.js'),
+  davinci: () => import('./games/davinci.js'),
 };
 
 /** 한 라운드 실행: 카운트다운 → 게임 → (완료/시간종료) → onSubmit({score, cleared, time_ms}) */
@@ -36,7 +37,7 @@ async function start({ root, gameIdx, seed, storeKey, onSubmit, preview = false,
   const mod = await loaders[def.id]();
   let startAt = null, done = false, raf = 0;
   const ctx = {
-    seed, def, sfx,
+    seed, def, sfx, storeKey,
     setProgress(t) { progEl.hidden = !t; progEl.textContent = t; },
     elapsed: () => (startAt ? performance.now() - startAt : 0),
     finish(res) { end(res, false); },
@@ -95,7 +96,7 @@ export function recordText(def, r) {
   if (def.id === 'fire' || def.id === 'balloon' || def.id === 'toast') return `<b>${r.score}</b>점`;
   if (def.rank === 'score') return `정답 <b>${r.score}</b>개`;
   if (def.id === 'duel') return r.cleared ? '🏆 <b>고블린 처치!</b>' : `아쉽게 실패 (반격 ${r.score}번)`;
-  return r.cleared ? `기록 <b>${fmtTime(r.time_ms)}</b>` : `아쉽게 미완료 (${def.id === 'stairs' ? '최고 ' + r.score + '칸' : def.id === 'numbers' ? r.score + '까지' : def.id === 'gems' ? '빨간 보석 ' + r.score + '개' : def.id === 'link' ? r.score + '쌍 연결' : def.id === 'knight' ? '몬스터 ' + r.score + '마리' : def.id === 'duel' ? '반격 ' + r.score + '번' : '다음엔 꼭!'})`;
+  return r.cleared ? `기록 <b>${fmtTime(r.time_ms)}</b>` : `아쉽게 미완료 (${def.id === 'stairs' ? '최고 ' + r.score + '칸' : def.id === 'numbers' ? r.score + '까지' : def.id === 'gems' ? '빨간 보석 ' + r.score + '개' : def.id === 'link' ? r.score + '쌍 연결' : def.id === 'knight' ? '몬스터 ' + r.score + '마리' : def.id === 'duel' ? '반격 ' + r.score + '번' : def.id === 'davinci' ? '타일 ' + r.score + '개' : '다음엔 꼭!'})`;
 }
 
 function countdown(stage) {
