@@ -395,7 +395,7 @@
 .du-combo, .du-boss { white-space: nowrap; }
 
 /* ---------- 🍞 토스트집 (선생님이 준 게임 화면 그림 참고: 주문표 레일 · 철판 · 재료 통 · 조립 도마) ---------- */
-.g-toast { display: grid; grid-template-rows: minmax(0, 1.25fr) minmax(0, .85fr) minmax(0, 1.5fr); gap: 6px; padding: 0 10px 10px; color: #4A3222;
+.g-toast { display: grid; grid-template-rows: minmax(0, 1.3fr) minmax(0, .8fr) minmax(0, 1.5fr); gap: 6px; padding: 0 10px 10px; color: #4A3222;
   background: linear-gradient(#F5E6C8 0 30%, #E3D3B8 30% 31%, #CFC9C2 31%); }
 .g-toast button { font-family: inherit; color: #4A3222; touch-action: manipulation; cursor: pointer; }
 .g-toast .shake { animation: shake .35s; }
@@ -422,23 +422,31 @@
 .tk-time { position: relative; height: 16px; border-radius: 8px; background: #5A4636; border: 2px solid #4A3222; overflow: hidden; }
 .tk-time i { position: absolute; inset: 0; transform-origin: left; }
 .tk-time b { position: absolute; inset: 0; text-align: center; font-weight: 400; font-size: 11px; line-height: 13px; color: #fff; -webkit-text-stroke: 2.5px #4A3222; paint-order: stroke fill; }
-.tk-list { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; font-size: clamp(12px, 1.45vw, 17px); line-height: 1.15; }
+.tk-body { flex: 1; min-height: 0; display: flex; gap: 4px; }
+.tk-pic { position: relative; flex: 0 0 44%; min-height: 0; border-radius: 8px; background: radial-gradient(ellipse at 50% 85%, rgba(201,140,85,.35), transparent 70%); }
+.tk-pic .ts-stack { bottom: 3px; }
+.tk-list { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; font-size: clamp(12px, 1.45vw, 17px); line-height: 1.15; }
 .tk-list li { display: flex; align-items: center; gap: 5px; white-space: nowrap; min-height: 0; }
 .tk-list img { width: clamp(18px, 2.4vw, 28px); height: clamp(14px, 1.9vw, 22px); object-fit: contain; flex: none; }
-.tk-list em { font-style: normal; font-size: .8em; }
+.tk-list li.bb { font-weight: 700; }
+.tk-list small { font-size: .78em; color: #9B6A3E; margin-left: 2px; }
 .tk-sub { align-self: center; border: 0; border-radius: 9px; padding: 3px 14px; background: linear-gradient(#7FB2EA, #4C86C9); color: #fff !important; font-size: clamp(13px, 1.5vw, 17px); box-shadow: 0 3px 0 #2F5D93; }
 .ts-tk.hurry .tk-sub { background: linear-gradient(#F08A7A, #D24A37); box-shadow: 0 3px 0 #923023; }
 .tk-sub:active { transform: translateY(2px); box-shadow: 0 1px 0 #2F5D93; }
 /* 철판 */
-.ts-grill-row { display: flex; gap: 10px; min-height: 0; align-items: stretch; }
-.ts-grill { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 10px; border-radius: 14px; border: 5px solid #A9A9B0; background: radial-gradient(ellipse at 40% 30%, #5B5B60, #38383D 70%); box-shadow: inset 0 0 18px rgba(0,0,0,.5), 0 4px 0 #77777E; min-height: 0; }
+.ts-grill { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 10px; border-radius: 14px; border: 5px solid #A9A9B0; background: radial-gradient(ellipse at 40% 30%, #5B5B60, #38383D 70%); box-shadow: inset 0 0 18px rgba(0,0,0,.5), 0 4px 0 #77777E; min-height: 0; }
 .ts-zone { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; cursor: pointer; }
 .ts-zone + .ts-zone { border-left: 2px dashed rgba(255,255,255,.22); }
 .ts-zone .zi { position: relative; flex: 1; width: 100%; min-height: 0; }
 .ts-zone .zi img { position: absolute; inset: 4px 10%; width: 80%; height: calc(100% - 8px); object-fit: contain; }
 .ts-zone .zi img.raw.egg { filter: saturate(.35) brightness(1.15); opacity: .85; }
 .ts-zone .zi img.raw.bacon { filter: hue-rotate(-10deg) saturate(.5) brightness(1.4); }
-.ts-zone .pat { position: absolute; left: 50%; top: 45%; width: 18%; aspect-ratio: 1.3; transform: translate(-50%, -50%) rotate(-8deg); background: linear-gradient(#FFF1A8, #F5D35A); border: 2px solid #B98C2A; border-radius: 4px; z-index: 1; }
+.ts-zone .zi img.raw.bread { opacity: 1; }
+.g-toast.dragging .ts-zone.empty { background: rgba(246,200,95,.12); }
+.ts-zone.over { background: rgba(246,200,95,.35) !important; box-shadow: inset 0 0 0 3px #F6C85F; border-radius: 10px; }
+.ts-cut.over { box-shadow: inset 0 0 0 4px #F6C85F, 0 4px 0 #6E4429; }
+.ts-ghost { position: absolute; width: clamp(70px, 9vw, 110px); transform: translate(-50%, -60%) rotate(-6deg); filter: drop-shadow(0 8px 6px rgba(0,0,0,.35)); pointer-events: none; z-index: 9; }
+.ts-zone .pat { position: absolute; left: 50%; top: 45%; width: 18%; animation: patIn .3s cubic-bezier(.3,1.6,.6,1); aspect-ratio: 1.3; transform: translate(-50%, -50%) rotate(-8deg); background: linear-gradient(#FFF1A8, #F5D35A); border: 2px solid #B98C2A; border-radius: 4px; z-index: 1; }
 .ts-zone .zl { color: #fff; font-size: clamp(12px, 1.4vw, 16px); text-shadow: 0 2px 0 #222; }
 .ts-zone.empty .zl { color: rgba(255,255,255,.35); text-shadow: none; }
 .ts-zone .zr { position: absolute; right: 6%; bottom: 22px; width: clamp(40px, 4.6vw, 54px); aspect-ratio: 1; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; z-index: 2;
@@ -452,23 +460,26 @@
 .ts-zone.burnt .zi img { filter: brightness(.3) sepia(.7); }
 .ts-zone.burnt .zr { background: radial-gradient(circle, #2E2E33 60%, transparent 61%), #111; }
 @keyframes tsReady { to { transform: scale(1.05); } }
-.ts-butter { flex: none; width: clamp(90px, 11vw, 130px); border: 3px solid #4A3222; border-radius: 16px; background: #EDEDF0; box-shadow: 0 4px 0 #4A3222; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; font-size: clamp(12px, 1.4vw, 16px); line-height: 1.15; }
-.ts-butter img { width: 92%; }
-.ts-butter.press, .ts-butter:active { transform: translateY(3px); box-shadow: 0 1px 0 #4A3222; }
+@keyframes patIn { from { transform: translate(-50%, -160%) rotate(-30deg); opacity: 0; } }
 /* 아래: 재료 통 + 조립 도마 */
 .ts-low { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 10px; min-height: 0; }
-.ts-bins { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px; border-radius: 14px; background: linear-gradient(#B7B7BD, #9B9BA2); box-shadow: inset 0 2px 0 rgba(255,255,255,.5), 0 4px 0 #77777E; min-height: 0; }
+.ts-bins { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px; border-radius: 14px; background: linear-gradient(#B7B7BD, #9B9BA2); box-shadow: inset 0 2px 0 rgba(255,255,255,.5), 0 4px 0 #77777E; min-height: 0; }
 .ts-bin { position: relative; min-height: 0; border: 3px solid #8A8A92; border-radius: 12px; background: linear-gradient(#E9E9EC, #CFCFD4); box-shadow: inset 0 3px 6px rgba(0,0,0,.25); padding: 4px 4px 20px; display: flex; align-items: center; justify-content: center; }
 .ts-bin img { max-width: 92%; max-height: 100%; object-fit: contain; }
 .ts-bin span { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); white-space: nowrap; background: #FFF6DF; border: 2px solid #4A3222; border-radius: 999px; padding: 0 9px; font-size: clamp(12px, 1.35vw, 16px); line-height: 1.5; }
+.ts-bin.drag { touch-action: none; border-color: #C9772E; background: linear-gradient(#F6E7D6, #E3C9AC); }
+.ts-bin em { position: absolute; right: 3px; top: 1px; font-style: normal; font-size: clamp(12px, 1.4vw, 16px); }
+.ts-legend { display: grid; place-items: center; text-align: center; font-size: clamp(11px, 1.2vw, 14px); line-height: 1.25; color: #4A3222; background: rgba(255,246,223,.7); border: 2px dashed #C9772E; border-radius: 12px; }
+.ts-legend em { font-style: normal; }
 .ts-bin.press, .ts-bin:active { transform: translateY(2px) scale(.97); }
 .ts-board { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 8px; min-height: 0; }
 .ts-cut { position: relative; border-radius: 16px; border: 3px solid #8B5A3C; background: url(../img/grain.png) 0 0 / 128px, linear-gradient(160deg, #E2B07A, #C98C55); box-shadow: inset 0 0 0 4px #EBC08F, 0 4px 0 #6E4429; overflow: hidden; min-height: 0; }
 .ts-stack { position: absolute; left: 50%; bottom: 34px; width: 0; height: 0; }
 .ts-stack .lay { position: absolute; left: 0; height: auto; filter: drop-shadow(0 2px 1px rgba(74,50,34,.35)); }
+.ts-stack .jam { filter: none; }
 .ts-stack .lay.new { animation: layIn .16s ease-out; }
 @keyframes layIn { from { transform: translateY(-14px); opacity: .3; } }
-.ts-chips { position: absolute; left: 6px; right: 6px; bottom: 5px; display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
+.ts-chips { position: absolute; z-index: 20; left: 6px; right: 6px; bottom: 5px; display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
 .ts-chips span { background: rgba(255,246,223,.92); border-radius: 6px; padding: 0 5px; font-size: 11px; line-height: 1.5; white-space: nowrap; }
 .ts-hint { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(74,50,34,.55); font-size: clamp(14px, 1.6vw, 18px); }
 .ts-side { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
@@ -494,11 +505,11 @@
 @media (max-aspect-ratio: 1/1) {
   .g-toast { grid-template-rows: auto auto auto; overflow-y: auto; padding-bottom: 14px; }
   .ts-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
-  .ts-rail, .ts-grill-row, .ts-low { min-height: auto; }
-  .ts-tk { min-height: 176px; }
+  .ts-rail, .ts-grill, .ts-low { min-height: auto; }
+  .ts-tk { min-height: 190px; }
   .ts-combo { right: 12px; top: 40%; }
-  .ts-grill-row { height: 118px; }
+  .ts-grill { height: 118px; }
   .ts-low { grid-template-columns: 1fr; }
-  .ts-bins { height: 190px; }
+  .ts-bins { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); height: 270px; }
   .ts-board { height: 250px; }
 }
