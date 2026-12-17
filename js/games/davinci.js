@@ -14,7 +14,7 @@ export function makeTiles(seed) {
   const nb = [4, 5, 6][Math.floor(r() * 3)];
   const pickC = (c, k) => shuffle(r, [...Array(MAXN + 1).keys()]).slice(0, k).map((n) => ({ n, c }));
   const tiles = [...pickC('b', nb), ...pickC('w', N - nb)].sort((a, b) => a.n - b.n || (a.c === 'b' ? -1 : 1));
-  const open = shuffle(r, [...Array(N).keys()]).slice(0, OPEN0);
+  const open = shuffle(r, [3, 4, 5]).slice(0, OPEN0); // 힌트: 가운데쯤(4~6번째) 타일 하나를 펼쳐 둠
   return { tiles, open };
 }
 
