@@ -5,7 +5,7 @@
 import { rng, shuffle } from '../rng.js';
 import { burst } from '../fx.js';
 
-const N = 10, OPEN0 = 2, WAIT_MS = 8000;
+const N = 10, OPEN0 = 1, WAIT_MS = 8000;
 
 /** 타일 10개 (정렬됨) + 처음부터 펼쳐 둘 타일 번호 */
 export function makeTiles(seed) {
@@ -48,7 +48,7 @@ export default function create(stage, ctx) {
   const $ = (s) => stage.querySelector(s);
   const tileEls = [...stage.querySelectorAll('.dv-tile')], numEls = [...stage.querySelectorAll('.dv-nums button')];
   const qEl = $('.dv-q'), goEl = $('.dv-go'), padEl = $('.dv-pad'), waitEl = $('.dv-wait'), waitBar = waitEl.querySelector('i'), waitTx = waitEl.querySelector('span');
-  const progress = () => ctx.setProgress(`🎴 ${opened.filter(Boolean).length} / ${N}`);
+  const progress = () => ctx.setProgress(`맞힌 타일 ${opened.filter(Boolean).length} / ${N}`);
 
   function refresh() {
     tileEls.forEach((el, i) => el.classList.toggle('sel', i === sel));

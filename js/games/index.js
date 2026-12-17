@@ -2,6 +2,8 @@
 // 계단 오르기 아이콘 (사다리 이모지 대신 직접 그린 계단)
 const STAIRS_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="53" width="22" height="10" rx="2.5" fill="#c8874a" stroke="#5d3a1a" stroke-width="2.5"/><rect x="6" y="54.5" width="18" height="3" rx="1.5" fill="#f3d7a6"/><rect x="18" y="43" width="22" height="10" rx="2.5" fill="#c8874a" stroke="#5d3a1a" stroke-width="2.5"/><rect x="20" y="44.5" width="18" height="3" rx="1.5" fill="#f3d7a6"/><rect x="32" y="33" width="22" height="10" rx="2.5" fill="#c8874a" stroke="#5d3a1a" stroke-width="2.5"/><rect x="34" y="34.5" width="18" height="3" rx="1.5" fill="#f3d7a6"/><rect x="42" y="23" width="22" height="10" rx="2.5" fill="#c8874a" stroke="#5d3a1a" stroke-width="2.5"/><rect x="44" y="24.5" width="18" height="3" rx="1.5" fill="#f3d7a6"/><rect x="28" y="13" width="22" height="10" rx="2.5" fill="#c8874a" stroke="#5d3a1a" stroke-width="2.5"/><rect x="30" y="14.5" width="18" height="3" rx="1.5" fill="#f3d7a6"/><circle cx="34" cy="5" r="6.5" fill="#e2a868" stroke="#5d3a1a" stroke-width="2"/><circle cx="29" cy="0.5" r="2.4" fill="#e2a868" stroke="#5d3a1a" stroke-width="1.6"/><circle cx="39" cy="0.5" r="2.4" fill="#e2a868" stroke="#5d3a1a" stroke-width="1.6"/><circle cx="31.8" cy="4.5" r="1.1" fill="#3b2412"/><circle cx="36.2" cy="4.5" r="1.1" fill="#3b2412"/><ellipse cx="34" cy="7.6" rx="2" ry="1.4" fill="#fff3e0"/><path d="M28 -0.5 Q34 -9 41 -1 Q34 -3 28 -0.5Z" fill="#e53935" stroke="#7a1414" stroke-width="1.2"/><circle cx="41.5" cy="-1.5" r="1.8" fill="#fff"/><path d="M12 50 L16 46 M26 40 L30 36 M40 30 L44 26" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/></svg>';
 
+const DAVINCI_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="10" width="26" height="40" rx="5" fill="#2A2A2E" stroke="#111" stroke-width="2.5"/><rect x="6" y="46" width="26" height="6" rx="3" fill="#0A0A0A"/><text x="19" y="39" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="24" fill="#E3B856">3</text><rect x="13" y="42" width="12" height="2.6" fill="#E3B856"/><rect x="32" y="14" width="26" height="40" rx="5" fill="#FBF7EC" stroke="#8C7A55" stroke-width="2.5"/><rect x="32" y="50" width="26" height="6" rx="3" fill="#B3A486"/><text x="45" y="43" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="24" fill="#1E1E22">7</text><rect x="39" y="46" width="12" height="2.6" fill="#1E1E22"/></svg>';
+
 export const GAMES = [
   { id: 'spot', title: '틀린 그림 찾기', emoji: '🔍', limitMs: 120000, rank: 'score',
     countPts: [[10, 5], [9, 4], [7, 3], [5, 2]], noRank: true, // 찾은 개수로 점수 (등수 없이 점수만 표시)
@@ -35,7 +37,7 @@ export const GAMES = [
     rules: ['고블린이 공격할 곳(상단·중단·하단)을 순서대로 알려 줘요.', '순서를 기억해 제한 시간 안에 차례로 방어하세요.', '틀리거나 시간 안에 못 고르면 맞고, 처음부터 다시!', '모두 막으면 반격! 5번 반격하면 승리. (막을 공격 3→4→5→5→6개)', '시간 안에 잡으면 4점, 못 잡으면 1점! 제한 시간은 2분.'] },
   { id: 'toast', title: '토스트집', emoji: '🍞', limitMs: 180000, rank: 'score',
     rules: ['주문표와 같은 토스트를 도마에 쌓아요.\n빵은 맨 아래·맨 위, 속재료는 순서 상관없어요.', '🔥 식빵·달걀·베이컨은 철판으로 끌어다 놓아 구워요.\n식빵이 구워지는 동안 버터를 올리면 버터 식빵! 오래 두면 타요.', '다 만들면 그 주문 번호로 제출!\n성공 +점수, 틀리거나 늦으면 -점수', '주문은 최대 4개, 제한 시간은 3분!'] },
-  { id: 'davinci', title: '다빈치 코드', emoji: '🎴', limitMs: 180000, rank: 'clearTime', endAfter: 15,
+  { id: 'davinci', title: '다빈치 코드', emoji: DAVINCI_ICON, limitMs: 180000, rank: 'clearTime', endAfter: 15,
     rules: ['0~9 흰·검 타일 20개 중 10개가 놓여 있어요.\n(학생마다 배치가 달라요)', '왼쪽부터 작은 숫자 순! 같은 숫자면 검은색이 왼쪽.', '세워진 타일을 누르고 숫자를 골라 추리하세요.\n틀리면 8초 동안 쉬어요.', '10개를 모두 맞히면 성공! 빨리 맞힐수록 높은 순위, 제한 시간은 3분!'] },
 ];
 
