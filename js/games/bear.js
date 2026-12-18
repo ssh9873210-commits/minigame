@@ -31,7 +31,7 @@ export function makeSchedule(seed) {
       out.push({ t: Math.round(t), i, bad, stay });
       busy[i] = t + STEP * 3 + stay + STEP * 3 + 250;
     }
-    t += (720 - 360 * p) * (0.7 + r() * 0.6);
+    t += (600 - 300 * p) * (0.7 + r() * 0.6); // 곰이 나오는 간격 (예전보다 20% 자주)
   }
   return out;
 }
