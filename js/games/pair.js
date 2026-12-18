@@ -1,7 +1,7 @@
 // 🃏 망글곰 짝 맞추기: 카드 20장(망글곰 표정 10쌍)에서 같은 그림 짝을 모두 찾기
 // - 처음 10초 동안 카드를 모두 보여 줌 → 뒤집은 뒤 두 장씩 열어 짝 찾기
 // - 짝이 아니면 2초 동안 쉬기 (그동안 두 장이 열린 채로 보임)
-// - 카드 배치는 시드로 정해져 모든 학생이 같음. 빨리 다 찾을수록 높은 순위
+// - 카드 배치는 학생마다 다름(기기에 시드 저장 → 새로고침해도 같은 배치). 빨리 다 찾을수록 높은 순위
 // - 그림은 선생님이 준 망글곰 카드 10종·게임 화면 그림에서 잘라 씀 (img/pair)
 import { rng, shuffle } from '../rng.js';
 
@@ -14,8 +14,18 @@ export function makeDeck(seed) {
   return shuffle(r, [...Array(PAIRS).keys(), ...Array(PAIRS).keys()]);
 }
 
+// 학생마다 다른 배치: 이 판의 저장 키가 있으면 기기에 시드를 저장해 새로고침해도 같은 배치
+function mySeed(ctx) {
+  const key = ctx.storeKey && ctx.storeKey + '_pr';
+  const saved = key && Number(localStorage.getItem(key));
+  if (saved) return saved;
+  const s = (Math.random() * 2 ** 31) | 0 || 1;
+  if (key) localStorage.setItem(key, String(s));
+  return s;
+}
+
 export default function create(stage, ctx) {
-  const deck = makeDeck(ctx.seed);
+  const deck = makeDeck(mySeed(ctx));
   stage.classList.add('g-pair');
   stage.innerHTML = `<div class="pr-msg" hidden><span></span><i></i></div>
     <div class="pr-board">${deck.map((k, i) => `<button class="pr-card up" data-i="${i}" aria-label="카드 ${i + 1}"><span class="in"><span class="back">${PAW}</span><span class="face"><img src="${IMG(k)}" alt="" draggable="false"></span></span></button>`).join('')}</div>`;
