@@ -590,7 +590,7 @@
 .pr-card .back { display: grid; place-items: center; background: linear-gradient(160deg, #F8DE9A, #F0C96E); border: 3px solid #8C5F38; box-shadow: inset 0 0 0 calc(var(--cw) * .045) #F8DE9A, inset 0 0 0 calc(var(--cw) * .045 + 2px) rgba(140,95,56,.45); }
 .pr-card .back::after { content: ''; position: absolute; inset: calc(var(--cw) * .07); border: 2px dashed rgba(140,95,56,.45); border-radius: calc(var(--cw) * .06); }
 .pr-card .back svg { width: 34%; max-height: 50%; }
-.pr-card .face { transform: rotateY(180deg); background: #ECDEC8; border: 3px solid #8C5F38; display: flex; align-items: center; justify-content: center; }
+.pr-card .face { transform: rotateY(180deg); background: #FBF1DE; border: 3px solid #8C5F38; display: flex; align-items: center; justify-content: center; }
 .pr-card .face img { width: 100%; height: 100%; object-fit: contain; }
 .pr-card:not(.up):hover .back { filter: brightness(1.05); }
 .pr-card:not(.up):active .in { transform: scale(.96); }
