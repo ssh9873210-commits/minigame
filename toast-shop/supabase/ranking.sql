@@ -66,3 +66,20 @@ revoke all on function public.toast_admin_clear(text) from public;
 grant execute on function public.toast_submit(text, integer, integer, integer) to anon, authenticated;
 grant execute on function public.toast_top(integer) to anon, authenticated;
 grant execute on function public.toast_admin_clear(text) to anon, authenticated;
+
+-- 선생님용 한 줄 삭제 (오락실 관리자 비밀번호로 확인)
+create or replace function public.toast_admin_delete(p_admin text, p_nickname text)
+returns integer language plpgsql security definer set search_path = public, extensions as $$
+declare s arcade_settings; n integer;
+begin
+  select * into s from arcade_settings where id = 1;
+  if s.admin_hash <> crypt(coalesce(p_admin,''), s.admin_hash) then
+    perform pg_sleep(0.6);
+    raise exception 'bad_admin';
+  end if;
+  delete from toast_ranking where nickname = p_nickname;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke all on function public.toast_admin_delete(text, text) from public;
+grant execute on function public.toast_admin_delete(text, text) to anon, authenticated;
