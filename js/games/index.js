@@ -4,6 +4,9 @@ const STAIRS_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><re
 
 const DAVINCI_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="10" width="26" height="40" rx="5" fill="#2A2A2E" stroke="#111" stroke-width="2.5"/><rect x="6" y="46" width="26" height="6" rx="3" fill="#0A0A0A"/><text x="19" y="39" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="24" fill="#E3B856">3</text><rect x="13" y="42" width="12" height="2.6" fill="#E3B856"/><rect x="32" y="14" width="26" height="40" rx="5" fill="#FBF7EC" stroke="#8C7A55" stroke-width="2.5"/><rect x="32" y="50" width="26" height="6" rx="3" fill="#B3A486"/><text x="45" y="43" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="24" fill="#1E1E22">7</text><rect x="39" y="46" width="12" height="2.6" fill="#1E1E22"/></svg>';
 
+// 카드 맞추기 아이콘: 같은 망글곰 그림이 그려진 카드 두 장
+const PAIR_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true">' + [[-10, 1, 14], [10, 31, 10]].map(([r, x, y]) => `<g transform="rotate(${r} ${x + 16} ${y + 20})"><rect x="${x}" y="${y}" width="32" height="40" rx="5" fill="#FBF1DE" stroke="#8C5F38" stroke-width="2.5"/><image href="img/pair/b7.webp" x="${x + 2}" y="${y + 3}" width="28" height="34" preserveAspectRatio="xMidYMid meet"/></g>`).join('') + '</svg>';
+
 export const GAMES = [
   { id: 'spot', title: '틀린 그림 찾기', emoji: '🔍', limitMs: 120000, rank: 'score',
     countPts: [[10, 5], [9, 4], [7, 3], [5, 2]], noRank: true, // 찾은 개수로 점수 (등수 없이 점수만 표시)
@@ -43,7 +46,7 @@ export const GAMES = [
     rules: ['구멍에서 나쁜곰과 착한 망글곰이 튀어나와요.', '화난 나쁜곰을 때리면 +1점!', '웃는 착한 망글곰을 때리면 -1점!', '뒤로 갈수록 더 빨라져요!'],
     // 설명 화면 맨 위에 보여 줄 그림 (나쁜곰 · 망글곰 구별)
     rulesArt: '<div class="rart-c bad"><img src="img/bear/bad_in5.webp" alt=""><b>나쁜곰</b><span>때려요! +1점</span></div><div class="rart-c good"><img src="img/bear/good_in5.webp" alt=""><b>착한 망글곰</b><span>때리면 -1점</span></div>' },
-  { id: 'pair', title: '카드 맞추기', emoji: '<img class="emo" src="img/pair/b7.webp" alt="" style="border-radius:4px">', limitMs: 120000, rank: 'clearTime', endAfter: 15,
+  { id: 'pair', title: '카드 맞추기', emoji: PAIR_ICON, limitMs: 120000, rank: 'clearTime', endAfter: 15,
     rules: ['처음 15초 동안 카드 20장을 모두 보여 줘요. 잘 기억하세요!', '카드 두 장을 뒤집어 같은 망글곰 얼굴을 찾아요.', '짝이 아니면 2초 동안 쉬어요.', '10쌍을 모두 찾으면 성공!'] },
 ];
 
