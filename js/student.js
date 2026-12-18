@@ -98,6 +98,7 @@ function render() {
       runnerRound = s.round;
       runner = runGame({
         root: $('play'), gameIdx: s.game, seed: s.seed, fast: !!s.fast, storeKey: `mg_start_${me.room_code}_${s.round}`,
+        net: GAMES[s.game].id === 'vote' ? { vote: (q, pick) => B.vote({ room_code: me.room_code, round: s.round, player_id: me.id, q, pick }), tally: (q) => B.tally(me.room_code, s.round, q) } : null,
         onSubmit: async (res) => {
           localStorage.setItem(doneKey(s.round), JSON.stringify(res));
           const row = { room_code: me.room_code, round: s.round, player_id: me.id, score: res.score, cleared: res.cleared, time_ms: res.time_ms };

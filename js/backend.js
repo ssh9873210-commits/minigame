@@ -3,6 +3,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 /*
  통신 최소화 설계
  - 학생: 입장 시 1~2회 요청 + mg_rooms 한 행만 실시간 구독 + 라운드당 결과 1회 전송
+ - 다수결 게임만: 학생이 문제마다 선택 1회 저장(mg_votes) + 결과 공개 때 집계 1~2회 조회
  - 선생님: mg_players / mg_results 실시간 구독, 라운드 종료 시 결과 1회 조회 + 점수 1회 일괄 저장 + 방 상태 1회 갱신
  - 순위표/누적점수는 방 상태(state JSON)에 담아 보내므로 학생은 별도 조회가 필요 없음
 */
@@ -66,6 +67,25 @@ class SupabaseBackend {
       .subscribe();
     return () => this.sb.removeChannel(ch);
   }
+  // 다수결 게임: 문제마다 선택 1개 (바꾸면 덮어씀)
+  async vote(v) {
+    const { error } = await this.sb.from('mg_votes').upsert(v, { onConflict: 'room_code,round,player_id,q' });
+    if (error) throw error;
+  }
+  async tally(code, round, q) {
+    const { data, error } = await this.sb.from('mg_votes').select('pick').eq('room_code', code).eq('round', round).eq('q', q);
+    if (error) throw error; const c = [0, 0]; for (const r of data) c[r.pick]++; return c;
+  }
+  async listVotes(code, round) {
+    const { data, error } = await this.sb.from('mg_votes').select('player_id,q,pick').eq('room_code', code).eq('round', round);
+    if (error) throw error; return data;
+  }
+  onVotes(code, cb) {
+    const ch = this.sb.channel('votes-' + code)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'mg_votes', filter: 'room_code=eq.' + code }, (p) => p.new && cb(p.new))
+      .subscribe();
+    return () => this.sb.removeChannel(ch);
+  }
 }
 
 // ---------- 로컬 테스트 모드 (localStorage + BroadcastChannel) ----------
@@ -87,7 +107,7 @@ class LocalBackend {
     const rows = this._t('rooms').filter((r) => r.code !== code);
     const row = { code, state, created_at: new Date().toISOString() };
     rows.push(row); this._w('rooms', rows);
-    for (const t of ['players', 'results']) this._w(t, this._t(t).filter((r) => r.room_code !== code));
+    for (const t of ['players', 'results', 'votes']) this._w(t, this._t(t).filter((r) => r.room_code !== code));
     return row;
   }
   async setState(code, state) {
@@ -118,6 +138,13 @@ class LocalBackend {
   }
   async listResults(code, round) { return this._t('results').filter((r) => r.room_code === code && r.round === round); }
   onResults(code, cb) { return this._sub((m) => m.table === 'results' && m.row.room_code === code && cb(m.row)); }
+  async vote(v) {
+    const rows = this._t('votes').filter((x) => !(x.room_code === v.room_code && x.round === v.round && x.player_id === v.player_id && x.q === v.q));
+    rows.push(v); this._w('votes', rows); this._change({ table: 'votes', row: v });
+  }
+  async tally(code, round, q) { const c = [0, 0]; for (const r of this._t('votes')) if (r.room_code === code && r.round === round && r.q === q) c[r.pick]++; return c; }
+  async listVotes(code, round) { return this._t('votes').filter((r) => r.room_code === code && r.round === round); }
+  onVotes(code, cb) { return this._sub((m) => m.table === 'votes' && m.row.room_code === code && cb(m.row)); }
 }
 
 let _backend;

@@ -49,6 +49,9 @@ export const GAMES = [
     rulesArt: '<div class="rart-c bad"><img src="img/bear/bad_in5.webp" alt=""><b>나쁜곰</b><span>때려요! +1점</span></div><div class="rart-c good"><img src="img/bear/good_in5.webp" alt=""><b>착한 망글곰</b><span>때리면 -1점</span></div>' },
   { id: 'pair', title: '카드 맞추기', emoji: PAIR_ICON, limitMs: 120000, rank: 'clearTime', endAfter: 15,
     rules: ['처음 15초 동안 카드 20장을 모두 보여 줘요. 잘 기억하세요!', '카드 두 장을 뒤집어 같은 망글곰 얼굴을 찾아요.', '짝이 아니면 2초 동안 쉬어요.', '10쌍을 모두 찾으면 성공!'] },
+  { id: 'vote', title: '다수결 게임', emoji: '🗳️', limitMs: 65000, rank: 'score', noRank: true,
+    countPts: [[6, 5], [5, 4], [3, 3], [1, 2]], // 다수결에 든 횟수로 점수 (6번 5점 · 5번 4점 · 3~4번 3점 · 1~2번 2점 · 0번 1점)
+    rules: ['질문마다 둘 중 하나를 골라요.', '반에서 더 많이 고른 쪽에 있으면 +1점! (동점이면 모두 0점)', '앞의 3문제는 5초 안에 빨리!\n뒤의 3문제는 8초 동안 고민해서!', '6문제가 끝나면 다수결에 든 횟수로 점수를 받아요.'] },
 ];
 
 // 괄호 속 짧은 말은 한 줄에 붙여 보여주기 (줄바꿈 방지 공백). 규칙 속 \n = 줄바꿈
