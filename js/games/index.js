@@ -44,7 +44,7 @@ export const GAMES = [
     // 설명 화면 맨 위에 보여 줄 그림 (나쁜곰 · 망글곰 구별)
     rulesArt: '<div class="rart-c bad"><img src="img/bear/bad_in5.webp" alt=""><b>나쁜곰</b><span>때려요! +1점</span></div><div class="rart-c good"><img src="img/bear/good_in5.webp" alt=""><b>착한 망글곰</b><span>때리면 -1점</span></div>' },
   { id: 'pair', title: '망글곰 짝 맞추기', emoji: '<img class="emo" src="img/pair/b7.webp" alt="" style="border-radius:4px">', limitMs: 120000, rank: 'clearTime', endAfter: 15,
-    rules: ['처음 10초 동안 카드 20장을 모두 보여 줘요. 잘 기억하세요!', '카드 두 장을 뒤집어 같은 망글곰 얼굴을 찾아요.', '짝이 아니면 2초 동안 쉬어요.', '10쌍을 모두 찾으면 성공!'] },
+    rules: ['처음 15초 동안 카드 20장을 모두 보여 줘요. 잘 기억하세요!', '카드 두 장을 뒤집어 같은 망글곰 얼굴을 찾아요.', '짝이 아니면 2초 동안 쉬어요.', '10쌍을 모두 찾으면 성공!'] },
 ];
 
 // 괄호 속 짧은 말은 한 줄에 붙여 보여주기 (줄바꿈 방지 공백). 규칙 속 \n = 줄바꿈

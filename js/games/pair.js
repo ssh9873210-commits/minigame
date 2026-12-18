@@ -1,11 +1,11 @@
 // 🃏 망글곰 짝 맞추기: 카드 20장(망글곰 표정 10쌍)에서 같은 그림 짝을 모두 찾기
-// - 처음 10초 동안 카드를 모두 보여 줌 → 뒤집은 뒤 두 장씩 열어 짝 찾기
+// - 처음 15초 동안 카드를 모두 보여 줌 → 뒤집은 뒤 두 장씩 열어 짝 찾기
 // - 짝이 아니면 2초 동안 쉬기 (그동안 두 장이 열린 채로 보임)
 // - 카드 배치는 학생마다 다름(기기에 시드 저장 → 새로고침해도 같은 배치). 빨리 다 찾을수록 높은 순위
 // - 그림은 선생님이 준 망글곰 카드 10종·게임 화면 그림에서 잘라 씀 (img/pair)
 import { rng, shuffle } from '../rng.js';
 
-const PAIRS = 10, SHOW_MS = 10000, WAIT_MS = 2000;
+const PAIRS = 10, SHOW_MS = 15000, WAIT_MS = 2000;
 const IMG = (k) => `img/pair/b${k + 1}.webp`;
 const PAW = '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#A9784C"><ellipse cx="32" cy="41" rx="13" ry="11"/><ellipse cx="15" cy="28" rx="5.5" ry="7" transform="rotate(-20 15 28)"/><ellipse cx="25" cy="18" rx="5.5" ry="7.5" transform="rotate(-6 25 18)"/><ellipse cx="39" cy="18" rx="5.5" ry="7.5" transform="rotate(6 39 18)"/><ellipse cx="49" cy="28" rx="5.5" ry="7" transform="rotate(20 49 28)"/></g></svg>';
 
