@@ -71,24 +71,24 @@ inp(ell(507,195,19,20), noise=1.5); Z('하늘의 보라 나비 사라짐',507,19
 # 2 새집 빨간 지붕 → 파랑
 m=boxm(895,180,985,222)&((Hh<14)|(Hh>235))&(S>90)
 m=nd.binary_dilation(m,iterations=1)&boxm(895,180,985,222)&(S>50)
-h=HSV.copy(); h[...,0][m]=150; a[m]=rgb(h)[m]; Z('새집 지붕 빨강 → 파랑',940,200)
+h=HSV.copy(); h[...,0][m]=22; a[m]=rgb(h)[m]; Z('새집 지붕 빨강 → 주황',940,200)
 # 3 표지판 글씨 사라짐
-m=boxm(449,351,518,379)&(V<150); m=nd.binary_dilation(m,iterations=2)&boxm(447,349,520,381)
-hfill(m, 3); Z('표지판 "망글 숲" 글씨 사라짐',483,365,44,28)
+m=boxm(497,351,518,379)&(V<150); m=nd.binary_dilation(m,iterations=2)&boxm(495,349,520,381)
+hfill(m, 3); Z('표지판 "숲" 글자 사라짐',507,365,26,28)
 # 4 오리 사라짐
 d=np.abs(A-np.array([170,205,205])).sum(2)
 m=ell(192,514,24,22)&(d>70); m=nd.binary_fill_holes(nd.binary_closing(m,iterations=2)); m=nd.binary_dilation(m,iterations=2)
 hfill(m, 3); Z('냇물의 오리 사라짐',192,514)
 # 5 큰 버섯 흰 점 사라짐
-m=boxm(52,640,132,681)&(A[...,0]>215)&(A[...,1]>165)&(A[...,0]-A[...,1]<75)
+m=boxm(52,640,94,681)&(A[...,0]>215)&(A[...,1]>165)&(A[...,0]-A[...,1]<75)
 m=nd.binary_dilation(m,iterations=3)&boxm(50,638,134,683)&(V>110)
-inp(m, noise=2.5); Z('빨간 버섯 흰 점 사라짐',92,660,40,30)
+inp(m, noise=2.5); Z('빨간 버섯 왼쪽 흰 점 사라짐',78,660,32,30)
 # 6 맨 위 책 초록 → 빨강
 m=boxm(300,630,375,665)&(Hh>60)&(Hh<120)&(S>45)
-h=HSV.copy(); h[...,0][m]=(h[...,0][m]-90)%256; h[...,1][m]=np.minimum(255,h[...,1][m]*1.25); a[m]=rgb(h)[m]; Z('맨 위 책 초록 → 보라',335,642)
+h=HSV.copy(); h[...,0][m]=145; a[m]=rgb(h)[m]; Z('맨 위 책 초록 → 파랑',335,642)
 # 7 곰 스카프 초록 → 파랑
 m=boxm(700,476,834,530)&(Hh>45)&(Hh<125)&(S>35)
-h=HSV.copy(); h[...,0][m]=148; a[m]=rgb(h)[m]; Z('망글곰 스카프 초록 → 파랑',762,500,50,26)
+h=HSV.copy(); h[...,0][m]=122; a[m]=rgb(h)[m]; Z('망글곰 스카프 초록 → 청록',762,500,50,26)
 # 8 여우 꼬리 끝 흰색 → 주황
 m=boxm(980,455,1025,495)&(A.min(2)>150)&(S<90)
 lab,n=nd.label(m); sz=nd.sum(m,lab,range(1,n+1)); m=lab==1+int(np.argmax(sz))
@@ -103,7 +103,7 @@ a[m]=np.array([250,214,96])*lum; Z('풀밭 보라 나비 → 노랑',988,572,28,
 # 10 위쪽 튤립 빨강 → 노랑
 m=boxm(1148,628,1188,682)&((Hh<16)|(Hh>232))&(S>60)
 m=nd.binary_dilation(m,iterations=1)&boxm(1148,628,1188,682)&(S>40)&((Hh<25)|(Hh>225))
-h=HSV.copy(); h[...,0][m]=36; h[...,2][m]=np.minimum(255,h[...,2][m]*1.05); a[m]=rgb(h)[m]; Z('빨간 튤립 → 노랑',1167,655,26,32)
+h=HSV.copy(); h[...,0][m]=20; a[m]=rgb(h)[m]; Z('빨간 튤립 → 주황',1167,655,26,32)
 
 Image.fromarray(a.clip(0,255).astype(np.uint8)).save(OUT+'/b.png')
 json.dump(zones,open(OUT+'/zones.json','w'),ensure_ascii=False,indent=1)
