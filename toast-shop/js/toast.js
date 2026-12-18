@@ -4,7 +4,7 @@
 // - 식빵·달걀·베이컨은 철판으로 끌어다 놓아 굽고, 식빵이 구워지는 동안 버터를 올리면 버터 식빵 (다 익고 오래 두면 탐)
 // - 재료 그림은 선생님이 준 재료 도감·게임 화면 그림에서 잘라 씀 (img/toast)
 // - 미니게임 올림픽의 js/games/toast.js 를 따로 떼어 낸 단독 게임판 (main.js 가 ctx 를 넘겨줌)
-import { rng, randInt, shuffle } from './rng.js';
+import { rng, randInt, shuffle } from './rng.js?v=20261218b';
 
 const IMG = (n) => `img/toast/${n}.png`;
 // st: 도마에 쌓일 때 두께(px, 기준 폭 200), w: 기준 폭 대비 크기, ar: 그림 세로/가로 비

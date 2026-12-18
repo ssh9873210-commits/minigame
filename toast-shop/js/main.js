@@ -1,7 +1,7 @@
 // 🍞 토스트집 (단독 게임): 시작 화면(닉네임) → 3·2·1 → 5분 플레이 → 결과 + 랭킹 (서버 랭킹 · 이 기기 최고 점수)
-import createToast from './toast.js';
-import { sfx, confetti, isMuted, toggleMute } from './fx.js';
-import { topRanks, submitScore } from './rank.js';
+import createToast from './toast.js?v=20261218b';
+import { sfx, confetti, isMuted, toggleMute } from './fx.js?v=20261218b';
+import { topRanks, submitScore } from './rank.js?v=20261218b';
 
 const LIMIT_MS = 300000, BEST_KEY = 'toast_best', NICK_KEY = 'toast_nick';
 const $ = (id) => document.getElementById(id);
