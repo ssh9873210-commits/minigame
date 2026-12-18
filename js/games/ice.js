@@ -1,140 +1,167 @@
-// ❄️ 빙판 탈출: 방향을 누르면 망글곰이 바위나 벽에 닿을 때까지 끝까지 미끄러짐
-// - 9×9 판 한 판, 별 1개. 별을 먹으면 성공 (빨리 끝낸 순)
-// - 판은 시드로 만들어 모든 학생이 같음. 만들 때 BFS 로 별까지 최소 이동 수를 확인해 난이도를 맞춤
-// - 갇히면 '다시' 버튼으로 처음 자리로
-// - LEVELS 에 줄을 더하면 여러 단계로도 쓸 수 있음
+// ❄️ 빙판 탈출: 방향을 누르면 망글곰이 장애물이나 벽에 닿을 때까지 끝까지 미끄러짐
+// - 9×9 얼음판 한 판. 별 2개를 모두 먹고 맨 윗줄의 출구 오두막으로 들어가면 성공 (빨리 끝낸 순)
+// - 별을 다 먹기 전에는 출구 문이 닫혀 있어 벽처럼 막힘
+// - 판은 시드로 만들어 모든 학생이 같음. 만들 때 BFS 로 최소 이동 수를 확인해 난이도를 맞춤
+// - 갇히면 '다시' 버튼으로 처음 자리로 (먹은 별·이동 수도 되돌림)
+// - 그림: 선생님이 준 빙판 화면 그림에서 칸(얼음·바위·그루터기·얼음 도토리·울타리·별)을 잘라 씀,
+//   망글곰은 4방향 그림(정면·오른쪽·왼쪽·뒷모습)을 이동 방향에 맞춰 바꿔 씀
 import { rng, randInt } from '../rng.js';
 
-const LEVELS = [ // [크기, 별 수, 최소 이동 범위]
-  [9, 1, 7, 10],
-];
+const N = 9, STARS = 2, MIN_MOVES = 11, MAX_MOVES = 16, DENS = 0.18;
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+const IMG = (n) => `img/ice/${n}.webp`;
+const OBST = ['rock1', 'rock2', 'rock3', 'stump1', 'stump2', 'stump3', 'cube1', 'cube2', 'cube3', 'cube4', 'fence1', 'fence2', 'fence3'];
+const TILES = 10;
 
-// 한 번 미끄러지기: 지나간 칸 목록 반환 (첫 칸 제외)
-function slide(lv, x, y, dx, dy) {
-  const path = [];
+// 한 번 미끄러지기. 출구는 별을 다 먹었을 때만 들어갈 수 있음 (그 전엔 벽)
+function slide(lv, x, y, dx, dy, mask) {
+  const path = []; let m = mask, out = false;
   for (;;) {
     const nx = x + dx, ny = y + dy;
-    if (nx < 0 || ny < 0 || nx >= lv.n || ny >= lv.n || lv.rock[ny * lv.n + nx]) break;
+    if (nx < 0 || ny < 0 || nx >= N || ny >= N || lv.rock[ny * N + nx]) break;
+    if (nx === lv.ex && ny === lv.ey) {
+      if (m !== lv.full) break;
+      x = nx; y = ny; path.push([x, y]); out = true; break;
+    }
     x = nx; y = ny; path.push([x, y]);
+    const k = lv.starAt.get(y * N + x); if (k != null) m |= 1 << k;
   }
-  return path;
+  return { path, mask: m, out };
 }
 
-// 모든 별을 먹는 최소 이동 수 (못 먹으면 -1)
+// 출구까지의 최소 이동 수 (못 가면 -1)
 function solve(lv) {
-  const full = (1 << lv.stars.length) - 1, starAt = new Map(lv.stars.map(([x, y], i) => [y * lv.n + x, i]));
-  const seen = new Set(), q = [[lv.sx, lv.sy, 0, 0]];
-  seen.add(`${lv.sx},${lv.sy},0`);
-  while (q.length) {
-    const [x, y, m, d] = q.shift();
+  const seen = new Set([`${lv.sx},${lv.sy},0`]), q = [[lv.sx, lv.sy, 0, 0]];
+  for (let h = 0; h < q.length; h++) {
+    const [x, y, m, d] = q[h];
     for (const [dx, dy] of Object.values(DIRS)) {
-      const p = slide(lv, x, y, dx, dy); if (!p.length) continue;
-      let mm = m; for (const [px, py] of p) { const k = starAt.get(py * lv.n + px); if (k != null) mm |= 1 << k; }
-      if (mm === full) return d + 1;
-      const [ex, ey] = p[p.length - 1], key = `${ex},${ey},${mm}`;
-      if (!seen.has(key)) { seen.add(key); q.push([ex, ey, mm, d + 1]); }
+      const s = slide(lv, x, y, dx, dy, m); if (!s.path.length) continue;
+      if (s.out) return d + 1;
+      const [ex, ey] = s.path[s.path.length - 1], key = `${ex},${ey},${s.mask}`;
+      if (!seen.has(key)) { seen.add(key); q.push([ex, ey, s.mask, d + 1]); }
     }
   }
   return -1;
 }
 
-export function makeLevels(seed) {
+export function makeLevel(seed) {
   const r = rng(seed ^ 0x1ce);
-  return LEVELS.map(([n, ns, lo, hi], li) => {
-    for (let t = 0; ; t++) {
-      const rock = new Array(n * n).fill(false);
-      const dens = 0.16 + li * 0.012;
-      for (let i = 0; i < n * n; i++) rock[i] = r() < dens;
-      const free = []; rock.forEach((v, i) => { if (!v) free.push(i); });
-      if (free.length < ns + 4) continue;
-      const pick = () => free.splice(randInt(r, free.length), 1)[0];
-      const s = pick(), stars = Array.from({ length: ns }, () => { const k = pick(); return [k % n, (k / n) | 0]; });
-      const lv = { n, rock, sx: s % n, sy: (s / n) | 0, stars };
-      // 시작하자마자 한 번에 먹히는 별은 피함
-      if (Object.values(DIRS).some(([dx, dy]) => slide(lv, lv.sx, lv.sy, dx, dy).some(([x, y]) => ns === 1 && stars.some((st) => st[0] === x && st[1] === y)))) continue;
-      const d = solve(lv);
-      if (d >= lo && d <= hi) return { ...lv, best: d };
-      if (t > 4000 && d > 0) return { ...lv, best: d }; // 안전장치
-    }
-  });
+  let fallback = null;
+  for (let t = 0; t < 20000; t++) {
+    const rock = Array.from({ length: N * N }, () => r() < DENS);
+    const ex = randInt(r, N), ey = 0; rock[ex] = false;
+    if (ex > 0) rock[ex - 1] = rock[ex - 1] && r() < 0.5;
+    const free = []; rock.forEach((v, i) => { if (!v && i !== ex) free.push(i); });
+    const pick = () => free.splice(randInt(r, free.length), 1)[0];
+    const s = pick(), stars = Array.from({ length: STARS }, () => { const k = pick(); return [k % N, (k / N) | 0]; });
+    if (s < N * 4) continue; // 시작은 아래쪽 절반에서
+    const lv = { rock, ex, ey, sx: s % N, sy: (s / N) | 0, stars, full: (1 << STARS) - 1, starAt: new Map(stars.map(([x, y], i) => [y * N + x, i])) };
+    const d = solve(lv);
+    if (d >= MIN_MOVES && d <= MAX_MOVES) return { ...lv, best: d };
+    if (d > 0 && (!fallback || d > fallback.best)) fallback = { ...lv, best: d };
+  }
+  return fallback;
 }
 
-const STAR = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l5.1 10.6 11.6 1.6-8.4 8.1 2 11.5L20 29.3 9.7 34.8l2-11.5-8.4-8.1 11.6-1.6z" fill="#FFD45C" stroke="#C98A12" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 15l3-.4" stroke="#FFF6CF" stroke-width="2.4" stroke-linecap="round"/></svg>';
-const ARROW = { up: '▲', down: '▼', left: '◀', right: '▶' };
+// 출구 오두막 (눈 덮인 지붕 · 나무 문). 문이 열리면 안쪽이 따뜻하게 빛남
+const HUT = `<svg viewBox="0 0 100 120" aria-hidden="true">
+  <defs><radialGradient id="icGlow" cx=".5" cy=".7" r=".6"><stop offset="0" stop-color="#FFF4C8"/><stop offset="1" stop-color="#F6C25A"/></radialGradient></defs>
+  <rect x="16" y="46" width="68" height="70" rx="3" fill="#C08A55" stroke="#5B3A22" stroke-width="3"/>
+  <path d="M22 50h56M22 60h56" stroke="#9A6A3E" stroke-width="2" opacity=".6"/>
+  <rect class="hole" x="30" y="58" width="40" height="58" rx="18" ry="18" fill="#4A3020"/>
+  <rect class="glow" x="30" y="58" width="40" height="58" rx="18" ry="18" fill="url(#icGlow)"/>
+  <g class="door"><rect x="30" y="58" width="40" height="58" rx="18" ry="18" fill="#B57A45" stroke="#5B3A22" stroke-width="3"/>
+    <path d="M43 62v52M57 62v52" stroke="#8A5730" stroke-width="2.5"/><circle cx="62" cy="90" r="2.6" fill="#F3C350"/></g>
+  <path d="M4 52 L50 12 L96 52" fill="#A06C3E" stroke="#5B3A22" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M2 50 Q8 40 18 42 L50 12 L82 42 Q94 40 98 50 Q92 56 84 50 Q78 58 68 50 Q58 58 48 50 Q38 58 30 50 Q20 58 14 50 Q6 57 2 50Z" fill="#fff" stroke="#BFD6E6" stroke-width="2"/>
+  <path d="M50 8 L40 20 Q50 14 60 20Z" fill="#fff"/>
+</svg>`;
+const LOCK = '<span class="ic-lock">⭐ <b>0</b>/2</span>';
 
 export default function create(stage, ctx) {
-  const levels = makeLevels(ctx.seed), totalStars = levels.reduce((s, l) => s + l.stars.length, 0);
+  const lv = makeLevel(ctx.seed);
+  const r = rng(ctx.seed ^ 0x51ab); // 칸 그림 고르기 (모두 같게)
   stage.classList.add('g-ice');
-  stage.innerHTML = `<div class="ic-top"><span class="ic-lv"></span><button class="ic-reset" type="button">↺ 다시</button></div>
-    <div class="ic-board"><div class="ic-grid"></div><div class="ic-layer"></div><img class="ic-bear" src="img/pair/b1.webp" alt="" draggable="false"></div>
-    <div class="ic-pad">${Object.keys(ARROW).map((d) => `<button type="button" data-d="${d}" aria-label="${d}">${ARROW[d]}</button>`).join('')}</div>
+  const tiles = Array.from({ length: N * N }, (_, i) => (lv.rock[i] ? `<i class="ob" style="background-image:url(${IMG(OBST[randInt(r, OBST.length)])})"></i>` : `<i style="background-image:url(${IMG('tile' + (1 + randInt(r, TILES)))})"></i>`)).join('');
+  stage.innerHTML = `<div class="ic-top"><span class="ic-moves">이동 <b>0</b></span><button class="ic-reset" type="button">↺ 다시</button></div>
+    <div class="ic-board"><div class="ic-grid">${tiles}</div>
+      <div class="ic-layer">${lv.stars.map(() => `<span class="ic-star"><img src="${IMG('star')}" alt="" draggable="false"></span>`).join('')}
+        <span class="ic-exit">${HUT}${LOCK}</span>
+        <img class="ic-bear" src="${IMG('bear_down')}" alt="" draggable="false"></div>
+      <i class="ic-snow s1"></i><i class="ic-snow s2"></i></div>
+    <div class="ic-pad">${['up', 'left', 'down', 'right'].map((d) => `<button type="button" data-d="${d}" aria-label="${d}">${{ up: '▲', down: '▼', left: '◀', right: '▶' }[d]}</button>`).join('')}</div>
     <div class="ic-msg" hidden></div>`;
   const $ = (s) => stage.querySelector(s);
-  const board = $('.ic-board'), grid = $('.ic-grid'), layer = $('.ic-layer'), bear = $('.ic-bear'), lvEl = $('.ic-lv'), msg = $('.ic-msg');
+  const board = $('.ic-board'), layer = $('.ic-layer'), bear = $('.ic-bear'), exitEl = $('.ic-exit'), msg = $('.ic-msg'), movesEl = $('.ic-moves b');
+  const starEls = [...layer.querySelectorAll('.ic-star')];
+  // 망글곰 4방향 그림 미리 불러오기
+  ['up', 'left', 'right'].forEach((d) => { new Image().src = IMG('bear_' + d); });
 
-  let li = 0, lv = null, x = 0, y = 0, got = [], moving = false, active = false, eaten = 0, cell = 40, moves = 0;
+  let x, y, mask, moves, moving = false, active = false, done = false, cell = 48;
+  const count = (m) => (m & 1) + ((m >> 1) & 1);
 
-  function build() {
-    lv = levels[li]; x = lv.sx; y = lv.sy; got = lv.stars.map(() => false); moves = 0;
-    grid.style.setProperty('--n', lv.n);
-    grid.innerHTML = lv.rock.map((v, i) => `<i class="${v ? 'rock' : ''}${(i % lv.n + ((i / lv.n) | 0)) % 2 ? ' alt' : ''}"></i>`).join('');
-    layer.innerHTML = lv.stars.map(() => `<span class="ic-star">${STAR}</span>`).join('');
-    lvEl.innerHTML = `단계 <b>${li + 1}</b> / ${levels.length}`; lvEl.hidden = levels.length < 2;
-    bear.style.transition = 'none'; layout(); bear.offsetWidth; bear.style.transition = '';
-    progress();
+  function reset() {
+    x = lv.sx; y = lv.sy; mask = 0; moves = 0;
+    starEls.forEach((el) => el.classList.remove('eat'));
+    face('down'); bear.style.transition = 'none'; place(bear, x, y); bear.offsetWidth; bear.style.transition = '';
+    update();
   }
-  function progress() { ctx.setProgress(`⭐ ${eaten + got.filter(Boolean).length} / ${totalStars}`); }
-  // 좌우 뒤집기는 같은 transform 안에서 (따로 scale 을 쓰면 위치까지 뒤집혀 벽을 뚫고 지나간 것처럼 보였음)
-  function place(el, cx, cy) { el.style.transform = `translate(${cx * cell}px, ${cy * cell}px)${el.classList.contains('flip') ? ' scaleX(-1)' : ''}`; }
+  function update() {
+    movesEl.textContent = moves;
+    const n = count(mask);
+    exitEl.classList.toggle('open', mask === lv.full);
+    exitEl.querySelector('.ic-lock b').textContent = n;
+    ctx.setProgress(mask === lv.full ? '🚪 출구로!' : `⭐ ${n} / ${STARS}`);
+  }
+  function face(d) { bear.src = IMG('bear_' + d); }
+  function place(el, cx, cy) { el.style.transform = `translate(${cx * cell}px, ${cy * cell}px)`; }
   function layout() {
-    if (!lv) return;
     const W = stage.clientWidth, H = stage.clientHeight, land = W > H * 1.1;
-    const top = $('.ic-top').offsetHeight + 12, pad = land ? 0 : $('.ic-pad').offsetHeight + 12;
-    const side = Math.max(160, Math.min(W * (land ? 0.62 : 0.94), H - top - pad - 24));
-    cell = Math.floor(side / lv.n);
-    stage.style.setProperty('--cell', `${cell}px`);
-    board.style.width = board.style.height = `${cell * lv.n + 24}px`; // 안쪽 여백 8×2 + 테두리 4×2
     stage.classList.toggle('land', land);
-    lv.stars.forEach((s, i) => place(layer.children[i], s[0], s[1]));
+    const top = $('.ic-top').offsetHeight + 14, pad = land ? 0 : $('.ic-pad').offsetHeight + 14;
+    const side = Math.max(180, Math.min(W * (land ? 0.6 : 0.94) - 36, H - top - pad - 90));
+    cell = Math.floor(side / N);
+    stage.style.setProperty('--cell', `${cell}px`);
+    lv.stars.forEach((s, i) => place(starEls[i], s[0], s[1]));
+    place(exitEl, lv.ex, lv.ey);
     place(bear, x, y);
   }
   const ro = new ResizeObserver(layout); ro.observe(stage);
 
-  function say(t, ms = 900) { msg.textContent = t; msg.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => (msg.hidden = true), ms); }
+  function say(t, ms = 1000) { msg.textContent = t; msg.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => (msg.hidden = true), ms); }
 
   function move(dir) {
-    if (!active || moving) return;
-    const [dx, dy] = DIRS[dir], path = slide(lv, x, y, dx, dy);
-    if (!path.length) { bear.classList.remove('bump'); bear.offsetWidth; bear.classList.add('bump'); ctx.sfx.bad(); return; }
+    if (!active || moving || done) return;
+    const [dx, dy] = DIRS[dir];
+    face(dir);
+    const s = slide(lv, x, y, dx, dy, mask);
+    if (!s.path.length) {
+      bear.classList.remove('bump'); bear.offsetWidth; bear.classList.add('bump');
+      // 별이 모자란데 출구로 가려 하면 알려 줌
+      if (x + dx === lv.ex && y + dy === lv.ey) say(`별 ${STARS}개를 먼저 모아요!`);
+      ctx.sfx.bad(); return;
+    }
     moving = true; moves++;
-    const dur = 70 * path.length + 80;
+    const dur = 75 * s.path.length + 90;
     bear.style.transitionDuration = `${dur}ms`;
-    bear.classList.toggle('flip', dx < 0 ? true : dx > 0 ? false : bear.classList.contains('flip'));
-    [x, y] = path[path.length - 1]; place(bear, x, y); ctx.sfx.pour();
-    // 지나가는 순서대로 별 먹기
-    path.forEach(([px, py], k) => {
-      const si = lv.stars.findIndex((s, i) => !got[i] && s[0] === px && s[1] === py);
-      if (si < 0) return;
-      got[si] = true;
-      setTimeout(() => { layer.children[si].classList.add('eat'); ctx.sfx.good(); progress(); }, 70 * (k + 1));
+    [x, y] = s.path[s.path.length - 1]; place(bear, x, y); ctx.sfx.pour();
+    s.path.forEach(([px, py], k) => {
+      const si = lv.starAt.get(py * N + px);
+      if (si == null || mask & (1 << si)) return;
+      setTimeout(() => { starEls[si].classList.add('eat'); ctx.sfx.good(); }, 75 * (k + 1));
     });
+    const opened = mask !== lv.full && s.mask === lv.full; mask = s.mask;
     setTimeout(() => {
-      moving = false;
-      if (got.every(Boolean)) stageClear();
+      moving = false; update();
+      if (s.out) { done = true; active = false; bear.classList.add('in'); say('🎉 탈출 성공!', 3000); ctx.sfx.win(); ctx.finish({ score: STARS + 1, cleared: true }); }
+      else if (opened) { say('🚪 출구가 열렸어요!'); ctx.sfx.bells(); }
     }, dur + 20);
-  }
-
-  function stageClear() {
-    eaten += lv.stars.length; active = false;
-    if (li === levels.length - 1) { say('🎉 별을 먹었어요!', 3000); ctx.sfx.win(); ctx.finish({ score: totalStars, cleared: true }); return; }
-    say(`⭐ ${li + 1}단계 통과!`); ctx.sfx.bells();
-    setTimeout(() => { li++; build(); active = true; }, 900);
+    movesEl.textContent = moves;
   }
 
   // 입력: 방향 버튼 · 방향키 · 판 위에서 밀기
   $('.ic-pad').addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (b) move(b.dataset.d); });
-  $('.ic-reset').addEventListener('click', () => { if (!active || moving) return; ctx.sfx.tap(); build(); });
+  $('.ic-reset').addEventListener('click', () => { if (!active || moving) return; ctx.sfx.tap(); reset(); });
   const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right' };
   const onKey = (e) => { const d = KEYS[e.key]; if (d) { e.preventDefault(); move(d); } };
   window.addEventListener('keydown', onKey);
@@ -146,11 +173,11 @@ export default function create(stage, ctx) {
     move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
   });
 
-  build();
-  window.__ice = { levels, move, get pos() { return [li, x, y]; } };
+  reset(); layout();
+  window.__ice = { lv, move, get pos() { return [x, y, mask, moves]; } };
   return {
     start() { active = true; },
-    snapshot: () => ({ score: eaten + (lv ? got.filter(Boolean).length : 0), cleared: false }),
+    snapshot: () => ({ score: count(mask), cleared: false }),
     stop() { active = false; },
     destroy() { ro.disconnect(); window.removeEventListener('keydown', onKey); clearTimeout(say.t); },
   };
