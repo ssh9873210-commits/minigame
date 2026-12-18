@@ -1,8 +1,9 @@
-// 🍞 토스트집 (단독 게임): 시작 화면 → 3·2·1 → 3분 플레이 → 결과 (최고 점수는 이 기기에 저장)
+// 🍞 토스트집 (단독 게임): 시작 화면(닉네임) → 3·2·1 → 5분 플레이 → 결과 + 랭킹 (서버 랭킹 · 이 기기 최고 점수)
 import createToast from './toast.js';
 import { sfx, confetti, isMuted, toggleMute } from './fx.js';
+import { topRanks, submitScore } from './rank.js';
 
-const LIMIT_MS = 180000, BEST_KEY = 'toast_best';
+const LIMIT_MS = 300000, BEST_KEY = 'toast_best', NICK_KEY = 'toast_nick';
 const $ = (id) => document.getElementById(id);
 const best = () => Number(localStorage.getItem(BEST_KEY)) || 0;
 const fmt = (ms) => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -13,8 +14,44 @@ function show(id) {
 }
 function showTitle() {
   const b = best();
-  $('bestTxt').hidden = !b; $('bestTxt').innerHTML = `🏆 최고 점수 <b>${b.toLocaleString()}</b>점`;
+  $('bestTxt').hidden = !b; $('bestTxt').innerHTML = `🏆 내 최고 점수 <b>${b.toLocaleString()}</b>점`;
+  $('nickIn').value = nick; $('nickErr').textContent = '';
   show('title');
+  loadBoard('rankTitle');
+}
+
+// ── 닉네임 · 랭킹
+let nick = (localStorage.getItem(NICK_KEY) || '').slice(0, 10);
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function drawBoard(id, rows, me) {
+  const ol = $(id);
+  if (!rows) { ol.innerHTML = '<li class="empty">랭킹을 불러오지 못했어요.<br>게임은 그대로 할 수 있어요.</li>'; return; }
+  if (!rows.length) { ol.innerHTML = '<li class="empty">아직 기록이 없어요.<br>첫 번째 주인공이 되어 보세요!</li>'; return; }
+  const medal = ['🥇', '🥈', '🥉'];
+  ol.innerHTML = rows.map((r, i) => `<li${r.nickname === me ? ' class="me"' : ''}><span class="n">${medal[i] || i + 1}</span><span class="who">${esc(r.nickname)}</span><span class="pts">${Number(r.score).toLocaleString()}점</span></li>`).join('');
+}
+async function loadBoard(id) {
+  const ol = $(id); if (!ol.children.length) ol.innerHTML = '<li class="empty">랭킹 불러오는 중…</li>';
+  try { drawBoard(id, await topRanks(10), nick); } catch { drawBoard(id, null); }
+}
+function checkNick() {
+  const v = $('nickIn').value.replace(/\s+/g, ' ').trim();
+  if (!v) { $('nickErr').textContent = '닉네임을 먼저 써 주세요.'; $('nickIn').focus(); return false; }
+  if (v.length > 10) { $('nickErr').textContent = '닉네임은 10글자까지 쓸 수 있어요.'; $('nickIn').focus(); return false; }
+  nick = v; localStorage.setItem(NICK_KEY, v); $('nickErr').textContent = '';
+  return true;
+}
+async function postScore(r) {
+  const el = $('resRank'); el.textContent = '랭킹에 기록하는 중…';
+  $('rankResult').innerHTML = '';
+  if (Math.round(r.score) <= 0) { el.textContent = '0점은 랭킹에 올라가지 않아요. 다시 도전해 보세요!'; loadBoard('rankResult'); return; }
+  try {
+    const res = await submitScore(nick, r);
+    el.innerHTML = res.improved
+      ? `<b>${esc(nick)}</b>님, 랭킹 <b>${res.rank}위</b>에 올랐어요!`
+      : `<b>${esc(nick)}</b>님의 랭킹 최고 기록은 ${Number(res.best).toLocaleString()}점 (<b>${res.rank}위</b>)`;
+  } catch { el.textContent = '랭킹 서버에 연결하지 못해 기록하지 못했어요.'; }
+  loadBoard('rankResult');
 }
 
 let game = null, raf = 0, startAt = 0, done = false;
@@ -57,8 +94,9 @@ function end(r) {
     game.destroy(); game = null;
     $('resScore').textContent = r.score.toLocaleString();
     $('resDetail').textContent = `성공 ${r.ok}개 · 실패 ${r.bad}개`;
-    $('resBest').innerHTML = isBest ? '🎉 <b>새 최고 점수!</b>' : `🏆 최고 점수 ${Math.max(old, r.score).toLocaleString()}점`;
+    $('resBest').innerHTML = isBest ? '🎉 <b>새 최고 점수!</b>' : `🏆 내 최고 점수 ${Math.max(old, r.score).toLocaleString()}점`;
     show('result');
+    postScore(r);
     if (isBest) { sfx.win(); confetti(140); }
   }, 1600);
 }
@@ -75,7 +113,9 @@ function countdown(stage) {
   });
 }
 
-$('startBtn').onclick = play;
+$('startBtn').onclick = () => { if (checkNick()) play(); };
+$('nickForm').onsubmit = (e) => { e.preventDefault(); if (checkNick()) play(); };
+$('nickIn').oninput = () => { $('nickErr').textContent = ''; };
 $('againBtn').onclick = play;
 $('homeBtn').onclick = showTitle;
 $('quitBtn').onclick = () => { if (game && startAt && !done) end(game.snapshot()); };

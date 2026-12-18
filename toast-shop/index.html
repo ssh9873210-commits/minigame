@@ -10,6 +10,7 @@
 <body>
 <div class="app">
   <section class="screen" id="title">
+   <div class="duo">
     <div class="card intro">
       <img class="hero" src="img/toast/toast.png" alt="">
       <h1 class="logo">토스트집</h1>
@@ -17,28 +18,39 @@
         <li>주문표와 같은 토스트를 도마에 쌓아요.<br>빵은 맨 아래·맨 위, 속재료는 순서 상관없어요.</li>
         <li>🔥 식빵·달걀·베이컨은 철판으로 끌어다 놓아 구워요.<br>식빵이 구워지는 동안 버터를 올리면 버터 식빵! 오래 두면 타요.</li>
         <li>다 만들면 그 주문 번호로 제출!<br>성공하면 +점수, 틀리거나 늦으면 −점수. 연속 성공하면 콤보 보너스!</li>
-        <li>주문은 최대 4개, 제한 시간은 3분!</li>
+        <li>주문은 최대 4개, 제한 시간은 5분!</li>
       </ul>
+      <form class="nick" id="nickForm" autocomplete="off">
+        <label for="nickIn">닉네임</label>
+        <input id="nickIn" maxlength="10" placeholder="랭킹에 올릴 이름" enterkeyhint="go" spellcheck="false">
+      </form>
+      <div class="nick-err" id="nickErr"></div>
       <div class="best" id="bestTxt" hidden></div>
       <button class="btn green big" id="startBtn">▶ 영업 시작!</button>
     </div>
+    <div class="card board"><h2>🏆 토스트집 랭킹</h2><ol class="rank" id="rankTitle"></ol></div>
+   </div>
   </section>
 
   <section class="screen" id="play">
-    <div class="hud"><span class="title">🍞 토스트집</span><span class="prog" id="prog"></span><span class="timer" id="timer">3:00</span><button class="quit" id="quitBtn">그만하기</button></div>
+    <div class="hud"><span class="title">🍞 토스트집</span><span class="prog" id="prog"></span><span class="timer" id="timer">5:00</span><button class="quit" id="quitBtn">그만하기</button></div>
     <div class="tbar"><i id="bar"></i></div>
     <div class="stage" id="stage"></div>
   </section>
 
   <section class="screen" id="result">
+   <div class="duo">
     <div class="card intro">
       <img class="hero" src="img/toast/toast.png" alt="">
       <div class="res-label">오늘의 매출</div>
       <div class="res-score"><b id="resScore">0</b>점</div>
       <div class="res-detail" id="resDetail"></div>
       <div class="best" id="resBest"></div>
+      <div class="res-rank" id="resRank"></div>
       <div class="row"><button class="btn ghost" id="homeBtn">처음으로</button><button class="btn gold" id="againBtn">↻ 다시 하기</button></div>
     </div>
+    <div class="card board"><h2>🏆 토스트집 랭킹</h2><ol class="rank" id="rankResult"></ol></div>
+   </div>
   </section>
 </div>
 <button class="mute-btn" id="muteBtn" aria-label="소리 켜기/끄기">🔊</button>

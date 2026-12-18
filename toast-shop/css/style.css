@@ -173,3 +173,23 @@ body.playing .mute-btn { display: none; }
   .ts-board { height: 250px; }
 }
 
+
+/* 닉네임 · 랭킹 */
+.duo { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; justify-content: center; margin: auto; max-width: 100%; }
+.duo .intro { margin: 0; }
+.nick { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; font-size: 21px; }
+.nick input { font-family: inherit; font-size: 21px; color: var(--ink); width: 210px; padding: 7px 14px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; outline: none; user-select: text; -webkit-user-select: text; }
+.nick input:focus { box-shadow: 0 0 0 4px rgba(246,200,95,.6); }
+.nick-err { min-height: 22px; font-size: 17px; color: var(--red); margin-bottom: 6px; }
+.board { width: min(330px, 94vw); padding: 18px 20px; align-self: stretch; display: flex; flex-direction: column; }
+.board h2 { margin: 0 0 10px; font-size: 24px; font-weight: 400; text-align: center; }
+.rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 19px; }
+.rank li { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 12px; background: rgba(252,229,180,.55); }
+.rank li .n { width: 30px; text-align: center; flex: none; }
+.rank li .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank li .pts { font-variant-numeric: tabular-nums; color: #9B6A3E; }
+.rank li.me { background: var(--gold); border: 2.5px solid var(--ink); }
+.rank li.me .pts { color: var(--ink); }
+.rank .empty { background: none; justify-content: center; color: #9B6A3E; font-size: 17px; text-align: center; }
+.res-rank { font-size: 20px; margin: -4px 0 12px; min-height: 26px; }
+.res-rank b { color: var(--red); font-weight: 400; }
