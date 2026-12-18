@@ -66,6 +66,15 @@ input.big:focus { border-color: var(--green-l); }
 .rules li + li { margin-top: .8em; }
 .rules .ln { display: block; text-wrap: balance; }
 .rules li::marker { content: '🎄 '; }
+/* 설명 맨 위 그림 (예: 나쁜곰 잡기의 나쁜곰 · 망글곰) */
+.rules li.rart { list-style: none; display: flex; justify-content: center; gap: 14px; margin: 0 0 .9em -1.4em; }
+.rules li.rart::marker { content: ''; }
+.rart-c { flex: 0 1 220px; display: flex; flex-direction: column; align-items: center; padding: 6px 10px 10px; border-radius: 18px; border: 3px solid #4A3222; background: #FFFDF6; box-shadow: 0 4px 0 #4A3222; line-height: 1.25; text-align: center; }
+.rart-c img { width: min(150px, 30vw); height: auto; }
+.rart-c b { font-weight: 400; font-size: 1.05em; }
+.rart-c span { font-size: .8em; padding: 1px 10px; border-radius: 999px; margin-top: 3px; }
+.rart-c.bad { background: #FFF3D6; } .rart-c.bad span { background: #A9C77E; }
+.rart-c.good { background: #FFEDEA; } .rart-c.good span { background: #F29B8D; }
 .game-title { font-size: clamp(26px, 5vw, 54px); color: var(--red); margin: 0 0 16px; text-align: center; }
 
 /* 게임 화면 */

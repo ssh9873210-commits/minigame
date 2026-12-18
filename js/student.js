@@ -1,7 +1,7 @@
 import { getBackend } from './backend.js';
 import { startSnow, toggleMute, isMuted, sfx, confetti, esc } from './fx.js';
 import { bearDataURL } from './bear.js';
-import { GAMES, ruleHTML } from './games/index.js';
+import { GAMES, ruleHTML, rulesListHTML } from './games/index.js';
 import { runGame } from './runner.js';
 import { rankCell } from './scoring.js';
 
@@ -87,7 +87,7 @@ function render() {
     case 'intro': {
       const g = GAMES[s.game];
       $('introTitle').innerHTML = `<span class="nw">${g.emoji} ${g.title}</span>`;
-      $('introRules').innerHTML = g.rules.map((x) => `<li>${ruleHTML(x, esc)}</li>`).join('') + (s.fast && g.id === 'memory' ? '<li>⚡ 빠른 테스트 모드: 관찰 10초 · 찾기 30초</li>' : '');
+      $('introRules').innerHTML = rulesListHTML(g, esc) + (s.fast && g.id === 'memory' ? '<li>⚡ 빠른 테스트 모드: 관찰 10초 · 찾기 30초</li>' : '');
       show('intro'); sfx.bells(); break;
     }
     case 'playing': {

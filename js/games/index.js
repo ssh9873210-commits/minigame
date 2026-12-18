@@ -40,10 +40,14 @@ export const GAMES = [
   { id: 'davinci', title: '다빈치 코드', emoji: DAVINCI_ICON, limitMs: 180000, rank: 'clearTime', endAfter: 15,
     rules: ['0~10 흰·검 타일 22개 중 10개가 놓여 있어요.', '왼쪽부터 작은 숫자 순! 같은 숫자면 검은색이 왼쪽.', '세워진 타일을 누르고 숫자를 골라 추리하세요.\n틀리면 8초 동안 쉬어요.', '10개를 모두 맞히면 성공!'] },
   { id: 'bear', title: '나쁜곰 잡기', emoji: '<img class="emo" src="img/bear/bad_in4.webp" alt="">', limitMs: 180000, rank: 'score',
-    rules: ['구멍에서 나쁜곰과 착한 망글곰이 튀어나와요.', '😠 화난 나쁜곰을 때리면 +1점!', '😊 착한 망글곰을 때리면 -1점!', '뒤로 갈수록 더 빨라져요!'] },
+    rules: ['구멍에서 나쁜곰과 착한 망글곰이 튀어나와요.', '화난 나쁜곰을 때리면 +1점!', '웃는 착한 망글곰을 때리면 -1점!', '뒤로 갈수록 더 빨라져요!'],
+    // 설명 화면 맨 위에 보여 줄 그림 (나쁜곰 · 망글곰 구별)
+    rulesArt: '<div class="rart-c bad"><img src="img/bear/bad_in5.webp" alt=""><b>나쁜곰</b><span>때려요! +1점</span></div><div class="rart-c good"><img src="img/bear/good_in5.webp" alt=""><b>착한 망글곰</b><span>때리면 -1점</span></div>' },
 ];
 
 // 괄호 속 짧은 말은 한 줄에 붙여 보여주기 (줄바꿈 방지 공백). 규칙 속 \n = 줄바꿈
+// 설명 목록 HTML (그림이 있는 게임은 맨 위에 그림 한 줄)
+export const rulesListHTML = (g, esc) => (g.rulesArt ? `<li class="rart">${g.rulesArt}</li>` : '') + g.rules.map((x) => `<li>${ruleHTML(x, esc)}</li>`).join('');
 export const ruleHTML = (r, esc = (x) => x) => r.split('\n').map((l) => `<span class="ln">${esc(l)}</span>`).join('');
 GAMES.forEach((g) => (g.rules = g.rules.map((r) => r.replace(/\S*\([^)]{1,24}\)\S*/g, (m) => m.replace(/ /g, '\u00a0').replace(/(\S)\(/g, '$1\u2060(').replace(/\)(\S)/g, ')\u2060$1')))));
 

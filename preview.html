@@ -57,7 +57,7 @@
 <button class="btn ghost mute-btn" id="muteBtn" aria-label="소리 켜기/끄기">🔊</button>
 <button class="btn small gold pv-back" id="back" hidden>← 게임 목록</button>
 <script type="module">
-import { GAMES, gameDef, ruleHTML } from './js/games/index.js';
+import { GAMES, gameDef, ruleHTML, rulesListHTML } from './js/games/index.js';
 import { runGame } from './js/runner.js';
 import { startSnow, toggleMute, isMuted } from './js/fx.js';
 import { bearDataURL } from './js/bear.js';
@@ -74,7 +74,7 @@ import { fmtTime } from './js/scoring.js';
   function intro(i) {
     cur = i; const g = gameDef(i, $('fast').checked);
     $('pvTitle').innerHTML = `<span class="nw">${g.emoji} ${g.title}</span>`;
-    $('pvRules').innerHTML = g.rules.map((x) => `<li>${ruleHTML(x)}</li>`).join('') + (g.fast ? '<li>⚡ 빠른 테스트: 관찰 10초 · 찾기 30초</li>' : '');
+    $('pvRules').innerHTML = rulesListHTML(g) + (g.fast ? '<li>⚡ 빠른 테스트: 관찰 10초 · 찾기 30초</li>' : '');
     $('pvMeta').textContent = g.limText ? g.limText : g.id === 'memory' ? `관찰 ${fmtTime(g.observeMs).slice(0, -3)} → 5초 → 찾기 ${fmtTime(g.findMs).slice(0, -3)}` : `제한 시간 ${fmtTime(g.limitMs).slice(0, -3)}${g.endAfter ? ' · 15명 성공 시 종료' : ''}`;
     $('hub').classList.remove('on'); $('pvIntro').classList.add('on'); window.scrollTo(0, 0);
   }
