@@ -1,11 +1,12 @@
 // ❄️ 빙판 탈출: 방향을 누르면 망글곰이 바위나 벽에 닿을 때까지 끝까지 미끄러짐
-// - 지나가거나 멈춘 칸의 별을 먹음. 5단계의 별을 모두 먹으면 성공 (빨리 끝낸 순)
-// - 단계는 시드로 만들어 모든 학생이 같음. 만들 때 BFS 로 모든 별을 먹을 수 있는지 확인
-// - 갇히면 '다시' 버튼으로 그 단계 처음으로 (먹은 별도 되돌림)
+// - 9×9 판 한 판, 별 1개. 별을 먹으면 성공 (빨리 끝낸 순)
+// - 판은 시드로 만들어 모든 학생이 같음. 만들 때 BFS 로 별까지 최소 이동 수를 확인해 난이도를 맞춤
+// - 갇히면 '다시' 버튼으로 처음 자리로
+// - LEVELS 에 줄을 더하면 여러 단계로도 쓸 수 있음
 import { rng, randInt } from '../rng.js';
 
 const LEVELS = [ // [크기, 별 수, 최소 이동 범위]
-  [7, 1, 3, 5], [7, 2, 4, 7], [8, 2, 6, 9], [8, 3, 7, 11], [9, 3, 9, 13],
+  [9, 1, 7, 10],
 ];
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
@@ -79,12 +80,13 @@ export default function create(stage, ctx) {
     grid.style.setProperty('--n', lv.n);
     grid.innerHTML = lv.rock.map((v, i) => `<i class="${v ? 'rock' : ''}${(i % lv.n + ((i / lv.n) | 0)) % 2 ? ' alt' : ''}"></i>`).join('');
     layer.innerHTML = lv.stars.map(() => `<span class="ic-star">${STAR}</span>`).join('');
-    lvEl.innerHTML = `단계 <b>${li + 1}</b> / ${levels.length}`;
+    lvEl.innerHTML = `단계 <b>${li + 1}</b> / ${levels.length}`; lvEl.hidden = levels.length < 2;
     bear.style.transition = 'none'; layout(); bear.offsetWidth; bear.style.transition = '';
     progress();
   }
   function progress() { ctx.setProgress(`⭐ ${eaten + got.filter(Boolean).length} / ${totalStars}`); }
-  function place(el, cx, cy) { el.style.transform = `translate(${cx * cell}px, ${cy * cell}px)`; }
+  // 좌우 뒤집기는 같은 transform 안에서 (따로 scale 을 쓰면 위치까지 뒤집혀 벽을 뚫고 지나간 것처럼 보였음)
+  function place(el, cx, cy) { el.style.transform = `translate(${cx * cell}px, ${cy * cell}px)${el.classList.contains('flip') ? ' scaleX(-1)' : ''}`; }
   function layout() {
     if (!lv) return;
     const W = stage.clientWidth, H = stage.clientHeight, land = W > H * 1.1;
@@ -92,7 +94,7 @@ export default function create(stage, ctx) {
     const side = Math.max(160, Math.min(W * (land ? 0.62 : 0.94), H - top - pad - 24));
     cell = Math.floor(side / lv.n);
     stage.style.setProperty('--cell', `${cell}px`);
-    board.style.width = board.style.height = `${cell * lv.n + 16}px`;
+    board.style.width = board.style.height = `${cell * lv.n + 24}px`; // 안쪽 여백 8×2 + 테두리 4×2
     stage.classList.toggle('land', land);
     lv.stars.forEach((s, i) => place(layer.children[i], s[0], s[1]));
     place(bear, x, y);
@@ -125,7 +127,7 @@ export default function create(stage, ctx) {
 
   function stageClear() {
     eaten += lv.stars.length; active = false;
-    if (li === levels.length - 1) { say('🎉 모두 탈출!', 3000); ctx.sfx.win(); ctx.finish({ score: totalStars, cleared: true }); return; }
+    if (li === levels.length - 1) { say('🎉 별을 먹었어요!', 3000); ctx.sfx.win(); ctx.finish({ score: totalStars, cleared: true }); return; }
     say(`⭐ ${li + 1}단계 통과!`); ctx.sfx.bells();
     setTimeout(() => { li++; build(); active = true; }, 900);
   }

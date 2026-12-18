@@ -630,7 +630,6 @@
 .ic-star.eat svg { animation: icEat .45s ease-out forwards; }
 @keyframes icEat { 40% { transform: scale(1.5); opacity: 1; } 100% { transform: scale(.2) translateY(-30px); opacity: 0; } }
 .ic-bear { position: absolute; left: 8px; top: 8px; width: var(--cell); height: var(--cell); object-fit: contain; pointer-events: none; transition: transform 300ms cubic-bezier(.25,.1,.35,1); z-index: 2; filter: drop-shadow(0 3px 2px rgba(40,80,110,.35)); }
-.ic-bear.flip { scale: -1 1; }
 .ic-bear.bump { animation: icBump .25s; }
 @keyframes icBump { 30% { margin-left: -3px; } 60% { margin-left: 3px; } }
 .ic-pad { display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(2, 58px); gap: 8px; }
