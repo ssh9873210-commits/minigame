@@ -1,13 +1,13 @@
 // 🐻 누굴까 곰: 단서를 모두 만족하는 곰을 30마리 중에서 모두 찾기
 // - 단서는 '모자를 썼어요', '얼굴에 무언가 있어요'처럼 넓게 묶은 것만 씀 (너무 구체적이면 쉬움)
-// - 5문제. 단서는 2개 → 3개 → 3개 → 4개 → 4개, 문제마다 정답 곰은 1~5마리 (몇 마리인지는 알려 줌)
+// - 3라운드. 단서는 2개 → 3개 → 4개, 라운드마다 찾아야 할 곰은 3~5마리 (몇 마리인지는 알려 줌)
 // - 단서는 시드로 만들어 모든 학생이 같은 문제를 받음. 문제마다 곰 자리도 섞임 (같은 시드 → 모두 같은 배치)
 // - 틀린 곰을 고르면 3초 동안 쉬기. 5문제를 빨리 다 맞힐수록 높은 순위
 // - 그림: 선생님이 준 '누굴까 곰' 30마리 놀이판에서 잘라 씀 (img/who)
 import { rng, shuffle, randInt } from '../rng.js';
 import { BEARS, CLUES } from './whodata.js';
 
-export const ROUNDS = [{ k: 2, min: 3, max: 4 }, { k: 3, min: 3, max: 5 }, { k: 3, min: 2, max: 4 }, { k: 4, min: 2, max: 5 }, { k: 4, min: 1, max: 3 }];
+export const ROUNDS = [{ k: 2, min: 3, max: 5 }, { k: 3, min: 3, max: 5 }, { k: 4, min: 3, max: 5 }];
 const WAIT_MS = 3000;
 const IMG = (n) => `img/who/w${n}.webp`;
 
@@ -62,7 +62,7 @@ export default function create(stage, ctx) {
   function showRound(i) {
     ri = i; const R = rounds[i];
     found = new Set();
-    $('.wh-no').innerHTML = `문제 <b>${i + 1}</b> / ${rounds.length} · 단서를 <u>모두</u> 만족하는 곰 <b>${R.ans.length}마리</b>를 찾아요! <span class="wh-cnt"></span>`;
+    $('.wh-no').innerHTML = `라운드 <b>${i + 1}</b> / ${rounds.length} · 단서를 <u>모두</u> 만족하는 곰 <b>${R.ans.length}마리</b>를 찾아요! <span class="wh-cnt"></span>`;
     count();
     cluesEl.innerHTML = R.clues.map((c) => `<li>${CLUES[c][1]}</li>`).join('');
     board.innerHTML = R.order.map((n, j) => `<button class="wh-card" data-n="${n}" style="animation-delay:${j * 12}ms"><img src="${IMG(n)}" alt="" draggable="false"></button>`).join('');

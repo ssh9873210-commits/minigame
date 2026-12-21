@@ -101,7 +101,7 @@ export function recordText(def, r) {
   if (def.id === 'vote') return `다수결 <b>${r.score}</b>번 성공`;
   if (def.rank === 'score') return `정답 <b>${r.score}</b>개`;
   if (def.id === 'duel') return r.cleared ? '🏆 <b>고블린 처치!</b>' : `아쉽게 실패 (반격 ${r.score}번)`;
-  return r.cleared ? `기록 <b>${fmtTime(r.time_ms)}</b>` : `아쉽게 미완료 (${def.id === 'stairs' ? '최고 ' + r.score + '칸' : def.id === 'numbers' ? r.score + '까지' : def.id === 'gems' ? '빨간 보석 ' + r.score + '개' : def.id === 'link' ? r.score + '쌍 연결' : def.id === 'knight' ? '몬스터 ' + r.score + '마리' : def.id === 'duel' ? '반격 ' + r.score + '번' : def.id === 'davinci' ? '타일 ' + r.score + '개' : def.id === 'pair' ? '짝 ' + r.score + '개' : def.id === 'who' ? r.score + '문제 맞힘' : '다음엔 꼭!'})`;
+  return r.cleared ? `기록 <b>${fmtTime(r.time_ms)}</b>` : `아쉽게 미완료 (${def.id === 'stairs' ? '최고 ' + r.score + '칸' : def.id === 'numbers' ? r.score + '까지' : def.id === 'gems' ? '빨간 보석 ' + r.score + '개' : def.id === 'link' ? r.score + '쌍 연결' : def.id === 'knight' ? '몬스터 ' + r.score + '마리' : def.id === 'duel' ? '반격 ' + r.score + '번' : def.id === 'davinci' ? '타일 ' + r.score + '개' : def.id === 'pair' ? '짝 ' + r.score + '개' : def.id === 'who' ? r.score + '라운드 성공' : '다음엔 꼭!'})`;
 }
 
 function countdown(stage) {
