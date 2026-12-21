@@ -4,6 +4,7 @@ import { bearDataURL } from './bear.js';
 import { GAMES, ruleHTML, rulesListHTML } from './games/index.js';
 import { runGame } from './runner.js';
 import { rankCell } from './scoring.js';
+import { liveVote } from './games/vote.js';
 
 const $ = (id) => document.getElementById(id);
 const snow = startSnow($('snow'));
@@ -77,7 +78,8 @@ const doneKey = (round) => `mg_done_${me.room_code}_${round}`;
 
 function render() {
   const s = room.state || {};
-  const key = s.phase + ':' + s.round;
+  const isVote = s.phase === 'playing' && GAMES[s.game] && GAMES[s.game].id === 'vote';
+  const key = s.phase + ':' + s.round + (isVote && s.vq ? `:${s.vq.n}:${s.vq.res ? 1 : 0}` : '');
   if (s.phase !== 'playing' && runner) { runner.destroy(); runner = null; runnerRound = null; }
   if (key === lastPhaseKey && s.phase !== 'lobby') return;
   lastPhaseKey = key;
@@ -91,6 +93,11 @@ function render() {
       show('intro'); sfx.bells(); break;
     }
     case 'playing': {
+      if (isVote) { // 다수결 게임: 선생님이 질문을 낼 때마다 방 상태로 받음
+        if (!runner || runnerRound !== s.round || !runner.update) { runner && runner.destroy(); show('play'); runnerRound = s.round; runner = liveVote($('play'), { me, round: s.round, B, sfx }); }
+        runner.update(s);
+        break;
+      }
       const done = localStorage.getItem(doneKey(s.round));
       if (done) { show('wait'); $('waitMsg').textContent = '제출 완료! 결과를 기다리는 중... ⏳'; break; }
       if (runner && runnerRound === s.round) break;
@@ -98,7 +105,6 @@ function render() {
       runnerRound = s.round;
       runner = runGame({
         root: $('play'), gameIdx: s.game, seed: s.seed, fast: !!s.fast, storeKey: `mg_start_${me.room_code}_${s.round}`,
-        net: GAMES[s.game].id === 'vote' ? { vote: (q, pick) => B.vote({ room_code: me.room_code, round: s.round, player_id: me.id, q, pick }), tally: (q) => B.tally(me.room_code, s.round, q) } : null,
         onSubmit: async (res) => {
           localStorage.setItem(doneKey(s.round), JSON.stringify(res));
           const row = { room_code: me.room_code, round: s.round, player_id: me.id, score: res.score, cleared: res.cleared, time_ms: res.time_ms };

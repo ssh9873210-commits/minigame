@@ -659,9 +659,16 @@
 @keyframes vtPulse { to { transform: scale(1.05); } }
 @media (max-width: 640px) {
   .vt-cards { flex-direction: column; align-items: stretch; }
-  .vt-card { flex: none; min-height: 150px; padding: 14px 14px 50px; gap: 6px; }
+  .vt-card { flex: none; min-height: 150px; padding: 24px 14px 50px; gap: 6px; }
   .vt-txt { font-size: 20px; }
   .vt-emo { font-size: 52px; }
   .vt-vs { margin: -16px 0; }
 }
 .vt-svg, .vl-emo .vt-svg { width: 1em; height: 1em; display: block; }
+/* 다수결 게임: 질문 기다리기 · 이모지 없는 카드 */
+.g-vote.idle > :not(.vt-idle) { display: none; }
+.vt-idle { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.vt-idle img { width: clamp(140px, 22vw, 220px); animation: vtBob 1.6s ease-in-out infinite alternate; }
+@keyframes vtBob { to { transform: translateY(-10px) rotate(-3deg); } }
+.vt-idle-msg { padding: 10px 26px; border-radius: 999px; border: 4px solid #4A3222; background: #FFF6DF; box-shadow: 0 5px 0 #4A3222; font-size: clamp(20px, 2.8vw, 30px); text-align: center; }
+.vt-card.noemo .vt-txt { font-size: clamp(24px, 3.4vw, 40px); }

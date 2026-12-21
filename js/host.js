@@ -3,7 +3,7 @@ import { startSnow, toggleMute, isMuted, sfx, confetti, esc, ask, notice } from 
 import { bearDataURL } from './bear.js';
 import { GAMES, gameDef, ruleHTML, rulesListHTML } from './games/index.js';
 import { rankRound, rankBoard, fmtTime, resultText, rankCell } from './scoring.js';
-import { QUESTIONS, TIMELINE, scoreVotes, majority } from './games/vote.js';
+import { majority, safeQ } from './games/vote.js';
 
 const $ = (id) => document.getElementById(id);
 startSnow($('snow'), 90);
@@ -48,7 +48,7 @@ async function open(r) {
   const url = new URL('index.html', location.href); url.search = '';
   $('joinUrl').textContent = url.href.replace(/index\.html$/, '');
   unsubs.push(B.onPlayers(code, (p) => { if (!players.find((x) => x.id === p.id)) { players.push(p); sfx.pop(); renderPlayers(true); updatePlayCount(); } }));
-  unsubs.push(B.onVotes(code, (v) => { if (state.phase === 'playing' && v.round === state.round) { votes.set(v.player_id + ':' + v.q, v); } }));
+  unsubs.push(B.onVotes(code, (v) => { if (state.phase === 'playing' && v.round === state.round) votes.set(v.player_id + ':' + v.q, v); }));
   unsubs.push(B.onResults(code, (row) => { if (state.phase === 'playing' && row.round === state.round && !results.has(row.player_id)) { results.set(row.player_id, row); onResult(); } }));
   if (state.phase === 'playing') { // 새로고침 복구
     results = new Map((await B.listResults(code, state.round)).map((x) => [x.player_id, x]));
@@ -113,7 +113,8 @@ $('startGame').onclick = async () => {
   $('startGame').disabled = true;
   results = new Map(); votes = new Map(); finalizing = false;
   playStart = performance.now();
-  await setState({ phase: 'playing', round: (state.round || 0) + 1, seed: Math.floor(Math.random() * 1e9), startedAt: Date.now() });
+  voteMode = 'compose';
+  await setState({ phase: 'playing', round: (state.round || 0) + 1, seed: Math.floor(Math.random() * 1e9), startedAt: Date.now(), vq: null, vn: 0, vscore: {} });
   $('startGame').disabled = false;
   sfx.go();
 };
@@ -124,11 +125,11 @@ function renderPlaying() {
   $('playTitle').innerHTML = `${g.emoji} ${g.title}`;
   $('statLabel').textContent = g.endAfter ? `성공 (${g.endAfter}명이면 종료)` : '제출';
   const isVote = g.id === 'vote';
-  $('liveList').hidden = isVote; voteBox().hidden = !isVote;
+  $('liveList').hidden = isVote; voteBox().hidden = !isVote; $('endNow').hidden = isVote;
+  if (isVote) return renderVoteHost();
   renderLive(); show('playing');
   const tick = () => {
     const el = performance.now() - playStart - COUNTDOWN_MS;
-    if (isVote) renderVoteLive(el);
     const left = g.limitMs - Math.max(0, el);
     $('playTimer').textContent = el < 0 ? '준비' : fmtTime(Math.max(0, left)).slice(0, -3);
     if (left < -GRACE_MS) return finalize();
@@ -161,26 +162,105 @@ function onResult() {
 }
 $('endNow').onclick = async () => { if (await ask('지금 게임을 끝내고 결과를 집계할까요?', '아직 끝내지 못한 학생은 기록이 없는 것으로 처리돼요.', { ok: '지금 끝내기', icon: '⏱️', danger: true })) finalize(); };
 
-// ---------- 다수결 게임: 선생님 화면 (고르는 동안은 몇 명이 골랐는지만, 시간이 끝나면 양쪽 인원 공개) ----------
+// ---------- 다수결 게임: 선생님이 질문을 내고, 시간이 끝나면 바로 집계해서 다수 쪽에 +1점 ----------
+// state.vq = { n, q, a:[이모지, 글], b:[이모지, 글], ms, sentAt, res?:{cnt, maj} }, state.vscore = { 학생id: 이번 다수결 게임 점수 }
+const VOTE_GRACE = 1200; // 학생 화면에 늦게 도착한 선택까지 기다리는 시간
+let voteMode = 'compose', voteKey = '', closing = false;
 function voteBox() {
   let el = $('voteLive');
   if (!el) { el = document.createElement('div'); el.id = 'voteLive'; el.className = 'vt-live'; $('liveList').before(el); }
   return el;
 }
-let voteKey = '', voteShown = -1;
-function renderVoteLive(el) {
-  const i = TIMELINE.findIndex(([, , e]) => el < e);
-  const box = voteBox();
-  if (el < 0 || i < 0) { const k = el < 0 ? 'ready' : 'end'; if (voteKey !== k) { voteKey = k; box.innerHTML = `<div class="vt-live-msg">${el < 0 ? '🗳️ 곧 첫 번째 질문이 나와요!' : '🎉 6문제 끝! 결과를 모으는 중…'}</div>`; } return; }
-  const q = QUESTIONS[i], [, a] = TIMELINE[i], reveal = el >= a;
-  const c = [0, 0]; for (const v of votes.values()) if (v.q === i) c[v.pick]++;
-  const k = `${i}:${reveal}:${c}`; if (voteKey === k) return; voteKey = k;
-  const m = majority(c), tot = Math.max(1, c[0] + c[1]);
-  const side = (p, [emo, txt]) => `<div class="vl-card ${reveal ? (m === p ? 'win' : m >= 0 ? 'lose' : '') : ''}"><span class="vl-crown">👑</span><span class="vl-emo">${emo}</span><span class="vl-txt">${txt}</span>${reveal ? `<span class="vl-bar"><i style="transform:scaleX(${c[p] / tot})"></i><b>${c[p]}명</b></span>` : ''}</div>`;
-  box.innerHTML = `<div class="vl-head">질문 <b>${i + 1}</b> / ${QUESTIONS.length} · ${q.ms > 5000 ? '🤔 6초' : '⚡ 5초'}</div>
+const voteCount = (n) => { const c = [0, 0]; for (const v of votes.values()) if (v.q === n) c[v.pick]++; return c; };
+function renderVoteHost() {
+  show('playing');
+  const tick = () => {
+    const vq = state.vq;
+    if (vq && !vq.res) {
+      const left = vq.ms - (Date.now() - vq.sentAt);
+      $('playTimer').textContent = left > 0 ? `${Math.ceil(left / 1000)}초` : '집계 중';
+      if (left < -VOTE_GRACE) closeQuestion();
+    } else $('playTimer').textContent = vq ? '결과' : '-';
+    drawVoteBox();
+    timerRaf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+function drawVoteBox() {
+  const vq = state.vq, box = voteBox();
+  const mode = vq && !vq.res ? 'ask' : vq && voteMode !== 'compose' ? 'result' : 'compose';
+  const c = vq ? voteCount(vq.n) : [0, 0];
+  $('statLabel').textContent = mode === 'compose' ? '낸 질문' : '고른 학생';
+  $('playCount').textContent = mode === 'compose' ? `${state.vn || 0}개` : `${c[0] + c[1]} / ${players.length}`;
+  const k = `${mode}:${vq ? vq.n : 0}:${mode === 'ask' ? c[0] + c[1] : ''}`;
+  if (voteKey === k) return; voteKey = k;
+  if (mode === 'compose') return drawCompose(box);
+  const q = safeQ(vq), reveal = mode === 'result', r = vq.res || { cnt: c, maj: -1 }, m = r.maj, tot = Math.max(1, r.cnt[0] + r.cnt[1]);
+  const side = (p, [emo, txt]) => `<div class="vl-card ${reveal ? (m === p ? 'win' : m >= 0 ? 'lose' : '') : ''}"><span class="vl-crown">👑</span>${emo ? `<span class="vl-emo">${emo}</span>` : ''}<span class="vl-txt">${txt}</span>${reveal ? `<span class="vl-bar"><i style="transform:scaleX(${r.cnt[p] / tot})"></i><b>${r.cnt[p]}명</b></span>` : ''}</div>`;
+  box.innerHTML = `<div class="vl-head">질문 <b>${vq.n}</b> · ${q.q}</div>
     <div class="vl-cards">${side(0, q.a)}<span class="vl-vs">VS</span>${side(1, q.b)}</div>
-    <div class="vl-foot">${reveal ? (c[0] + c[1] === 0 ? '아무도 고르지 않았어요' : m < 0 ? '😮 동점! 모두 0점' : `👑 <b>${(m ? q.b : q.a)[1]}</b> 쪽이 다수결! +1점`) : `✋ ${c[0] + c[1]}명이 골랐어요`}</div>`;
-  if (reveal && voteShown !== i) { voteShown = i; sfx.bells(); }
+    <div class="vl-foot">${reveal ? (r.cnt[0] + r.cnt[1] === 0 ? '아무도 고르지 않았어요' : m < 0 ? '😮 동점! 모두 0점' : `👑 <b>${(m ? q.b : q.a)[1]}</b> 쪽 ${r.cnt[m]}명 +1점!`) : `✋ ${c[0] + c[1]}명이 골랐어요`}</div>
+    <div class="row vl-btns">${reveal ? '<button class="btn green" id="vNext">✏️ 다음 질문</button><button class="btn gold" id="vEnd">🏁 다수결 게임 끝내기</button>' : '<button class="btn small" id="vClose">⏹ 지금 마감하고 결과 보기</button>'}</div>`;
+  if (reveal) {
+    sfx.bells();
+    $('vNext').onclick = () => { voteMode = 'compose'; voteKey = ''; };
+    $('vEnd').onclick = endVote;
+  } else $('vClose').onclick = () => closeQuestion();
+}
+function drawCompose(box) {
+  const n = (state.vn || 0) + 1, ms = Number(localStorage.getItem('mg_vote_ms')) || 5000;
+  const side = (k, ph) => `<div class="vc-side ${k}"><input class="vc-emo" id="vcE${k}" maxlength="8" placeholder="🙂" autocomplete="off"><input class="vc-txt" id="vcT${k}" maxlength="30" placeholder="${ph}" autocomplete="off"></div>`;
+  box.innerHTML = `<div class="vc-form">
+    <div class="vl-head">질문 <b>${n}</b> 만들기 <span class="vc-sub">(이모지는 비워도 돼요)</span></div>
+    <input class="vc-q" id="vcQ" maxlength="40" placeholder="질문 (비우면 '둘 중 하나!')" autocomplete="off">
+    <div class="vl-cards">${side('a', '첫 번째 선택')}<span class="vl-vs">VS</span>${side('b', '두 번째 선택')}</div>
+    <div class="vc-time">제한 시간 ${[3000, 5000, 6000, 8000, 10000].map((t) => `<button type="button" class="${t === ms ? 'on' : ''}" data-ms="${t}">${t / 1000}초</button>`).join('')}</div>
+    <div class="row vl-btns"><button class="btn green" id="vcSend">📣 질문 내기</button>${state.vn ? '<button class="btn gold" id="vEnd">🏁 다수결 게임 끝내기</button>' : ''}</div>
+    <div class="err" id="vcErr"></div></div>`;
+  box.querySelectorAll('.vc-time button').forEach((b) => (b.onclick = () => { box.querySelectorAll('.vc-time button').forEach((x) => x.classList.toggle('on', x === b)); localStorage.setItem('mg_vote_ms', b.dataset.ms); }));
+  if ($('vEnd')) $('vEnd').onclick = endVote;
+  $('vcTa').focus();
+  $('vcSend').onclick = async () => {
+    const ta = $('vcTa').value.trim(), tb = $('vcTb').value.trim();
+    if (!ta || !tb) { $('vcErr').textContent = '두 선택지를 모두 적어 주세요!'; sfx.bad(); return; }
+    $('vcSend').disabled = true;
+    const ms = Number(box.querySelector('.vc-time button.on')?.dataset.ms) || 5000;
+    try {
+      voteMode = 'ask';
+      await setState({ vq: { n, q: $('vcQ').value.trim(), a: [$('vcEa').value.trim(), ta], b: [$('vcEb').value.trim(), tb], ms, sentAt: Date.now() }, vn: n });
+      sfx.go();
+    } catch (e) { console.error(e); voteMode = 'compose'; $('vcErr').textContent = '보내지 못했어요: ' + (e.message || e); $('vcSend').disabled = false; }
+  };
+  box.querySelectorAll('input').forEach((el) => el.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('vcSend').click(); }));
+}
+async function closeQuestion() {
+  const vq = state.vq;
+  if (closing || !vq || vq.res) return;
+  closing = true;
+  try {
+    const vs = (await B.listVotes(code, state.round)).filter((v) => v.q === vq.n);
+    for (const v of vs) votes.set(v.player_id + ':' + v.q, { ...v, round: state.round });
+    const cnt = [0, 0]; vs.forEach((v) => cnt[v.pick]++);
+    const maj = majority(cnt), win = new Set(maj < 0 ? [] : vs.filter((v) => v.pick === maj).map((v) => v.player_id));
+    players = await B.listPlayers(code);
+    const vscore = { ...(state.vscore || {}) };
+    for (const p of players) if (win.has(p.id)) { p.total = (p.total || 0) + 1; vscore[p.id] = (vscore[p.id] || 0) + 1; }
+    if (win.size) await B.saveTotals(players.filter((p) => win.has(p.id)));
+    // 게임별 점수 기록: 이번 다수결 게임 한 줄에 계속 더함
+    const hist = (state.hist || []).filter((h) => !(h.g === state.game && h.r === state.round));
+    hist.push({ g: state.game, r: state.round, p: Object.fromEntries(players.map((p) => [p.id, vscore[p.id] || 0])) });
+    voteMode = 'result';
+    await setState({ vq: { ...vq, res: { cnt, maj } }, vscore, hist, board: rankBoard(players) });
+  } catch (e) { console.error(e); notice('결과를 집계하지 못했어요', esc(e.message || e) + '<br>잠시 뒤 다시 시도해요.', { icon: '😵' }); }
+  finally { closing = false; }
+}
+async function endVote() {
+  if (!(await ask('다수결 게임을 끝낼까요?', `지금까지 질문 ${state.vn || 0}개 · 받은 점수는 이미 더해졌어요.`, { ok: '끝내기', icon: '🗳️' }))) return;
+  players = await B.listPlayers(code);
+  const vs = state.vscore || {}, nq = state.vn || 0;
+  const rr = players.map((p) => ({ id: p.id, name: p.nickname, rank: null, ok: false, pts: vs[p.id] || 0, text: `다수결 ${vs[p.id] || 0}번 / ${nq}문제` }))
+    .sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name));
+  await setState({ phase: 'round_result', roundResult: rr, board: rankBoard(players), done: [...new Set([...(state.done || []), state.game])], vq: null });
 }
 
 async function finalize() {
@@ -189,11 +269,6 @@ async function finalize() {
   try {
     const fresh = await B.listResults(code, state.round);
     for (const r of fresh) results.set(r.player_id, r);
-    // 다수결 게임: 학생 화면이 계산한 점수 대신 모든 선택을 모아 다시 계산 (늦게 들어온 선택까지 반영)
-    if (GAMES[state.game].id === 'vote') {
-      const { score } = scoreVotes(await B.listVotes(code, state.round));
-      results = new Map([...score].map(([id, sc]) => [id, { player_id: id, score: sc, cleared: false, time_ms: GAMES[state.game].limitMs }]));
-    }
     players = await B.listPlayers(code);
     const prev = players.some((p) => p.total > 0) ? ranksOf(rankBoard(players)) : {};
     const rr = rankRound(state.game, players, [...results.values()]);
