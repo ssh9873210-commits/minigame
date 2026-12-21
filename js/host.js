@@ -25,24 +25,38 @@ function show(id) {
   const saved = localStorage.getItem('mg_host');
   if (saved) {
     const r = await B.getRoom(saved).catch(() => null);
-    if (r) { $('resumeBox').hidden = false; $('resumeRoom').textContent = `▶ 이어서 진행 (코드 ${saved})`; $('resumeRoom').onclick = () => open(r); }
+    if (r && !(r.state && r.state.closed)) { $('resumeBox').hidden = false; $('resumeRoom').textContent = `▶ 이어서 진행 (코드 ${saved})`; $('resumeRoom').onclick = () => open(r); }
   }
   show('setup');
 })();
 
-$('newRoom').onclick = async () => {
+// 방 닫기: 학생 화면은 이 표시를 보고 코드 입력 화면으로 돌아감
+async function closeRoom(c, st) {
+  if (!c) return;
+  try { const cur = st || (await B.getRoom(c))?.state; if (cur && !cur.closed) await B.setState(c, { ...cur, closed: true }); } catch (e) { console.warn(e); }
+}
+$('newRoom').onclick = () => makeRoom();
+async function makeRoom() {
   try {
+    await closeRoom(localStorage.getItem('mg_host')); // 예전 방에 남아 있던 학생들을 내보냄
     let c;
     for (let i = 0; i < 10; i++) { c = String(1000 + Math.floor(Math.random() * 9000)); if (!(await B.getRoom(c))) break; }
     const r = await B.createRoom(c, { phase: 'lobby', round: 0, game: null, done: [], board: [] });
     localStorage.setItem('mg_host', c);
     open(r);
   } catch (e) { console.error(e); $('setupErr').textContent = '방 만들기 실패: ' + (e.message || e); }
-};
+}
+// 선생님 화면이 켜져 있다는 신호: 1분마다. 신호가 오래 끊기면 학생 화면이 방을 나감
+let beat = 0;
+function heartbeat() {
+  clearInterval(beat);
+  beat = setInterval(() => { if (code && state && !state.closed) B.touch(code).catch(() => {}); }, 60000);
+}
 
 async function open(r) {
   code = r.code; state = r.state;
   unsubs.forEach((u) => u()); unsubs = [];
+  heartbeat(); if (!state.closed) B.touch(code).catch(() => {});
   players = await B.listPlayers(code);
   $('hCode').textContent = code; $('codeBig').textContent = code;
   const url = new URL('index.html', location.href); url.search = '';
@@ -96,7 +110,7 @@ function renderPlayers(animLast) {
 $('toFinal').onclick = async () => {
   if (!(await ask('미니게임 올림픽을 끝내고<br>최종 순위를 발표할까요?', '두구두구… 모두 화면을 봐 주세요!', { ok: '🏁 발표하기', icon: '🏆' }))) return;
   players = await B.listPlayers(code);
-  setState({ phase: 'final', board: rankBoard(players) });
+  setState({ phase: 'final', board: rankBoard(players), closed: true }); // 최종 발표 = 방 끝 (학생은 새 코드를 입력)
 };
 
 // ---------- 게임 소개 ----------
@@ -314,11 +328,14 @@ function renderBoard() {
   $('boardList').innerHTML = bd.map((x, i) => {
     return `<li style="animation-delay:${Math.min(i, 25) * 50}ms"><span class="rk">${x.rank}등</span><span>${esc(x.name)}</span>${perGame(state.hist, x.id)}<span class="pts">${x.total}점</span></li>`;
   }).join('');
-  $('toLobby').textContent = final ? '로비로' : '게임 고르기 ▶';
+  $('toLobby').textContent = final ? '🎁 새 게임방 만들기' : '게임 고르기 ▶';
   show('board');
   if (final) { confetti(300); setTimeout(() => confetti(200, 0.2), 700); setTimeout(() => confetti(200, 0.8), 1200); sfx.win(); } else sfx.bells();
 }
-$('toLobby').onclick = () => setState({ phase: 'lobby' });
+$('toLobby').onclick = async () => {
+  if (state.phase !== 'final') return setState({ phase: 'lobby' });
+  if (await ask('새 게임방을 만들까요?', '새 코드가 생겨요. 학생들은 새 코드로 다시 들어와요.', { ok: '새 방 만들기', icon: '🎁' })) makeRoom();
+};
 
 // ---------- 메뉴 ----------
 $('hMenu').onclick = () => ($('menu').hidden = false);
@@ -335,4 +352,4 @@ $('mReset').onclick = async () => {
   $('menu').hidden = true;
   setState({ phase: 'lobby', board: [], done: [], hist: [] });
 };
-$('mNew').onclick = async () => { $('menu').hidden = true; if (await ask('지금 방을 닫고<br>새 방을 만들까요?', '새 게임 코드가 생기고, 학생들은 다시 들어와야 해요.', { ok: '새 방 만들기', icon: '🎁', danger: true })) { localStorage.removeItem('mg_host'); location.reload(); } };
+$('mNew').onclick = async () => { $('menu').hidden = true; if (await ask('지금 방을 닫고<br>새 방을 만들까요?', '새 게임 코드가 생기고, 학생들은 다시 들어와야 해요.', { ok: '새 방 만들기', icon: '🎁', danger: true })) { await closeRoom(code, state); localStorage.removeItem('mg_host'); location.reload(); } };

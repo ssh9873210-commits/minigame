@@ -22,6 +22,11 @@ class SupabaseBackend {
     const { error } = await this.sb.from('mg_rooms').update({ state, updated_at: new Date().toISOString() }).eq('code', code);
     if (error) throw error;
   }
+  // 선생님 화면이 켜져 있다는 신호 (1분마다, 방 상태는 그대로 두고 시각만 갱신)
+  async touch(code) {
+    const { error } = await this.sb.from('mg_rooms').update({ updated_at: new Date().toISOString() }).eq('code', code);
+    if (error) throw error;
+  }
   onRoom(code, cb, onReconnect) {
     const ch = this.sb.channel('room-' + code)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'mg_rooms', filter: 'code=eq.' + code }, (p) => cb(p.new))
@@ -105,14 +110,18 @@ class LocalBackend {
   async getRoom(code) { return this._t('rooms').find((r) => r.code === code) || null; }
   async createRoom(code, state) {
     const rows = this._t('rooms').filter((r) => r.code !== code);
-    const row = { code, state, created_at: new Date().toISOString() };
+    const row = { code, state, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
     rows.push(row); this._w('rooms', rows);
     for (const t of ['players', 'results', 'votes']) this._w(t, this._t(t).filter((r) => r.room_code !== code));
     return row;
   }
   async setState(code, state) {
     const rows = this._t('rooms'); const r = rows.find((x) => x.code === code); if (!r) return;
-    r.state = state; this._w('rooms', rows); this._change({ table: 'rooms', row: r });
+    r.state = state; r.updated_at = new Date().toISOString(); this._w('rooms', rows); this._change({ table: 'rooms', row: r });
+  }
+  async touch(code) {
+    const rows = this._t('rooms'); const r = rows.find((x) => x.code === code); if (!r) return;
+    r.updated_at = new Date().toISOString(); this._w('rooms', rows); this._change({ table: 'rooms', row: r });
   }
   onRoom(code, cb, onReconnect) { onReconnect && setTimeout(onReconnect, 0); return this._sub((m) => m.table === 'rooms' && m.row.code === code && cb(m.row)); }
   async joinPlayer(code, nickname) {

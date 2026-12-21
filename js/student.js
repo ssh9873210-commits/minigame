@@ -35,13 +35,16 @@ async function init() {
   $('modeBadge').textContent = B.mode === 'local' ? '로컬 테스트 모드' : '';
   if (params.get('code')) $('code').value = params.get('code');
   const saved = JSON.parse(localStorage.getItem('mg_me') || 'null');
+  $('nick').value = localStorage.getItem('mg_nick') || '';
   if (saved) {
-    $('code').value ||= saved.code; $('nick').value = saved.nickname;
-    // 자동 재입장 (새로고침 대비)
+    $('nick').value = saved.nickname;
+    // 자동 재입장 (새로고침 대비) — 끝난 방이면 코드 입력 화면으로
     try {
       const r = await B.getRoom(saved.code);
       const p = r && (await B.getPlayer(saved.id));
-      if (r && p) { me = p; return enter(r); }
+      if (r && p && !roomOver(r)) { $('code').value ||= saved.code; me = p; return enter(r); }
+      localStorage.removeItem('mg_me');
+      if (r && p) $('joinErr').textContent = '지난 게임방은 끝났어요. 새 코드를 입력해요!';
     } catch (e) { console.warn(e); }
   }
   show('join');
@@ -55,29 +58,64 @@ $('joinForm').onsubmit = async (e) => {
   try {
     const r = await B.getRoom(code);
     if (!r) { $('joinErr').textContent = '그런 게임방이 없어요. 코드를 확인해요!'; sfx.bad(); return; }
+    if (roomOver(r)) { $('joinErr').textContent = '이미 끝난 게임방이에요. 선생님께 새 코드를 물어봐요!'; sfx.bad(); return; }
     me = await B.joinPlayer(code, nick);
     localStorage.setItem('mg_me', JSON.stringify({ code, id: me.id, nickname: me.nickname }));
+    localStorage.setItem('mg_nick', nick);
     sfx.bells();
     enter(r);
   } catch (err) { console.error(err); $('joinErr').textContent = '접속 오류: ' + (err.message || err); }
 };
 
+// ---------- 방이 끝났는지 ----------
+// 닫힌 방(최종 발표·새 방 만들기)이거나, 2시간 넘게 아무 변화가 없던 방은 들어갈 수 없음
+const STALE_MS = 2 * 3600 * 1000, HOST_GONE_MS = 12 * 60 * 1000;
+function roomOver(r) {
+  const s = r.state || {};
+  if (s.closed) return true;
+  const t = Date.parse(r.updated_at || r.created_at || '');
+  return t > 0 && Date.now() - t > STALE_MS;
+}
+// 선생님 화면이 1분마다 보내는 신호(updated_at)가 12분 넘게 안 바뀌면 방을 나감 (기기 시계와 상관없이 '바뀌었는지'만 봄)
+let stamp = '', stampAt = 0;
+function seen(r) { const t = r.updated_at || ''; if (t !== stamp) { stamp = t; stampAt = performance.now(); } }
+setInterval(async () => {
+  if (!me || !room || (room.state || {}).phase === 'final') return;
+  if (document.body.classList.contains('playing')) return; // 게임 중에는 끊지 않음
+  if (performance.now() - stampAt < HOST_GONE_MS) return;
+  try { const r = await B.getRoom(me.room_code); if (r) { room = r; seen(r); } } catch { return; }
+  if (performance.now() - stampAt >= HOST_GONE_MS) leave('선생님 화면이 닫혀서 게임방이 끝났어요. 새 코드를 입력해요!');
+}, 60000);
+
+function leave(msg) {
+  unsub && unsub(); unsub = null;
+  runner && runner.destroy(); runner = null; runnerRound = null;
+  localStorage.removeItem('mg_me');
+  me = null; room = null; lastPhaseKey = '';
+  $('code').value = ''; $('joinErr').textContent = msg || '';
+  show('join');
+}
+$('newCode').onclick = () => leave('');
+
 function enter(r) {
-  room = r;
+  room = r; seen(r);
   unsub && unsub();
-  unsub = B.onRoom(r.code, (row) => { room = row; render(); }, refetch);
+  unsub = B.onRoom(r.code, (row) => { room = row; seen(row); render(); }, refetch);
   render();
 }
 async function refetch() {
   if (!me) return;
-  try { const r = await B.getRoom(me.room_code); if (r) { room = r; render(); } } catch {}
+  try { const r = await B.getRoom(me.room_code); if (r) { room = r; seen(r); render(); } } catch {}
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refetch(); });
 
 const doneKey = (round) => `mg_done_${me.room_code}_${round}`;
 
 function render() {
+  if (!me || !room) return;
   const s = room.state || {};
+  // 선생님이 새 방을 만들어 이 방이 닫히면 바로 코드 입력 화면으로
+  if (s.closed && s.phase !== 'final') return leave('선생님이 새 게임방을 만들었어요. 새 코드를 입력해요!');
   const isVote = s.phase === 'playing' && GAMES[s.game] && GAMES[s.game].id === 'vote';
   const key = s.phase + ':' + s.round + (isVote && s.vq ? `:${s.vq.n}:${s.vq.res ? 1 : 0}` : '');
   if (s.phase !== 'playing' && runner) { runner.destroy(); runner = null; runnerRound = null; }
@@ -144,6 +182,8 @@ function renderResult(s) {
 function renderBoard(s) {
   const final = s.phase === 'final';
   $('boardTitle').textContent = final ? '🎉 최종 순위 🎉' : '🏆 누적 순위';
+  $('boardNext').hidden = !final;
+  if (final) localStorage.removeItem('mg_me'); // 최종 발표로 방이 끝남 → 새로고침하면 코드 입력 화면
   const bd = s.board || [];
   const mine = bd.find((x) => x.id === me.id);
   const myGames = (s.hist || []).filter((h) => h.p[me.id] != null).map((h) => `${GAMES[h.g].emoji}${h.p[me.id]}`).join(' ');
