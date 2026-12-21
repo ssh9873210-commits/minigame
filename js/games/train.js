@@ -285,19 +285,19 @@ export default function create(stage, ctx) {
     g.fillStyle = '#E2402F'; [-15, -3, 9].forEach((yy) => g.fillRect(-3.3, yy, 6.6, 6));
     g.restore();
     // 열린 쪽: 선로 모양 그대로 휘어지는 화살표
-    const Lr = Math.min(112, P.len - 28), pts = [];
-    for (let d = 4; d <= Lr - 16; d += 4) pts.push(at(P, d));
+    const Lr = Math.min(62, P.len - 28), pts = []; // 짧고 굵게: 갈림길 바로 앞에서 선로가 휘는 방향만 보여 줌
+    for (let d = 4; d <= Lr - 12; d += 3) pts.push(at(P, d));
     const h = at(P, Lr), [hx, hy] = tx(h.x, h.y), pre = at(P, Lr - 6), [px, py] = tx(pre.x, pre.y), a = Math.atan2(hy - py, hx - px);
     const path = () => { g.beginPath(); pts.forEach((q, k) => { const [X, Y] = tx(q.x, q.y); k ? g.lineTo(X, Y) : g.moveTo(X, Y); }); };
     g.lineCap = 'round'; g.lineJoin = 'round';
-    const head = (grow) => { g.beginPath(); g.moveTo(hx + Math.cos(a) * (12 + grow) * sc, hy + Math.sin(a) * (12 + grow) * sc);
-      for (const sgn of [1, -1]) g.lineTo(hx - Math.cos(a) * (10 + grow * 0.5) * sc - Math.sin(a) * sgn * (16 + grow) * sc, hy - Math.sin(a) * (10 + grow * 0.5) * sc + Math.cos(a) * sgn * (16 + grow) * sc);
+    const head = (grow) => { g.beginPath(); g.moveTo(hx + Math.cos(a) * (9 + grow) * sc, hy + Math.sin(a) * (9 + grow) * sc);
+      for (const sgn of [1, -1]) g.lineTo(hx - Math.cos(a) * (8 + grow * 0.5) * sc - Math.sin(a) * sgn * (13 + grow) * sc, hy - Math.sin(a) * (8 + grow * 0.5) * sc + Math.cos(a) * sgn * (13 + grow) * sc);
       g.closePath(); };
-    g.strokeStyle = ink; g.lineWidth = 19 * sc; path(); g.stroke();
-    g.fillStyle = ink; head(4); g.fill(); g.lineWidth = 4 * sc; g.strokeStyle = ink; g.stroke();
-    g.strokeStyle = '#3CC05A'; g.lineWidth = 12 * sc; path(); g.stroke();
+    g.strokeStyle = ink; g.lineWidth = 15 * sc; path(); g.stroke();
+    g.fillStyle = ink; head(3.5); g.fill(); g.lineWidth = 3.5 * sc; g.strokeStyle = ink; g.stroke();
+    g.strokeStyle = '#3CC05A'; g.lineWidth = 9 * sc; path(); g.stroke();
     g.fillStyle = '#3CC05A'; head(0); g.fill();
-    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3.5 * sc; g.beginPath(); pts.slice(0, -2).forEach((q, k) => { const o = 2.5; const [X, Y] = tx(q.x - Math.sin(q.a) * o, q.y + Math.cos(q.a) * o - 0); k ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2.5 * sc; g.beginPath(); pts.slice(0, -2).forEach((q, k) => { const o = 2.5; const [X, Y] = tx(q.x - Math.sin(q.a) * o, q.y + Math.cos(q.a) * o - 0); k ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.stroke();
     // 갈림길 버튼
     const [nx, ny] = tx(...NODES[s.node]);
     g.fillStyle = '#FFD23F'; g.strokeStyle = ink; g.lineWidth = 3 * sc; g.beginPath(); g.arc(nx, ny, 14 * sc, 0, 7); g.fill(); g.stroke();
