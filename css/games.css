@@ -682,7 +682,8 @@
   background: linear-gradient(180deg, #D9A066, #C8874A); box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 5px 0 #6B4423; }
 .wh-no { color: #FFF6DF; font-size: clamp(17px, 2vw, 22px); text-shadow: 0 2px 0 rgba(74,50,34,.55); text-align: center; }
 .wh-no b { color: #FFE08A; font-weight: normal; }
-.wh-no span b { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.wh-no u { color: #fff; text-underline-offset: 3px; }
+.wh-cnt { white-space: nowrap; color: #FFE08A; }
 .wh-clues { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .wh-clues li { padding: 6px 16px; border-radius: 999px; border: 3px solid #4A3222; background: #FFF6DF; box-shadow: 0 3px 0 #4A3222; color: #4A3222; font-size: clamp(17px, 2.1vw, 24px); white-space: nowrap; }
 .wh-clues.in li { animation: whClue .4s cubic-bezier(.3,1.5,.5,1) both; }
