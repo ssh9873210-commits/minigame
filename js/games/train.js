@@ -98,8 +98,12 @@ const DECO = (() => {
 export default function create(stage, ctx) {
   const limitMs = ctx.def.limitMs, sched = makeSchedule(ctx.seed, limitMs);
   stage.classList.add('g-train');
-  stage.innerHTML = '<canvas class="tr-cv"></canvas>';
-  const cv = stage.querySelector('canvas'), g = cv.getContext('2d');
+  // 캔버스 2장: 아래(.tr-bg)는 안 움직이는 풀밭·선로·역 → 갈림길을 바꿀 때만 다시 그림. 위는 기차·연기·갈림길 표시만 매 프레임 그림
+  stage.innerHTML = '<canvas class="tr-cv tr-bg"></canvas><canvas class="tr-cv"></canvas>';
+  const [bgc, cv] = stage.querySelectorAll('canvas'), main = cv.getContext('2d'), bgx = bgc.getContext('2d', { alpha: false });
+  const grain = new Image(); grain.onload = () => { bgDirty = true; }; grain.src = 'img/grain.png';
+  const grainOk = () => !!(grain.complete && grain.naturalWidth);
+  let g = main, bgDirty = true; const sprites = new Map(); // 기차 그림은 미리 그려 둔 이미지를 돌려서 붙이기만 함
   const sw = SWITCHES.map(() => 0), trains = [], pops = [], smoke = [];
   let next = 0, ok = 0, miss = 0, lastT = 0, raf = 0, gone = false, running = false;
   let land = true, sc = 1, ox = 0, oy = 0, dpr = 1;
@@ -107,10 +111,11 @@ export default function create(stage, ctx) {
 
   function resize() {
     const W = stage.clientWidth, H = stage.clientHeight; if (!W || !H) return;
-    dpr = Math.min(2, window.devicePixelRatio || 1);
-    cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    dpr = Math.min(1.5, window.devicePixelRatio || 1); // 태블릿 고해상도에서도 1.5배까지만 (그리는 양 절반 가까이 줄어듦)
+    for (const c of [cv, bgc]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px'; }
     land = W >= H * 0.85;
     const lw = land ? LW : LH, lh = land ? LH : LW;
+    bgDirty = true; sprites.clear();
     sc = Math.min(W / lw, H / lh); ox = (W - lw * sc) / 2; oy = (H - lh * sc) / 2;
     if (land) ox = 0; else oy = 0; // 출발 쪽은 화면 끝에 붙임 → 기차가 늘 화면 밖에서 나옴
   }
@@ -122,7 +127,7 @@ export default function create(stage, ctx) {
 
   function toggle(i) {
     if (!running) return;
-    sw[i] ^= 1; ctx.sfx.tap();
+    sw[i] ^= 1; bgDirty = true; ctx.sfx.tap();
     const [x, y] = NODES[SWITCHES[i].node]; pops.push({ x, y, t: performance.now(), ring: true });
   }
   cv.addEventListener('pointerdown', (e) => {
@@ -175,7 +180,8 @@ export default function create(stage, ctx) {
   function rails(P, alpha) {
     g.globalAlpha = alpha;
     stroke(P.p, 24, '#7B4F2C', [6, 8]); // 나무 침목
-    for (const o of [-7, 7]) { const L = offset(P, o); stroke(L, 4.5, '#5E5A56'); stroke(L, 1.8, '#D6D3CC'); } // 쇠 레일
+    P.rl ||= [offset(P, -7), offset(P, 7)]; // 레일 두 줄 좌표는 한 번만 계산
+    for (const L of P.rl) { stroke(L, 4.5, '#5E5A56'); stroke(L, 1.8, '#D6D3CC'); } // 쇠 레일
     g.globalAlpha = 1;
   }
   function flower(d) {
@@ -294,10 +300,27 @@ export default function create(stage, ctx) {
     g.fillStyle = '#F1D2A6'; g.beginPath(); g.ellipse(bx + r * 0.25, by + r * 0.3, r * 0.48, r * 0.36, 0, 0, 7); g.fill();
     g.fillStyle = '#2E1E12'; g.beginPath(); g.arc(bx - r * 0.2, by - r * 0.18, r * 0.14, 0, 7); g.arc(bx + r * 0.55, by - r * 0.18, r * 0.14, 0, 7); g.arc(bx + r * 0.32, by + r * 0.2, r * 0.16, 0, 7); g.fill();
   }
-  function car(p, C, loco, alpha, s) {
-    local(p.x, p.y, p.a); g.globalAlpha = alpha;
+  const SPR_W = 88, SPR_H = 64, SPR_X = 44, SPR_Y = 40, FRAMES = 8; // 기차 그림 이미지 범위(논리 단위)·바퀴 프레임 수
+  function sprite(c, loco, f) {
+    const key = c * 100 + (loco ? 10 : 0) + f; let im = sprites.get(key);
+    if (!im) {
+      const k = sc * dpr; im = document.createElement('canvas');
+      im.width = Math.ceil(SPR_W * k); im.height = Math.ceil(SPR_H * k);
+      const sx = im.getContext('2d'); sx.setTransform(k, 0, 0, k, SPR_X * k, SPR_Y * k);
+      const keep = g; g = sx; carBody(COLORS[c], loco, (f * Math.PI * 2) / FRAMES); g = keep;
+      sprites.set(key, im);
+    }
+    return im;
+  }
+  function car(p, c, loco, alpha, s) {
+    const f = Math.floor(s / 7 / (Math.PI * 2 / FRAMES)) % FRAMES, im = sprite(c, loco, f), [X, Y] = tx(p.x, p.y);
+    g.save(); g.translate(X, Y); g.rotate(ta(p.a));
     if (Math.cos(ta(p.a)) < -0.01) g.scale(1, -1); // 뒤집혀 보이지 않게
-    const ink = '#2E1E12', spin = s / 7;
+    g.globalAlpha = alpha; g.drawImage(im, -SPR_X * sc, -SPR_Y * sc, SPR_W * sc, SPR_H * sc);
+    g.restore();
+  }
+  function carBody(C, loco, spin) {
+    const ink = '#2E1E12';
     g.lineJoin = 'round'; g.lineCap = 'round';
     g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.ellipse(0, 15, loco ? 36 : 30, 5, 0, 0, 7); g.fill();
     if (loco) {
@@ -344,25 +367,49 @@ export default function create(stage, ctx) {
       g.fillStyle = '#3A2E28'; g.beginPath(); g.roundRect(-24, 7, 16, 4, 2); g.roundRect(8, 7, 16, 4, 2); g.fill();
       [-19, -12, 12, 19].forEach((wx) => wheel(wx, 11, 4.5, spin * 1.6));
     }
-    g.globalAlpha = 1; g.restore();
   }
-  function draw() {
-    const W = cv.width / dpr, H = cv.height / dpr; if (!W) return;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-    DECO.forEach(flower);
-    const BEDS = [...LEADS, ...PATHS];
-    BEDS.forEach((P) => { stroke(P.p, 40, '#CDB98C'); }); // 흙 길
-    BEDS.forEach((P) => { stroke(P.p, 32, '#E2D0A6'); });
-    LEADS.forEach((P) => rails(P, 1));
+  // 안 바뀌는 그림(풀밭·흙길·들어오는 선로 / 도착역)은 화면 크기가 바뀔 때 한 번만 그려 두고,
+  // 갈림길을 누르면 '밑그림 붙이기 → 선로만 다시 → 역 붙이기' 만 함
+  let baseC = null, stC = null;
+  function layer(opaque, paint) {
+    const c = document.createElement('canvas'); c.width = bgc.width; c.height = bgc.height;
+    const keep = g; g = c.getContext('2d', { alpha: !opaque }); g.setTransform(dpr, 0, 0, dpr, 0, 0); paint(bgc.width / dpr, bgc.height / dpr); g = keep;
+    return c;
+  }
+  function drawBg() {
+    bgDirty = false;
+    if (!baseC || baseC.width !== bgc.width || baseC.height !== bgc.height || baseC.grain !== grainOk()) {
+      baseC = layer(true, (W, H) => {
+        // 풀밭 배경(그라데이션 + 종이 결)도 캔버스에 한 번만 그림 → 화면 겹 수를 줄여 태블릿에서 가볍게
+        const bgGrad = g.createRadialGradient(W * 0.5, H * 0.4, 0, W * 0.5, H * 0.4, Math.max(W, H) * 0.75);
+        bgGrad.addColorStop(0, '#DDEAC4'); bgGrad.addColorStop(0.6, '#CFE0B4'); bgGrad.addColorStop(1, '#BCD29C');
+        g.fillStyle = bgGrad; g.fillRect(0, 0, W, H);
+        if (grainOk()) { g.globalAlpha = 0.35; g.fillStyle = g.createPattern(grain, 'repeat'); g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+        DECO.forEach(flower);
+        const BEDS = [...LEADS, ...PATHS];
+        BEDS.forEach((P) => { stroke(P.p, 40, '#CDB98C'); }); // 흙 길
+        BEDS.forEach((P) => { stroke(P.p, 32, '#E2D0A6'); });
+        LEADS.forEach((P) => rails(P, 1));
+      });
+      baseC.grain = grainOk();
+      stC = layer(false, () => Object.keys(STATION).forEach(endStation));
+    }
+    g = bgx; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(baseC, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const live = new Set(EDGES.map((_, i) => i)); SWITCHES.forEach((s, i) => live.delete(s.outs[1 - sw[i]]));
     PATHS.forEach((P, i) => { if (!live.has(i)) rails(P, 0.4); }); // 안 고른 갈래는 흐리게
     PATHS.forEach((P, i) => { if (live.has(i)) rails(P, 1); });
-    Object.keys(STATION).forEach(endStation);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(stC, 0, 0);
+    g = main;
+  }
+  function draw() {
+    const W = cv.width / dpr, H = cv.height / dpr; if (!W) return;
+    if (bgDirty) drawBg();
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     SWITCHES.forEach((_, i) => switchMark(i));
     for (const tr of trains) {
-      const a = tr.done ? Math.max(0, tr.fade) : 1, C = COLORS[tr.c];
-      if (tr.s - CAR_GAP > 0) car(onRoute(tr.route, tr.s - CAR_GAP), C, false, a, tr.s);
-      car(onRoute(tr.route, tr.s), C, true, a, tr.s);
+      const a = tr.done ? Math.max(0, tr.fade) : 1;
+      if (tr.s - CAR_GAP > 0) car(onRoute(tr.route, tr.s - CAR_GAP), tr.c, false, a, tr.s);
+      car(onRoute(tr.route, tr.s), tr.c, true, a, tr.s);
     }
     for (const s of smoke) {
       const [x, y] = tx(s.x, s.y), k = 1 - s.life;

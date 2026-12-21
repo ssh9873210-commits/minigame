@@ -61,6 +61,7 @@ async function start({ root, gameIdx, seed, storeKey, onSubmit, preview = false,
   startAt = performance.now() - resumeElapsed;
   if (storeKey && !saved) localStorage.setItem(storeKey, String(Date.now()));
   game.start(resumeElapsed);
+  let lastTxt = '', lastFrac = -1, lastWarn = null;
   tick();
 
   function tick() {
@@ -68,10 +69,14 @@ async function start({ root, gameIdx, seed, storeKey, onSubmit, preview = false,
     const el = ctx.elapsed();
     const left = Math.max(0, def.limitMs - el);
     const custom = game.timer && game.timer(el);
-    timerEl.textContent = custom ? custom.text : fmtTime(left).slice(0, -3);
+    // 글자·클래스는 바뀔 때만 건드림 (매 프레임 DOM 을 고치면 태블릿에서 버벅임)
+    const txt = custom ? custom.text : fmtTime(left).slice(0, -3);
+    if (txt !== lastTxt) { timerEl.textContent = lastTxt = txt; }
     const frac = custom ? custom.frac : left / def.limitMs;
-    barEl.style.transform = `scaleX(${frac})`;
-    timerEl.classList.toggle('warn', custom ? !!custom.warn : left < 10000);
+    const fr = Math.round(frac * 400) / 400;
+    if (fr !== lastFrac) { barEl.style.transform = `scaleX(${lastFrac = fr})`; }
+    const warn = custom ? !!custom.warn : left < 10000;
+    if (warn !== lastWarn) timerEl.classList.toggle('warn', lastWarn = warn);
     if (left <= 0) { end(game.snapshot(), true); return; }
     raf = ctl.raf = requestAnimationFrame(tick);
   }
