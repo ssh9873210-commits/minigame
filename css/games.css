@@ -664,3 +664,4 @@
   .vt-emo { font-size: 52px; }
   .vt-vs { margin: -16px 0; }
 }
+.vt-svg, .vl-emo .vt-svg { width: 1em; height: 1em; display: block; }

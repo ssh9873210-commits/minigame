@@ -1,17 +1,23 @@
 // 🗳️ 다수결 게임: 둘 중 하나를 고르고, 반에서 더 많이 고른 쪽에 있으면 1점 (동점이면 모두 0점)
-// - 6문제. 앞의 3문제는 5초 안에 빨리, 뒤의 3문제는 8초 동안 고민해서 고르기
+// - 6문제. 앞의 3문제는 5초 안에 빨리, 뒤의 3문제는 6초 동안 고민해서 고르기
 // - 고르는 시간이 끝나면 반 전체 결과(몇 명씩 골랐는지)를 보여 줌
 // - 선택은 mg_votes 에 바로 저장되고, 마지막 점수는 선생님 화면이 모든 선택을 모아 다시 계산함
 // - 미리보기(통신 없음)에서는 가짜 친구들 선택으로 결과를 보여 줌
 import { rng } from '../rng.js';
 
+// 양념 치킨: 빨간 양념을 바른 닭다리 (이모지 크기에 맞춘 그림)
+const SPICY = '<svg class="vt-svg" viewBox="5 3 54 54" aria-hidden="true"><defs><radialGradient id="vtSauce" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#F0533C"/><stop offset=".6" stop-color="#C9261A"/><stop offset="1" stop-color="#8E1810"/></radialGradient></defs>'
+  + '<g transform="rotate(-38 32 34)"><rect x="27.5" y="2" width="9" height="24" rx="4" fill="#F6E7C8" stroke="#8C6A45" stroke-width="2"/><circle cx="27.5" cy="5" r="5" fill="#F6E7C8" stroke="#8C6A45" stroke-width="2"/><circle cx="36.5" cy="5" r="5" fill="#F6E7C8" stroke="#8C6A45" stroke-width="2"/><rect x="29.5" y="3" width="5" height="10" fill="#F6E7C8"/>'
+  + '<path d="M32 18c-9 0-17 9-17 22 0 12 8 20 17 20s17-8 17-20c0-13-8-22-17-22z" fill="url(#vtSauce)" stroke="#6E130C" stroke-width="2.2"/>'
+  + '<path d="M22 36c1-7 4-11 8-13" fill="none" stroke="#FF9C86" stroke-width="3.2" stroke-linecap="round" opacity=".85"/>'
+  + '<g fill="#FFF3D6">' + [[38, 33], [27, 45], [36, 50], [41, 43], [30, 36]].map(([x, y], k) => `<ellipse cx="${x}" cy="${y}" rx="1.7" ry="1" transform="rotate(${k * 37} ${x} ${y})"/>`).join('') + '</g></g></svg>';
 export const QUESTIONS = [
-  { a: ['🍗', '후라이드 치킨'], b: ['🌶️', '양념 치킨'], ms: 5000 },
+  { a: ['🍗', '후라이드 치킨'], b: [SPICY, '양념 치킨'], ms: 5000 },
   { a: ['☀️', '여름'], b: ['⛄', '겨울'], ms: 5000 },
   { a: ['🐶', '강아지'], b: ['🐱', '고양이'], ms: 5000 },
-  { a: ['⏳', '내가 언제 죽을지 알기'], b: ['❓', '내가 어떻게 죽을지 알기'], ms: 8000 },
-  { a: ['👻', '투명인간 능력'], b: ['🌀', '순간이동 능력'], ms: 8000 },
-  { a: ['🪥', '평생 샤워 안 하고 양치만 하기'], b: ['🚿', '평생 양치 안 하고 샤워만 하기'], ms: 8000 },
+  { a: ['⏳', '내가 언제 죽을지 알기'], b: ['❓', '내가 어떻게 죽을지 알기'], ms: 6000 },
+  { a: ['👻', '투명인간 능력'], b: ['🌀', '순간이동 능력'], ms: 6000 },
+  { a: ['🪥', '평생 샤워 안 하고 양치만 하기'], b: ['🚿', '평생 양치 안 하고 샤워만 하기'], ms: 6000 },
 ];
 export const REVEAL_MS = 4000;
 const FETCH_AT = 700, REFETCH_AT = 1900;
@@ -72,7 +78,7 @@ export default function create(stage, ctx) {
     stage.classList.remove('reveal');
     stage.classList.toggle('slow', q.ms > 5000);
     $('.vt-no').innerHTML = `질문 <b>${qi + 1}</b> / ${QUESTIONS.length}`;
-    $('.vt-tag').textContent = q.ms > 5000 ? '🤔 8초 동안 잘 생각해요' : '⚡ 5초! 빨리 골라요';
+    $('.vt-tag').textContent = q.ms > 5000 ? '🤔 6초 동안 잘 생각해요' : '⚡ 5초! 빨리 골라요';
     cardsEl.innerHTML = cardHTML('a', q.a) + '<span class="vt-vs">VS</span>' + cardHTML('b', q.b);
     cardsEl.classList.remove('in'); cardsEl.offsetWidth; cardsEl.classList.add('in');
     footEl.innerHTML = '';

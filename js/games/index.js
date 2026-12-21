@@ -6,6 +6,11 @@ const STAIRS_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true">' +
 const DAVINCI_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="10" width="26" height="40" rx="5" fill="#2A2A2E" stroke="#111" stroke-width="2.5"/><rect x="6" y="46" width="26" height="6" rx="3" fill="#0A0A0A"/><text x="19" y="39" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="24" fill="#E3B856">3</text><rect x="13" y="42" width="12" height="2.6" fill="#E3B856"/><rect x="32" y="14" width="26" height="40" rx="5" fill="#FBF7EC" stroke="#8C7A55" stroke-width="2.5"/><rect x="32" y="50" width="26" height="6" rx="3" fill="#B3A486"/><text x="45" y="43" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="24" fill="#1E1E22">7</text><rect x="39" y="46" width="12" height="2.6" fill="#1E1E22"/></svg>';
 
 // 카드 맞추기 아이콘: 같은 망글곰 그림이 그려진 카드 두 장
+// 다수결 게임: 손 든 망글곰 + 투표함
+const VOTE_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><image href="img/bear_yay.png" x="3" y="-3" width="58" height="51" preserveAspectRatio="xMidYMid meet"/>'
+  + '<g transform="rotate(-8 32 32)"><rect x="23" y="23" width="18" height="16" rx="2.5" fill="#fff" stroke="#5d3a1a" stroke-width="2"/><path d="M27.5 31l3.5 3.5 6-7" fill="none" stroke="#E07A68" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></g>'
+  + '<rect x="7" y="37" width="50" height="25" rx="5" fill="#c8874a" stroke="#5d3a1a" stroke-width="2.5"/><rect x="7" y="37" width="50" height="7" rx="3" fill="#e3a967" stroke="#5d3a1a" stroke-width="2.5"/>'
+  + '<rect x="20" y="39" width="24" height="3" rx="1.5" fill="#3b2412"/><path d="M32 57c-5-3.2-7.5-5.6-7.5-8.2 0-2 1.6-3.4 3.4-3.4 1.6 0 3 1 4.1 2.6 1.1-1.6 2.5-2.6 4.1-2.6 1.8 0 3.4 1.4 3.4 3.4 0 2.6-2.5 5-7.5 8.2z" fill="#E07A68" stroke="#5d3a1a" stroke-width="1.6"/></svg>';
 const PAIR_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true">' + [[-10, 1, 14], [10, 31, 10]].map(([r, x, y]) => `<g transform="rotate(${r} ${x + 16} ${y + 20})"><rect x="${x}" y="${y}" width="32" height="40" rx="5" fill="#FBF1DE" stroke="#8C5F38" stroke-width="2.5"/><image href="img/pair/b7.webp" x="${x + 2}" y="${y + 3}" width="28" height="34" preserveAspectRatio="xMidYMid meet"/></g>`).join('') + '</svg>';
 
 export const GAMES = [
@@ -49,9 +54,9 @@ export const GAMES = [
     rulesArt: '<div class="rart-c bad"><img src="img/bear/bad_in5.webp" alt=""><b>나쁜곰</b><span>때려요! +1점</span></div><div class="rart-c good"><img src="img/bear/good_in5.webp" alt=""><b>착한 망글곰</b><span>때리면 -1점</span></div>' },
   { id: 'pair', title: '카드 맞추기', emoji: PAIR_ICON, limitMs: 120000, rank: 'clearTime', endAfter: 15,
     rules: ['처음 15초 동안 카드 20장을 모두 보여 줘요. 잘 기억하세요!', '카드 두 장을 뒤집어 같은 망글곰 얼굴을 찾아요.', '짝이 아니면 2초 동안 쉬어요.', '10쌍을 모두 찾으면 성공!'] },
-  { id: 'vote', title: '다수결 게임', emoji: '🗳️', limitMs: 65000, rank: 'score', noRank: true,
+  { id: 'vote', title: '다수결 게임', emoji: VOTE_ICON, limitMs: 59000, rank: 'score', noRank: true,
     countPts: [[6, 5], [5, 4], [3, 3], [1, 2]], // 다수결에 든 횟수로 점수 (6번 5점 · 5번 4점 · 3~4번 3점 · 1~2번 2점 · 0번 1점)
-    rules: ['질문마다 둘 중 하나를 골라요.', '반에서 더 많이 고른 쪽에 있으면 +1점! (동점이면 모두 0점)', '앞의 3문제는 5초 안에 빨리!\n뒤의 3문제는 8초 동안 고민해서!', '6문제가 끝나면 다수결에 든 횟수로 점수를 받아요.'] },
+    rules: ['질문마다 둘 중 하나를 골라요.', '반에서 더 많이 고른 쪽에 있으면 +1점! (동점이면 모두 0점)', '앞의 3문제는 5초 안에 빨리!\n뒤의 3문제는 6초 동안 고민해서!', '6문제가 끝나면 다수결에 든 횟수로 점수를 받아요.'] },
 ];
 
 // 괄호 속 짧은 말은 한 줄에 붙여 보여주기 (줄바꿈 방지 공백). 규칙 속 \n = 줄바꿈

@@ -177,7 +177,7 @@ function renderVoteLive(el) {
   const k = `${i}:${reveal}:${c}`; if (voteKey === k) return; voteKey = k;
   const m = majority(c), tot = Math.max(1, c[0] + c[1]);
   const side = (p, [emo, txt]) => `<div class="vl-card ${reveal ? (m === p ? 'win' : m >= 0 ? 'lose' : '') : ''}"><span class="vl-crown">👑</span><span class="vl-emo">${emo}</span><span class="vl-txt">${txt}</span>${reveal ? `<span class="vl-bar"><i style="transform:scaleX(${c[p] / tot})"></i><b>${c[p]}명</b></span>` : ''}</div>`;
-  box.innerHTML = `<div class="vl-head">질문 <b>${i + 1}</b> / ${QUESTIONS.length} · ${q.ms > 5000 ? '🤔 8초' : '⚡ 5초'}</div>
+  box.innerHTML = `<div class="vl-head">질문 <b>${i + 1}</b> / ${QUESTIONS.length} · ${q.ms > 5000 ? '🤔 6초' : '⚡ 5초'}</div>
     <div class="vl-cards">${side(0, q.a)}<span class="vl-vs">VS</span>${side(1, q.b)}</div>
     <div class="vl-foot">${reveal ? (c[0] + c[1] === 0 ? '아무도 고르지 않았어요' : m < 0 ? '😮 동점! 모두 0점' : `👑 <b>${(m ? q.b : q.a)[1]}</b> 쪽이 다수결! +1점`) : `✋ ${c[0] + c[1]}명이 골랐어요`}</div>`;
   if (reveal && voteShown !== i) { voteShown = i; sfx.bells(); }
