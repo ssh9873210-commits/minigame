@@ -22,6 +22,7 @@ const loaders = {
   pair: () => import('./games/pair.js'),
   vote: () => import('./games/vote.js'),
   who: () => import('./games/who.js'),
+  train: () => import('./games/train.js'),
 };
 
 /** 한 라운드 실행: 카운트다운 → 게임 → (완료/시간종료) → onSubmit({score, cleared, time_ms}) */
@@ -99,6 +100,7 @@ export function recordText(def, r) {
   if (def.id === 'stairs') return `<b>${r.score}</b>계단`;
   if (def.id === 'fire' || def.id === 'balloon' || def.id === 'toast' || def.id === 'bear') return `<b>${r.score}</b>점`;
   if (def.id === 'vote') return `다수결 <b>${r.score}</b>번 성공`;
+  if (def.id === 'train') return `제 역에 도착 <b>${r.score}</b>대`;
   if (def.rank === 'score') return `정답 <b>${r.score}</b>개`;
   if (def.id === 'duel') return r.cleared ? '🏆 <b>고블린 처치!</b>' : `아쉽게 실패 (반격 ${r.score}번)`;
   return r.cleared ? `기록 <b>${fmtTime(r.time_ms)}</b>` : `아쉽게 미완료 (${def.id === 'stairs' ? '최고 ' + r.score + '칸' : def.id === 'numbers' ? r.score + '까지' : def.id === 'gems' ? '빨간 보석 ' + r.score + '개' : def.id === 'link' ? r.score + '쌍 연결' : def.id === 'knight' ? '몬스터 ' + r.score + '마리' : def.id === 'duel' ? '반격 ' + r.score + '번' : def.id === 'davinci' ? '타일 ' + r.score + '개' : def.id === 'pair' ? '짝 ' + r.score + '개' : def.id === 'who' ? r.score + '라운드 성공' : '다음엔 꼭!'})`;

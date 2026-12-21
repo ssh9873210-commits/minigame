@@ -13,6 +13,8 @@ const VOTE_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><imag
   + '<rect x="20" y="39" width="24" height="3" rx="1.5" fill="#3b2412"/><path d="M32 57c-5-3.2-7.5-5.6-7.5-8.2 0-2 1.6-3.4 3.4-3.4 1.6 0 3 1 4.1 2.6 1.1-1.6 2.5-2.6 4.1-2.6 1.8 0 3.4 1.4 3.4 3.4 0 2.6-2.5 5-7.5 8.2z" fill="#E07A68" stroke="#5d3a1a" stroke-width="1.6"/></svg>';
 // 누굴까 곰: 털모자 곰 + 물음표 말풍선
 const WHO_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><image href="img/who/icon.webp" x="0" y="10" width="52" height="52" preserveAspectRatio="xMidYMid meet"/><circle cx="50" cy="14" r="12" fill="#F6C85F" stroke="#5d3a1a" stroke-width="2.5"/><text x="50" y="20.5" text-anchor="middle" font-family="Jua,sans-serif" font-size="18" fill="#5d3a1a">?</text></svg>';
+// 기차 선로 바꾸기: 빨간 기관차
+const TRAIN_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><path d="M2 54h60" stroke="#7A5232" stroke-width="5" stroke-dasharray="4 5"/><path d="M2 51h60M2 57h60" stroke="#8E8A86" stroke-width="2.5"/><rect x="10" y="22" width="42" height="24" rx="6" fill="#E0604E" stroke="#3A2618" stroke-width="3"/><rect x="10" y="12" width="17" height="34" rx="5" fill="#9E3A2C" stroke="#3A2618" stroke-width="3"/><rect x="14" y="17" width="9" height="10" rx="2" fill="#FFF6DF"/><rect x="38" y="10" width="8" height="13" rx="2" fill="#3A2618"/><circle cx="20" cy="48" r="5.5" fill="#4A3222"/><circle cx="42" cy="48" r="5.5" fill="#4A3222"/><circle cx="52" cy="34" r="3.5" fill="#FFE08A" stroke="#3A2618" stroke-width="1.5"/><circle cx="45" cy="6" r="4" fill="#fff" opacity=".85"/><circle cx="52" cy="3" r="2.8" fill="#fff" opacity=".7"/></svg>';
 const PAIR_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true">' + [[-10, 1, 14], [10, 31, 10]].map(([r, x, y]) => `<g transform="rotate(${r} ${x + 16} ${y + 20})"><rect x="${x}" y="${y}" width="32" height="40" rx="5" fill="#FBF1DE" stroke="#8C5F38" stroke-width="2.5"/><image href="img/pair/b7.webp" x="${x + 2}" y="${y + 3}" width="28" height="34" preserveAspectRatio="xMidYMid meet"/></g>`).join('') + '</svg>';
 
 export const GAMES = [
@@ -61,6 +63,8 @@ export const GAMES = [
     rules: ['선생님이 낸 질문에 둘 중 하나를 골라요.', '반에서 더 많이 고른 쪽에 있으면 바로 +1점!', '동점이면 모두 0점, 시간 안에 못 고르면 0점.', '질문이 많을수록 점수를 얻을 기회도 많아져요!'] },
   { id: 'who', title: '누굴까 곰', emoji: WHO_ICON, limitMs: 120000, rank: 'clearTime', endAfter: 15,
     rules: ['단서를 모두 만족하는 곰을 30마리 중에서 모두 찾아요.', '"모자를 썼어요", "얼굴에 장식이 있어요"처럼\n단서가 넓어서 꼼꼼히 봐야 해요! (얼굴 장식: 안경·선글라스·반창고)', '라운드는 3개! 라운드마다 3~5마리를 찾아요.\n틀린 곰을 고르면 3초 동안 쉬어요.', '3라운드를 빨리 다 끝낼수록 높은 순위!'] },
+  { id: 'train', title: '기차 선로 바꾸기', emoji: TRAIN_ICON, limitMs: 90000, rank: 'score',
+    rules: ['터널에서 색깔 기차가 하나씩 나와요.', '갈림길(①②③)을 눌러 방향을 바꿔서\n기차를 같은 색 역으로 보내요.', '기차는 갈림길에 닿는 순간의 화살표 방향으로 가요.\n갈수록 기차가 자주 나오고 빨라져요!', '제 역에 보낸 기차가 많을수록 높은 순위!'] },
 ];
 
 // 괄호 속 짧은 말은 한 줄에 붙여 보여주기 (줄바꿈 방지 공백). 규칙 속 \n = 줄바꿈

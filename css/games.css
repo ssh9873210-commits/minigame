@@ -708,3 +708,8 @@
 @keyframes whOk { 40% { transform: scale(1.12); } }
 .wh-card.ans::after { content: '정답'; position: absolute; left: 50%; bottom: 4px; translate: -50% 0; padding: 0 8px; border-radius: 999px; background: #F6C85F; border: 2px solid #4A3222; font-size: 14px; color: #4A3222; }
 @media (max-width: 640px) { .wh-clues li { font-size: 15px; padding: 4px 10px; } .wh-top { padding: 8px; gap: 6px; } }
+
+/* ---------- 기차 선로 바꾸기 ---------- */
+.g-train { background: radial-gradient(ellipse at 50% 40%, #DDEAC4 0%, #CFE0B4 60%, #BCD29C 100%); }
+.g-train::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: url(../img/grain.png) 0 0 / 128px; opacity: .35; }
+.tr-cv { position: absolute; inset: 0; display: block; touch-action: manipulation; cursor: pointer; }
