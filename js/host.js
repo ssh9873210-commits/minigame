@@ -12,7 +12,7 @@ $('muteBtn').textContent = isMuted() ? '🔇' : '🔊';
 $('muteBtn').onclick = () => ($('muteBtn').textContent = toggleMute() ? '🔇' : '🔊');
 
 const COUNTDOWN_MS = 3700, GRACE_MS = 5000;
-let B, code = null, state = null, players = [], results = new Map(), votes = new Map(), unsubs = [], playStart = 0, timerRaf = 0, finalizing = false;
+let B, code = null, state = null, players = [], results = new Map(), unsubs = [], playStart = 0, timerRaf = 0, finalizing = false;
 
 function show(id) {
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id));
@@ -48,11 +48,9 @@ async function open(r) {
   const url = new URL('index.html', location.href); url.search = '';
   $('joinUrl').textContent = url.href.replace(/index\.html$/, '');
   unsubs.push(B.onPlayers(code, (p) => { if (!players.find((x) => x.id === p.id)) { players.push(p); sfx.pop(); renderPlayers(true); updatePlayCount(); } }));
-  unsubs.push(B.onVotes(code, (v) => { if (state.phase === 'playing' && v.round === state.round) votes.set(v.player_id + ':' + v.q, v); }));
   unsubs.push(B.onResults(code, (row) => { if (state.phase === 'playing' && row.round === state.round && !results.has(row.player_id)) { results.set(row.player_id, row); onResult(); } }));
   if (state.phase === 'playing') { // 새로고침 복구
     results = new Map((await B.listResults(code, state.round)).map((x) => [x.player_id, x]));
-    if (GAMES[state.game].id === 'vote') votes = new Map((await B.listVotes(code, state.round)).map((v) => [v.player_id + ':' + v.q, v]));
     playStart = performance.now() - Math.min(Date.now() - (state.startedAt || Date.now()), gameDef(state.game, state.fast).limitMs);
   }
   render();
@@ -111,7 +109,7 @@ function renderIntro() {
 $('introBack').onclick = () => setState({ phase: 'lobby' });
 $('startGame').onclick = async () => {
   $('startGame').disabled = true;
-  results = new Map(); votes = new Map(); finalizing = false;
+  results = new Map(); finalizing = false;
   playStart = performance.now();
   voteMode = 'compose';
   await setState({ phase: 'playing', round: (state.round || 0) + 1, seed: Math.floor(Math.random() * 1e9), startedAt: Date.now(), vq: null, vn: 0, vscore: {} });
@@ -171,7 +169,6 @@ function voteBox() {
   if (!el) { el = document.createElement('div'); el.id = 'voteLive'; el.className = 'vt-live'; $('liveList').before(el); }
   return el;
 }
-const voteCount = (n) => { const c = [0, 0]; for (const v of votes.values()) if (v.q === n) c[v.pick]++; return c; };
 function renderVoteHost() {
   show('playing');
   const tick = () => {
@@ -189,17 +186,17 @@ function renderVoteHost() {
 function drawVoteBox() {
   const vq = state.vq, box = voteBox();
   const mode = vq && !vq.res ? 'ask' : vq && voteMode !== 'compose' ? 'result' : 'compose';
-  const c = vq ? voteCount(vq.n) : [0, 0];
-  $('statLabel').textContent = mode === 'compose' ? '낸 질문' : '고른 학생';
-  $('playCount').textContent = mode === 'compose' ? `${state.vn || 0}개` : `${c[0] + c[1]} / ${players.length}`;
-  const k = `${mode}:${vq ? vq.n : 0}:${mode === 'ask' ? c[0] + c[1] : ''}`;
+  // 교실 앞 화면에 띄우므로 고르는 동안에는 몇 명이 골랐는지 보여 주지 않음
+  $('statLabel').textContent = mode === 'compose' ? '낸 질문' : '참여 학생';
+  $('playCount').textContent = mode === 'compose' ? `${state.vn || 0}개` : `${players.length}명`;
+  const k = `${mode}:${vq ? vq.n : 0}`;
   if (voteKey === k) return; voteKey = k;
   if (mode === 'compose') return drawCompose(box);
-  const q = safeQ(vq), reveal = mode === 'result', r = vq.res || { cnt: c, maj: -1 }, m = r.maj, tot = Math.max(1, r.cnt[0] + r.cnt[1]);
+  const q = safeQ(vq), reveal = mode === 'result', r = vq.res || { cnt: [0, 0], maj: -1 }, m = r.maj, tot = Math.max(1, r.cnt[0] + r.cnt[1]);
   const side = (p, [emo, txt]) => `<div class="vl-card ${reveal ? (m === p ? 'win' : m >= 0 ? 'lose' : '') : ''}"><span class="vl-crown">👑</span>${emo ? `<span class="vl-emo">${emo}</span>` : ''}<span class="vl-txt">${txt}</span>${reveal ? `<span class="vl-bar"><i style="transform:scaleX(${r.cnt[p] / tot})"></i><b>${r.cnt[p]}명</b></span>` : ''}</div>`;
   box.innerHTML = `<div class="vl-head">질문 <b>${vq.n}</b> · ${q.q}</div>
     <div class="vl-cards">${side(0, q.a)}<span class="vl-vs">VS</span>${side(1, q.b)}</div>
-    <div class="vl-foot">${reveal ? (r.cnt[0] + r.cnt[1] === 0 ? '아무도 고르지 않았어요' : m < 0 ? '😮 동점! 모두 0점' : `👑 <b>${(m ? q.b : q.a)[1]}</b> 쪽 ${r.cnt[m]}명 +1점!`) : `✋ ${c[0] + c[1]}명이 골랐어요`}</div>
+    <div class="vl-foot">${reveal ? (r.cnt[0] + r.cnt[1] === 0 ? '아무도 고르지 않았어요' : m < 0 ? '😮 동점! 모두 0점' : `👑 <b>${(m ? q.b : q.a)[1]}</b> 쪽 ${r.cnt[m]}명 +1점!`) : '🤫 모두 고르는 중… 결과는 시간이 끝나면 공개!'}</div>
     <div class="row vl-btns">${reveal ? '<button class="btn green" id="vNext">✏️ 다음 질문</button><button class="btn gold" id="vEnd">🏁 다수결 게임 끝내기</button>' : '<button class="btn small" id="vClose">⏹ 지금 마감하고 결과 보기</button>'}</div>`;
   if (reveal) {
     sfx.bells();
@@ -209,9 +206,9 @@ function drawVoteBox() {
 }
 function drawCompose(box) {
   const n = (state.vn || 0) + 1, ms = Number(localStorage.getItem('mg_vote_ms')) || 5000;
-  const side = (k, ph) => `<div class="vc-side ${k}"><input class="vc-emo" id="vcE${k}" maxlength="8" placeholder="🙂" autocomplete="off"><input class="vc-txt" id="vcT${k}" maxlength="30" placeholder="${ph}" autocomplete="off"></div>`;
+  const side = (k, ph) => `<div class="vc-side ${k}"><input class="vc-txt" id="vcT${k}" maxlength="30" placeholder="${ph}" autocomplete="off"></div>`;
   box.innerHTML = `<div class="vc-form">
-    <div class="vl-head">질문 <b>${n}</b> 만들기 <span class="vc-sub">(이모지는 비워도 돼요)</span></div>
+    <div class="vl-head">질문 <b>${n}</b> 만들기</div>
     <input class="vc-q" id="vcQ" maxlength="40" placeholder="질문 (비우면 '둘 중 하나!')" autocomplete="off">
     <div class="vl-cards">${side('a', '첫 번째 선택')}<span class="vl-vs">VS</span>${side('b', '두 번째 선택')}</div>
     <div class="vc-time">제한 시간 ${[3000, 5000, 6000, 8000, 10000].map((t) => `<button type="button" class="${t === ms ? 'on' : ''}" data-ms="${t}">${t / 1000}초</button>`).join('')}</div>
@@ -227,7 +224,7 @@ function drawCompose(box) {
     const ms = Number(box.querySelector('.vc-time button.on')?.dataset.ms) || 5000;
     try {
       voteMode = 'ask';
-      await setState({ vq: { n, q: $('vcQ').value.trim(), a: [$('vcEa').value.trim(), ta], b: [$('vcEb').value.trim(), tb], ms, sentAt: Date.now() }, vn: n });
+      await setState({ vq: { n, q: $('vcQ').value.trim(), a: ['', ta], b: ['', tb], ms, sentAt: Date.now() }, vn: n });
       sfx.go();
     } catch (e) { console.error(e); voteMode = 'compose'; $('vcErr').textContent = '보내지 못했어요: ' + (e.message || e); $('vcSend').disabled = false; }
   };
@@ -239,7 +236,6 @@ async function closeQuestion() {
   closing = true;
   try {
     const vs = (await B.listVotes(code, state.round)).filter((v) => v.q === vq.n);
-    for (const v of vs) votes.set(v.player_id + ':' + v.q, { ...v, round: state.round });
     const cnt = [0, 0]; vs.forEach((v) => cnt[v.pick]++);
     const maj = majority(cnt), win = new Set(maj < 0 ? [] : vs.filter((v) => v.pick === maj).map((v) => v.player_id));
     players = await B.listPlayers(code);

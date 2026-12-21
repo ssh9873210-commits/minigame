@@ -6,17 +6,11 @@ import { rng } from '../rng.js';
 import { esc } from '../fx.js';
 import { GAMES } from './index.js';
 
-// 양념 치킨: 빨간 양념을 바른 닭다리 (이모지 크기에 맞춘 그림)
-const SPICY = '<svg class="vt-svg" viewBox="5 3 54 54" aria-hidden="true"><defs><radialGradient id="vtSauce" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#F0533C"/><stop offset=".6" stop-color="#C9261A"/><stop offset="1" stop-color="#8E1810"/></radialGradient></defs>'
-  + '<g transform="rotate(-38 32 34)"><rect x="27.5" y="2" width="9" height="24" rx="4" fill="#F6E7C8" stroke="#8C6A45" stroke-width="2"/><circle cx="27.5" cy="5" r="5" fill="#F6E7C8" stroke="#8C6A45" stroke-width="2"/><circle cx="36.5" cy="5" r="5" fill="#F6E7C8" stroke="#8C6A45" stroke-width="2"/><rect x="29.5" y="3" width="5" height="10" fill="#F6E7C8"/>'
-  + '<path d="M32 18c-9 0-17 9-17 22 0 12 8 20 17 20s17-8 17-20c0-13-8-22-17-22z" fill="url(#vtSauce)" stroke="#6E130C" stroke-width="2.2"/>'
-  + '<path d="M22 36c1-7 4-11 8-13" fill="none" stroke="#FF9C86" stroke-width="3.2" stroke-linecap="round" opacity=".85"/>'
-  + '<g fill="#FFF3D6">' + [[38, 33], [27, 45], [36, 50], [41, 43], [30, 36]].map(([x, y], k) => `<ellipse cx="${x}" cy="${y}" rx="1.7" ry="1" transform="rotate(${k * 37} ${x} ${y})"/>`).join('') + '</g></g></svg>';
 // 미리보기 전용 예시 질문
 const DEMO = [
-  { q: '둘 중 하나!', a: ['🍗', '후라이드 치킨'], b: [SPICY, '양념 치킨'], ms: 5000 },
-  { q: '둘 중 하나!', a: ['☀️', '여름'], b: ['⛄', '겨울'], ms: 5000 },
-  { q: '둘 중 하나!', a: ['🐶', '강아지'], b: ['🐱', '고양이'], ms: 5000 },
+  { q: '둘 중 하나!', a: ['', '후라이드 치킨'], b: ['', '양념 치킨'], ms: 5000 },
+  { q: '둘 중 하나!', a: ['', '여름'], b: ['', '겨울'], ms: 5000 },
+  { q: '둘 중 하나!', a: ['', '강아지'], b: ['', '고양이'], ms: 5000 },
 ];
 const REVEAL_MS = 4000;
 const TIMELINE = (() => { let t = 0; return DEMO.map((q) => { const s = t; t += q.ms + REVEAL_MS; return [s, s + q.ms, t]; }); })();
@@ -26,7 +20,7 @@ export const TOTAL_MS = TIMELINE[TIMELINE.length - 1][2];
 export const majority = ([n0, n1]) => (n0 === n1 ? -1 : n0 > n1 ? 0 : 1);
 
 /** 선생님이 입력한 질문 → 화면용 (글자는 모두 이스케이프) */
-export const safeQ = (vq) => ({ q: esc(vq.q || '둘 중 하나!'), a: [esc(vq.a[0] || ''), esc(vq.a[1])], b: [esc(vq.b[0] || ''), esc(vq.b[1])], ms: vq.ms });
+export const safeQ = (vq) => ({ q: esc(vq.q || '둘 중 하나!'), a: ['', esc(vq.a[1])], b: ['', esc(vq.b[1])], ms: vq.ms });
 
 const cardHTML = (side, [emo, txt]) => `<button type="button" class="vt-card ${side}${emo ? '' : ' noemo'}" data-p="${side === 'a' ? 0 : 1}">
   <span class="vt-crown">👑</span>${emo ? `<span class="vt-emo">${emo}</span>` : ''}<span class="vt-txt">${txt}</span>

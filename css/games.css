@@ -661,6 +661,7 @@
   .vt-cards { flex-direction: column; align-items: stretch; }
   .vt-card { flex: none; min-height: 150px; padding: 24px 14px 50px; gap: 6px; }
   .vt-txt { font-size: 20px; }
+  .vt-card.noemo .vt-txt { font-size: 28px; }
   .vt-emo { font-size: 52px; }
   .vt-vs { margin: -16px 0; }
 }
