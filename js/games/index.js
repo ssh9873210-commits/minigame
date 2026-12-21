@@ -11,6 +11,8 @@ const VOTE_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><imag
   + '<g transform="rotate(-8 32 32)"><rect x="23" y="23" width="18" height="16" rx="2.5" fill="#fff" stroke="#5d3a1a" stroke-width="2"/><path d="M27.5 31l3.5 3.5 6-7" fill="none" stroke="#E07A68" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></g>'
   + '<rect x="7" y="37" width="50" height="25" rx="5" fill="#c8874a" stroke="#5d3a1a" stroke-width="2.5"/><rect x="7" y="37" width="50" height="7" rx="3" fill="#e3a967" stroke="#5d3a1a" stroke-width="2.5"/>'
   + '<rect x="20" y="39" width="24" height="3" rx="1.5" fill="#3b2412"/><path d="M32 57c-5-3.2-7.5-5.6-7.5-8.2 0-2 1.6-3.4 3.4-3.4 1.6 0 3 1 4.1 2.6 1.1-1.6 2.5-2.6 4.1-2.6 1.8 0 3.4 1.4 3.4 3.4 0 2.6-2.5 5-7.5 8.2z" fill="#E07A68" stroke="#5d3a1a" stroke-width="1.6"/></svg>';
+// 누굴까 곰: 털모자 곰 + 물음표 말풍선
+const WHO_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><image href="img/who/icon.webp" x="0" y="10" width="52" height="52" preserveAspectRatio="xMidYMid meet"/><circle cx="50" cy="14" r="12" fill="#F6C85F" stroke="#5d3a1a" stroke-width="2.5"/><text x="50" y="20.5" text-anchor="middle" font-family="Jua,sans-serif" font-size="18" fill="#5d3a1a">?</text></svg>';
 const PAIR_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true">' + [[-10, 1, 14], [10, 31, 10]].map(([r, x, y]) => `<g transform="rotate(${r} ${x + 16} ${y + 20})"><rect x="${x}" y="${y}" width="32" height="40" rx="5" fill="#FBF1DE" stroke="#8C5F38" stroke-width="2.5"/><image href="img/pair/b7.webp" x="${x + 2}" y="${y + 3}" width="28" height="34" preserveAspectRatio="xMidYMid meet"/></g>`).join('') + '</svg>';
 
 export const GAMES = [
@@ -57,6 +59,8 @@ export const GAMES = [
   { id: 'vote', title: '다수결 게임', emoji: VOTE_ICON, limitMs: 30000, // 미리보기(예시 3문제 27초)용. 실제 게임은 선생님이 질문을 낼 때마다 진행
     rank: 'score', noRank: true, limText: '질문 수는 선생님이 정해요',
     rules: ['선생님이 낸 질문에 둘 중 하나를 골라요.', '반에서 더 많이 고른 쪽에 있으면 바로 +1점!', '동점이면 모두 0점, 시간 안에 못 고르면 0점.', '질문이 많을수록 점수를 얻을 기회도 많아져요!'] },
+  { id: 'who', title: '누굴까 곰', emoji: WHO_ICON, limitMs: 150000, rank: 'clearTime', endAfter: 15,
+    rules: ['단서를 모두 만족하는 곰 한 마리를 30마리 중에서 찾아요.', '문제는 5개! 뒤로 갈수록 단서가 늘어나고\n"~가 없어요" 같은 헷갈리는 단서도 나와요.', '틀린 곰을 고르면 3초 동안 쉬어요.', '5문제를 빨리 다 맞힐수록 높은 순위!'] },
 ];
 
 // 괄호 속 짧은 말은 한 줄에 붙여 보여주기 (줄바꿈 방지 공백). 규칙 속 \n = 줄바꿈

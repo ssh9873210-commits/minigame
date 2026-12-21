@@ -673,3 +673,37 @@
 @keyframes vtBob { to { transform: translateY(-10px) rotate(-3deg); } }
 .vt-idle-msg { padding: 10px 26px; border-radius: 999px; border: 4px solid #4A3222; background: #FFF6DF; box-shadow: 0 5px 0 #4A3222; font-size: clamp(20px, 2.8vw, 30px); text-align: center; }
 .vt-card.noemo .vt-txt { font-size: clamp(24px, 3.4vw, 40px); }
+
+/* ---------- 누굴까 곰 ---------- */
+.g-who { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 8px; background: radial-gradient(ellipse at 50% 0%, #FBF4DF 0%, #EEE5C4 60%, #E2D6AA 100%); }
+.g-who::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: url(../img/grain.png) 0 0 / 128px; opacity: .45; }
+.g-who > * { position: relative; }
+.wh-top { width: min(1100px, 100%); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 14px 12px; border-radius: 22px; border: 4px solid #6B4423;
+  background: linear-gradient(180deg, #D9A066, #C8874A); box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 5px 0 #6B4423; }
+.wh-no { color: #FFF6DF; font-size: clamp(17px, 2vw, 22px); text-shadow: 0 2px 0 rgba(74,50,34,.55); text-align: center; }
+.wh-no b { color: #FFE08A; font-weight: normal; }
+.wh-no span b { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.wh-clues { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.wh-clues li { padding: 6px 16px; border-radius: 999px; border: 3px solid #4A3222; background: #FFF6DF; box-shadow: 0 3px 0 #4A3222; color: #4A3222; font-size: clamp(17px, 2.1vw, 24px); white-space: nowrap; }
+.wh-clues.in li { animation: whClue .4s cubic-bezier(.3,1.5,.5,1) both; }
+.wh-clues.in li:nth-child(2) { animation-delay: .08s; } .wh-clues.in li:nth-child(3) { animation-delay: .16s; } .wh-clues.in li:nth-child(4) { animation-delay: .24s; }
+@keyframes whClue { from { transform: scale(.4); opacity: 0; } }
+.wh-msg { position: absolute !important; left: 50%; bottom: -22px; translate: -50% 0; z-index: 5; white-space: nowrap; box-shadow: 0 4px 0 #4A3222; overflow: hidden; padding: 4px 20px; border-radius: 999px; border: 3px solid #4A3222; background: #FFF6DF; color: #4A3222; font-size: clamp(16px, 1.9vw, 21px); }
+.wh-msg span { position: relative; z-index: 1; }
+.wh-msg i { position: absolute; inset: 0; background: rgba(224,122,104,.45); transform-origin: left; display: none; }
+.wh-msg.bar i { display: block; }
+.wh-board { display: grid; justify-content: center; border-radius: 22px; border: 5px solid #B88454; background: url(../img/grain.png) 0 0 / 128px, #FBF3E2; box-shadow: inset 0 0 0 3px #E9D3AE, 0 6px 0 #8C5F38; }
+.wh-card { position: relative; padding: 0; border: 3px solid #C9A574; border-radius: 14px; background: #fff; overflow: hidden; cursor: pointer; touch-action: manipulation; transition: transform .12s, border-color .15s, box-shadow .15s, filter .2s, opacity .2s; }
+.wh-card img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+.wh-board.in .wh-card { animation: whIn .35s cubic-bezier(.3,1.4,.5,1) both; }
+@keyframes whIn { from { transform: scale(.6); opacity: 0; } }
+.wh-card:hover { border-color: #8C5F38; transform: translateY(-2px); box-shadow: 0 4px 0 #C9A574; }
+.wh-card:active { transform: scale(.96); }
+.wh-board.lock .wh-card { cursor: wait; }
+.wh-card.no { border-color: #D2483A; filter: grayscale(.85) brightness(.9); opacity: .55; animation: whNo .35s; }
+.wh-card.no::after { content: '✕'; position: absolute; inset: 0; display: grid; place-items: center; color: #D2483A; font-size: 3.2em; text-shadow: 0 2px 0 #fff; }
+@keyframes whNo { 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+.wh-card.ok, .wh-card.ans { border-color: #E9A93A; box-shadow: 0 0 0 4px #F6C85F, 0 0 22px 6px rgba(246,200,95,.8); z-index: 1; animation: whOk .5s ease-out; }
+@keyframes whOk { 40% { transform: scale(1.12); } }
+.wh-card.ans::after { content: '정답'; position: absolute; left: 50%; bottom: 4px; translate: -50% 0; padding: 0 8px; border-radius: 999px; background: #F6C85F; border: 2px solid #4A3222; font-size: 14px; color: #4A3222; }
+@media (max-width: 640px) { .wh-clues li { font-size: 15px; padding: 4px 10px; } .wh-top { padding: 8px; gap: 6px; } }
