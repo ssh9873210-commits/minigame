@@ -191,3 +191,4 @@ input.big:focus { border-color: #E07A68; box-shadow: 0 0 0 3px rgba(242,155,141,
 .gdlg .gd-no { background: #E8D5B5; color: #4A3222; box-shadow: 0 6px 0 #B89A72; }
 @keyframes gdIn { from { opacity: 0; } }
 @keyframes gdPop { from { transform: scale(.85); opacity: 0; } }
+.stage > .countdown { position: absolute !important; inset: 0; z-index: 50; } /* 게임별 "> * { position: relative }" 규칙에 덮이지 않게 */
