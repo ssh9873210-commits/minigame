@@ -30,8 +30,8 @@ export const GAMES = [
   { id: 'memory', title: '달라진 곳 찾기', emoji: '🧠', limitMs: 90000 + 5000 + 45000, observeMs: 90000, gapMs: 5000, findMs: 45000,
     rank: 'score', countPts: [[10, 6], [9, 5], [7, 4], [5, 3], [3, 2]], noRank: true, // 찾은 개수로 점수 (등수 없음)
     rules: ['1분 30초 동안 그림을 잘 기억하세요.', '잠시 뒤 10군데가 달라진 그림이 나와요.', '달라진 곳을 터치해 표시하세요. (45초)', '시간이 끝나면 한꺼번에 채점해요.'] },
-  { id: 'numbers', title: '1 to 50', emoji: '🔢', limitMs: 120000, rank: 'clearTime', endAfter: 15,
-    rules: ['1부터 50까지 순서대로 누르세요.', '누른 자리에 새 숫자가 나타나요.', '틀리면 잠깐 멈춰요.', '빨리 성공할수록 높은 순위, 제한 시간은 2분!'] },
+  { id: 'numbers', title: '1 to 50', emoji: '🔢', limitMs: 100000, rank: 'clearTime', endAfter: 15,
+    rules: ['1부터 50까지 순서대로 누르세요.', '누른 자리에 새 숫자가 나타나요.', '틀리면 잠깐 멈춰요.', '빨리 성공할수록 높은 순위, 제한 시간은 1분 40초!'] },
   { id: 'parking', title: '주차장 탈출', emoji: '🚗', limitMs: 130000, rank: 'clearTime', endAfter: 15,
     rules: ['차를 끌어서 앞뒤로 움직이세요.', '길을 막는 차를 비켜 곰의 빨간 차를 EXIT로 빼내세요!', '되돌리기·처음부터 버튼을 쓸 수 있어요.', '빨리 탈출할수록 높은 순위, 제한 시간은 2분 10초!'] },
   { id: 'cube', title: '큐브 세기', emoji: '🧊', limitMs: 80000, rank: 'clearTime', hideAnswers: true,
