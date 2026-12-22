@@ -2,7 +2,7 @@
 import { rng, randInt, shuffle } from '../rng.js';
 import { burst } from '../fx.js';
 
-const N = 5, COOL_MS = 7000, DIG_MS = 340;
+const N = 5, COOL_MS = 5000, DIG_MS = 340;
 const nb = (i) => { const r = Math.floor(i / N), c = i % N, out = []; if (r > 0) out.push(i - N); if (r < N - 1) out.push(i + N); if (c > 0) out.push(i - 1); if (c < N - 1) out.push(i + 1); return out; };
 
 /** 배치 만들기: R 빨강 3, G 초록 4 (상하좌우 빨강 정확히 1), P 보라 1 (정확히 2), S 돌 */

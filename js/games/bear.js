@@ -5,7 +5,7 @@
 import { rng, randInt } from '../rng.js';
 
 const IMG = (n) => `img/bear/${n}.webp`;
-const N = 5, HOLES = N * N, LIMIT = 150000; // 제한 시간(2분 30초)에 맞춰 점점 빨라짐
+const N = 5, HOLES = N * N, LIMIT = 90000; // 제한 시간(1분 30초)에 맞춰 점점 빨라짐
 const BG_W = 1344, BG_H = 756; // 배경 그림 크기 (가로 화면에서는 그림 속 빈터 자리에 구멍을 맞춤)
 const COLS = [337, 503, 670, 842, 1008], ROWS = [280, 368, 456, 545, 637];
 const HOLE_X = 0.5, HOLE_Y = 0.79; // 스프라이트 그림에서 구멍 가운데 위치 (비율)

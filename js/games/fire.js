@@ -3,7 +3,7 @@ import { rng, randInt } from '../rng.js';
 import { drawBear } from '../bear.js';
 
 const GAP = 1; // 공격 간격 배율 (공격 횟수 조절)
-const N = 5, LIMIT = 120000, DEAD_MS = 3000, SAFE_MS = 1000, PTS_PER_SEC = 10;
+const N = 5, LIMIT = 100000, DEAD_MS = 3000, SAFE_MS = 1000, PTS_PER_SEC = 10;
 const cellsOf = (pred) => { const o = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (pred(x, y)) o.push(y * N + x); return o; };
 const NAMES = { pistol: '권총', dual: '쌍권총', grenade: '수류탄', shotgun: '샷건', mortar: '박격포', air: '공중 포격' };
 

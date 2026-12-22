@@ -7,7 +7,7 @@
 import { rng, shuffle, randInt } from '../rng.js';
 import { BEARS, CLUES } from './whodata.js';
 
-export const ROUNDS = [{ k: 2, min: 3, max: 5 }, { k: 3, min: 3, max: 5 }, { k: 4, min: 3, max: 5 }];
+export const ROUNDS = [{ k: 2, min: 4, max: 4 }, { k: 3, min: 4, max: 4 }, { k: 4, min: 4, max: 4 }]; // 라운드마다 정답 곰 4마리
 const WAIT_MS = 3000;
 const IMG = (n) => `img/who/w${n}.webp`;
 

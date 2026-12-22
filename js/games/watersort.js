@@ -2,7 +2,7 @@ import { generate, canMove, CAP } from './watersort-gen.js';
 
 // 곰 캐릭터 화풍: 채도를 낮춘 웜 파스텔 11색 (서로 헷갈리지 않게 밝기·색상 간격 유지)
 const COLORS = ['#E0503D', '#F2A45C', '#F7D064', '#B9D893', '#5E8A3A', '#7CC6C0', '#7FA6DA', '#4F6A9E', '#B08ED6', '#F4B4C4', '#8B5A3C'];
-const NCOL = COLORS.length, NBOT = NCOL + 1; // 11색 + 빈 병 1개, 병마다 5층
+const NCOL = COLORS.length - 1, NBOT = NCOL + 1; // 10색 + 빈 병 1개, 병마다 5층 (11색에서 조금 쉽게)
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
 // ---- 기하: 볼록다각형을 y>=L 로 자르기 + 넓이 ----

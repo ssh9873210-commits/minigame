@@ -5,7 +5,7 @@
 import { rng, shuffle } from '../rng.js';
 import { burst } from '../fx.js';
 
-const N = 10, MAXN = 10, OPEN0 = 1, WAIT_MS = 8000;
+const N = 10, MAXN = 10, OPEN0 = 1, WAIT_MS = 5000;
 
 /** 타일 10개 (정렬됨) + 처음부터 펼쳐 둘 타일 번호 */
 export function makeTiles(seed) {
