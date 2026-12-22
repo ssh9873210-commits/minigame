@@ -1,8 +1,8 @@
-// 풍선 터트리기: 25개 풍선 (풍선 색 ≠ 적힌 글자). 문제에 맞는 풍선을 터트리기. 5라운드 × 12초, 라운드마다 정답 5개(총 25개), 맞으면 +1 / 틀리면 -1
+// 풍선 터트리기: 25개 풍선 (풍선 색 ≠ 적힌 글자). 문제에 맞는 풍선을 터트리기. 5라운드 × 10초, 라운드마다 정답 5개(총 25개), 맞으면 +1 / 틀리면 -1
 import { rng, randInt, shuffle } from '../rng.js';
 import { burst } from '../fx.js';
 
-export const ROUNDS = 5, ROUND_MS = 12000, CLEAR_MS = 900;
+export const ROUNDS = 5, ROUND_MS = 10000, CLEAR_MS = 900;
 const COLORS = [ // 곰 캐릭터 화풍: 채도를 낮춘 웜 파스텔 (c 풍선 · d 그림자 · t 글자색)
   { word: '빨강', adj: '빨간색', c: '#EC7D6B', d: '#C9604E', t: '#E0503D' },
   { word: '노랑', adj: '노란색', c: '#F7D064', d: '#DDAE3C', t: '#F2C030' },
