@@ -23,47 +23,47 @@ export const GAMES = [
   { id: 'spot', title: '틀린 그림 찾기', emoji: '🔍', limitMs: 120000, rank: 'score',
     countPts: [[10, 5], [9, 4], [7, 3], [5, 2]], noRank: true, // 찾은 개수로 점수 (등수 없이 점수만 표시)
     rules: ['두 그림에서 다른 곳 10군데를 찾아 터치하세요.', '표시를 다시 누르면 지워져요.', '시간이 끝나면 한꺼번에 채점해요.', '제한 시간은 2분!'] },
-  { id: 'water', title: 'Water Sort!', emoji: '🧪', limitMs: 120000, rank: 'clearTime', endAfter: 15,
+  { id: 'water', title: 'Water Sort!', emoji: '🧪', limitMs: 120000, rank: 'clearTime', failZero: true,
     rules: ['병을 누르고, 옮길 병을 누르면 물이 부어져요.', '같은 색 위나 빈 병에만 부을 수 있어요.', '한 병에 한 색씩 모두 모으면 성공!', '빨리 성공할수록 높은 순위, 제한 시간은 2분!'] },
   { id: 'stairs', title: '계단 오르기', emoji: STAIRS_ICON, limitMs: 80000, rank: 'score',
     rules: ['다음 계단이 있는 방향을 누르세요. (← → 키도 돼요)', '방향을 틀리면 0계단부터 다시!', '높이 올라갈수록 높은 순위!', '제한 시간은 1분 20초!'] },
   { id: 'memory', title: '달라진 곳 찾기', emoji: '🧠', limitMs: 90000 + 5000 + 45000, observeMs: 90000, gapMs: 5000, findMs: 45000,
     rank: 'score', countPts: [[10, 6], [9, 5], [7, 4], [5, 3], [3, 2]], noRank: true, // 찾은 개수로 점수 (등수 없음)
     rules: ['1분 30초 동안 그림을 잘 기억하세요.', '잠시 뒤 10군데가 달라진 그림이 나와요.', '달라진 곳을 터치해 표시하세요. (45초)', '시간이 끝나면 한꺼번에 채점해요.'] },
-  { id: 'numbers', title: '1 to 50', emoji: '🔢', limitMs: 100000, rank: 'clearTime', endAfter: 15,
+  { id: 'numbers', title: '1 to 50', emoji: '🔢', limitMs: 100000, rank: 'clearTime', failZero: true,
     rules: ['1부터 50까지 순서대로 누르세요.', '누른 자리에 새 숫자가 나타나요.', '틀리면 잠깐 멈춰요.', '빨리 성공할수록 높은 순위, 제한 시간은 1분 40초!'] },
-  { id: 'parking', title: '주차장 탈출', emoji: '🚗', limitMs: 130000, rank: 'clearTime', endAfter: 15,
+  { id: 'parking', title: '주차장 탈출', emoji: '🚗', limitMs: 130000, rank: 'clearTime', failZero: true,
     rules: ['차를 끌어서 앞뒤로 움직이세요.', '길을 막는 차를 비켜 곰의 빨간 차를 EXIT로 빼내세요!', '되돌리기·처음부터 버튼을 쓸 수 있어요.', '빨리 탈출할수록 높은 순위, 제한 시간은 2분 10초!'] },
   { id: 'cube', title: '큐브 세기', emoji: '🧊', limitMs: 80000, rank: 'clearTime', hideAnswers: true,
     rules: ['돌아가는 모형을 보고 큐브 개수를 맞히세요.', '큐브는 공중에 떠 있지 않아요.', '답은 딱 한 번만 낼 수 있어요.', '빨리 맞힐수록 높은 순위, 제한 시간은 1분 20초!'] },
-  { id: 'gems', title: '보석 찾기', emoji: '💎', limitMs: 110000, rank: 'clearTime', endAfter: 15,
+  { id: 'gems', title: '보석 찾기', emoji: '💎', limitMs: 110000, rank: 'clearTime', failZero: true,
     rules: ['빨간 보석 3개를 찾으세요!', '🟩 초록 보석: 상하좌우에 빨간 보석 1개', '🟪 보라 보석: 상하좌우에 빨간 보석 2개', '바위를 캐면 5초 동안 쉬어야 해요.', '빨리 찾을수록 높은 순위, 제한 시간은 1분 50초!'] },
   { id: 'fire', title: '포화 속으로', emoji: '💥', limitMs: 100000, rank: 'score',
     rules: ['화면을 손가락으로 밀거나, 방향키·버튼으로 움직여요.', '깜빡이는 칸과 둘레의 무기 그림을 잘 보세요!', '살아 있는 동안 점수가 올라가요. 맞으면 3초 쉬어요.', '제한 시간은 1분 40초!'] },
-  { id: 'link', title: '컬러 링크', emoji: '🔗', limitMs: 100000, rank: 'clearTime', endAfter: 15,
+  { id: 'link', title: '컬러 링크', emoji: '🔗', limitMs: 100000, rank: 'clearTime', failZero: true,
     rules: ['같은 글자 동그라미끼리 선으로 이으세요.', '선은 상하좌우로만, 겹치면 안 돼요.', 'A~G 일곱 쌍을 모두 이으면 성공!', '빨리 성공할수록 높은 순위, 제한 시간은 1분 40초!'] },
   { id: 'balloon', title: '풍선 터트리기', emoji: '🎈', limitMs: 70000, rank: 'score', limText: '5라운드 × 10초',
     countPts: [[25, 5], [23, 4], [20, 3], [16, 2]], noRank: true, // 점수(맞힌 수-틀린 수)로 점수: 25→5 · 24~23→4 · 22~20→3 · 19~16→2 · 나머지 1
     rules: ['풍선 색, 쓰인 글자, 글자 색이 모두 달라요.', '문제를 잘 읽고 맞는 풍선만 터트리세요!', '맞게 터트리면 +1점, 틀리면 -1점!', '라운드는 5번, 제한 시간은 10초!'] },
-  { id: 'knight', title: '기사의 여정', emoji: '🛡️', limitMs: 140000, rank: 'clearTime', endAfter: 15,
+  { id: 'knight', title: '기사의 여정', emoji: '🛡️', limitMs: 140000, rank: 'clearTime', failZero: true,
     rules: ['카드를 골라 기사를 움직이세요.', '몬스터 5마리를 잡고 오른쪽 아래 🏰 성으로 가세요!', '강은 다리로만 건너고, 바위·나무는 못 지나가요.', '체력 40 이하로 싸우면 쓰러져요. 🧪 물약으로 회복!', '빨리 도착할수록 높은 순위, 제한 시간은 2분 20초!'] },
   { id: 'duel', title: '기사의 대결', emoji: '⚔️', limitMs: 100000, rank: 'clearTime',
     countPts: [[5, 4]], noRank: true, // 시간 안에 고블린을 잡으면 4점, 못 잡으면 1점 (순위 없이 성공·실패만 표시)
     rules: ['고블린이 공격할 곳(상단·중단·하단)을 순서대로 알려 줘요.', '순서를 기억해 제한 시간 안에 차례로 방어하세요.', '틀리거나 시간 안에 못 고르면 맞고, 처음부터 다시!', '모두 막으면 반격! 5번 반격하면 승리.'] },
   { id: 'toast', title: '토스트집', emoji: '🍞', limitMs: 120000, rank: 'score',
     rules: ['주문표와 같은 토스트를 도마에 쌓아요.\n빵은 맨 아래·맨 위, 속재료는 순서 상관없어요.', '🔥 식빵·달걀·베이컨은 철판으로 끌어다 놓아 구워요.\n식빵이 구워지는 동안 버터를 올리면 버터 식빵! 오래 두면 타요.', '다 만들면 그 주문 번호로 제출!'] },
-  { id: 'davinci', title: '다빈치 코드', emoji: DAVINCI_ICON, limitMs: 120000, rank: 'clearTime', endAfter: 15,
+  { id: 'davinci', title: '다빈치 코드', emoji: DAVINCI_ICON, limitMs: 120000, rank: 'clearTime', failZero: true,
     rules: ['0~10 흰·검 타일 22개 중 10개가 놓여 있어요.', '왼쪽부터 작은 숫자 순! 같은 숫자면 검은색이 왼쪽.', '시작하면 먼저 원하는 타일 2개를 골라 숫자를 확인해요! 👀', '그다음 세워진 타일을 누르고 숫자를 골라 추리하세요.\n틀리면 5초 동안 쉬어요.', '10개를 모두 맞히면 성공!'] },
   { id: 'bear', title: '나쁜곰 잡기', emoji: '<img class="emo" src="img/bear/bad_in4.webp" alt="">', limitMs: 100000, rank: 'score',
     rules: ['구멍에서 나쁜곰과 착한 망글곰이 튀어나와요.', '화난 나쁜곰을 때리면 +1점!', '웃는 착한 망글곰을 때리면 -1점!', '뒤로 갈수록 더 빨라져요!'],
     // 설명 화면 맨 위에 보여 줄 그림 (나쁜곰 · 망글곰 구별)
     rulesArt: '<div class="rart-c bad"><img src="img/bear/bad_in5.webp" alt=""><b>나쁜곰</b><span>때려요! +1점</span></div><div class="rart-c good"><img src="img/bear/good_in5.webp" alt=""><b>착한 망글곰</b><span>때리면 -1점</span></div>' },
-  { id: 'pair', title: '카드 맞추기', emoji: PAIR_ICON, limitMs: 15000 + 100000, limText: '기억 15초 + 찾기 1분 40초', rank: 'clearTime', endAfter: 15,
+  { id: 'pair', title: '카드 맞추기', emoji: PAIR_ICON, limitMs: 15000 + 100000, limText: '기억 15초 + 찾기 1분 40초', rank: 'clearTime', failZero: true,
     rules: ['처음 15초 동안 카드 20장을 모두 보여 줘요. 잘 기억하세요!', '카드 두 장을 뒤집어 같은 망글곰 얼굴을 찾아요.', '짝이 아니면 2초 동안 쉬어요.', '10쌍을 모두 찾으면 성공! 찾기 시간은 1분 40초!'] },
   { id: 'vote', title: '다수결 게임', emoji: VOTE_ICON, limitMs: 30000, // 미리보기(예시 3문제 27초)용. 실제 게임은 선생님이 질문을 낼 때마다 진행
     rank: 'score', noRank: true, limText: '질문 수는 선생님이 정해요',
     rules: ['선생님이 낸 질문에 둘 중 하나를 골라요.', '반에서 더 많이 고른 쪽에 있으면 바로 +1점!', '동점이면 모두 0점, 시간 안에 못 고르면 0점.', '질문이 많을수록 점수를 얻을 기회도 많아져요!'] },
-  { id: 'who', title: '누굴까 곰', emoji: WHO_ICON, limitMs: 110000, rank: 'clearTime', endAfter: 15,
+  { id: 'who', title: '누굴까 곰', emoji: WHO_ICON, limitMs: 110000, rank: 'clearTime', failZero: true,
     rules: ['단서를 모두 만족하는 곰을 30마리 중에서 모두 찾아요.', '"모자를 썼어요", "얼굴에 장식이 있어요"처럼\n단서가 넓어서 꼼꼼히 봐야 해요! (얼굴 장식: 안경·선글라스·반창고)', '라운드는 3개! 라운드마다 4마리를 찾아요.\n틀린 곰을 고르면 3초 동안 쉬어요.', '3라운드를 빨리 다 끝낼수록 높은 순위!'] },
   { id: 'train', title: '기차 선로 바꾸기', emoji: TRAIN_ICON, limitMs: 120000, rank: 'score',
     rules: ['화면 밖에서 선로 3줄을 따라 색깔 기차가 하나씩 들어와요.', '노란 동그라미(갈림길)를 눌러 화살표 방향을 바꿔서\n기차를 같은 색 도착역으로 보내요.', '기차는 갈림길에 닿는 순간의 화살표 방향으로 가요.\n갈수록 기차가 자주 나오고 빨라져요!', '제 역에 보낸 기차가 많을수록 높은 순위!'] },
@@ -77,7 +77,8 @@ export const GAMES = [
 
 // 괄호 속 짧은 말은 한 줄에 붙여 보여주기 (줄바꿈 방지 공백). 규칙 속 \n = 줄바꿈
 // 설명 목록 HTML (그림이 있는 게임은 맨 위에 그림 한 줄)
-export const rulesListHTML = (g, esc) => (g.rulesArt ? `<li class="rart">${g.rulesArt}</li>` : '') + g.rules.map((x) => `<li>${ruleHTML(x, esc)}</li>`).join('');
+export const FAIL_ZERO_RULE = '🏅 15등까지 순위 점수, 그 뒤라도 시간 안에 성공하면 1점!\n시간 안에 못 하면 0점이에요.';
+export const rulesListHTML = (g, esc) => (g.rulesArt ? `<li class="rart">${g.rulesArt}</li>` : '') + [...g.rules, ...(g.failZero ? [FAIL_ZERO_RULE] : [])].map((x) => `<li>${ruleHTML(x, esc)}</li>`).join('');
 export const ruleHTML = (r, esc = (x) => x) => r.split('\n').map((l) => `<span class="ln">${esc(l)}</span>`).join('');
 GAMES.forEach((g) => (g.rules = g.rules.map((r) => r.replace(/\S*\([^)]{1,24}\)\S*/g, (m) => m.replace(/ /g, '\u00a0').replace(/(\S)\(/g, '$1\u2060(').replace(/\)(\S)/g, ')\u2060$1')))));
 

@@ -1,7 +1,7 @@
 import { GAMES } from './games/index.js';
 
 // 점수표
-const TABLE_STD = [[1, 5], [4, 4], [10, 3], [15, 2]]; // 1등 5 / 2~4등 4 / 5~10등 3 / 11~15등 2 / 16등~ 1
+const TABLE_STD = [[1, 5], [4, 4], [10, 3], [15, 2]]; // 1등 5 / 2~4등 4 / 5~10등 3 / 11~15등 2 / 16등~ 1 (failZero 게임: 못 끝내면 0)
 export function pointsFor(rank, table) {
   for (const [maxRank, pts] of table) if (rank <= maxRank) return pts;
   return 1;
@@ -66,9 +66,9 @@ export function rankRound(gameIdx, players, results) {
     x.rank = i > 0 && cmp(ok[i - 1], x) === 0 ? ok[i - 1].rank : i + 1;
     x.pts = game.countPts ? countPoints(x.r ? x.r.score : 0, game.countPts) : pointsFor(x.rank, table);
   });
-  // 미완주자: 기록이 있으면 참고용으로 정렬 (점수는 1점)
+  // 미완주자: 기록이 있으면 참고용으로 정렬 (점수는 1점, failZero 게임은 시간 안에 못 끝내면 0점)
   rest.sort((a, b) => (b.r ? b.r.score : -1) - (a.r ? a.r.score : -1));
-  rest.forEach((x) => { x.rank = null; x.pts = 1; });
+  rest.forEach((x) => { x.rank = null; x.pts = game.failZero ? 0 : 1; });
   // 순위와 상관없이 점수가 정해지는 게임(noRank): 등수 없이 받은 점수 높은 순 → 같은 점수는 이름순
   if (game.noRank) {
     const all = [...ok, ...rest]; all.forEach((x) => (x.rank = null));

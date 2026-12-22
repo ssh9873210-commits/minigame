@@ -143,7 +143,7 @@ $('startGame').onclick = async () => {
 function renderPlaying() {
   const g = gameDef(state.game, state.fast);
   $('playTitle').innerHTML = `${g.emoji} ${g.title}`;
-  $('statLabel').textContent = g.endAfter ? `성공 (${g.endAfter}명이면 종료)` : '제출';
+  $('statLabel').textContent = g.failZero ? '성공' : '제출';
   const isVote = g.id === 'vote', isRl = g.id === 'roulette';
   $('liveList').hidden = isVote || isRl; voteBox().hidden = !isVote; $('endNow').hidden = isVote || isRl;
   document.querySelector('#playing .play-stats').hidden = isRl; rlBox().hidden = !isRl;
@@ -162,7 +162,7 @@ function renderPlaying() {
 function updatePlayCount() {
   if (state.phase !== 'playing') return;
   const g = GAMES[state.game];
-  const n = g.endAfter ? [...results.values()].filter((r) => r.cleared).length : results.size;
+  const n = g.failZero ? [...results.values()].filter((r) => r.cleared).length : results.size;
   $('playCount').textContent = `${n} / ${players.length}`;
 }
 function renderLive() {
@@ -177,10 +177,8 @@ function renderLive() {
 }
 function onResult() {
   sfx.tap(); renderLive();
-  const g = GAMES[state.game];
-  const cleared = [...results.values()].filter((r) => r.cleared).length;
+  // 모두 기록을 내면 바로 집계 (선착순 조기 종료는 없음: 제한 시간까지 모두 도전)
   if (results.size >= players.length) setTimeout(finalize, 1200);
-  else if (g.endAfter && cleared >= g.endAfter) setTimeout(finalize, 800);
 }
 $('endNow').onclick = async () => { if (await ask('지금 게임을 끝내고 결과를 집계할까요?', '아직 끝내지 못한 학생은 기록이 없는 것으로 처리돼요.', { ok: '지금 끝내기', icon: '⏱️', danger: true })) finalize(); };
 
