@@ -8,6 +8,9 @@
 //   같은 시각(rlT0)부터 각자 똑같은 장면을 그림. 방 상태는 시작 1번·결과 1번만 바뀜
 import { rng, randInt, shuffle } from '../rng.js';
 
+// 옆에서 본 리볼버 아이콘 (안내 글자용 — 🔫 이모지는 기기마다 물총으로 보여서 직접 그림)
+export const REVOLVER = '<svg class="emo rl-rev" viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="rlS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D3DBE1"/><stop offset=".55" stop-color="#8E9AA4"/><stop offset="1" stop-color="#5C6771"/></linearGradient><linearGradient id="rlW" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B06A3B"/><stop offset="1" stop-color="#6B3A1F"/></linearGradient></defs><g stroke="#1F262D" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M13 19h10l1.5 5Q21 32 19.5 37.5H8.5Q6.5 36 7.2 33Q9.5 26 13 19Z" fill="url(#rlW)"/><path d="M23 21Q22.5 28.5 28.5 27.5Q31.5 26.5 31 21" fill="none"/><path d="M26 21.5l1.2 3.8"/><path d="M7.5 11.5h23v9.5H23l-1.5-2.5h-9L7.5 15Z" fill="url(#rlS)"/><path d="M8.5 11.5L5 6.5l3.5-1.5 3.5 6.5Z" fill="#4C5660"/><rect x="19.5" y="8.5" width="14" height="14" rx="3.5" fill="url(#rlS)"/><rect x="33" y="10" width="27" height="6.5" rx="1.5" fill="url(#rlS)"/><rect x="33" y="16.5" width="19" height="3.2" rx="1.6" fill="#6D7882"/><path d="M56.5 10V7h2.5v3" fill="#4C5660"/></g><path d="M23.5 11v9M27.5 11v9" stroke="#56616B" stroke-width="1.8" stroke-linecap="round"/><path d="M35 11.8h23" stroke="#fff" stroke-opacity=".7" stroke-width="1.3" stroke-linecap="round"/><path d="M14 23q-2 6-3.2 11.5M18 23q-1.6 6.5-2.6 12" stroke="#4E2812" stroke-opacity=".55" stroke-width="1.2" fill="none" stroke-linecap="round"/><circle cx="14.5" cy="30" r="1.3" fill="#D9C08A"/></svg>';
+
 export const T = { intro: 2500, spin: 5000, outro: 3500 };
 // 한 사람 차례: 권총이 한 칸 돎 → 실린더 회전 → 공이치기 → 숨 고르기 → 결과(실탄/불발)
 export const TURN = { rot: 340, cyl: 340, cock: 220, hold: 300, hit: 1000, dud: 560 };
@@ -34,6 +37,7 @@ export function plan(seed, n) {
 
 const BGS = ['#FBD6CF', '#D6E8FB', '#FFF0B8', '#D5F0CF', '#EADCF8', '#FFE1C2', '#CFEFEA'];
 const FUR = ['#C68B59', '#A97142', '#E0B07A', '#8D6E63', '#F2D3A8', '#B5835A', '#D9A066'];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const hash = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
 const easeOut = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - (1 - x) ** 3);
@@ -214,15 +218,24 @@ export function mountRoulette(stage, { roster, seed, now, meId = null, sfx = nul
     g.restore();
   }
 
-  function counter(left) { // 왼쪽 위: 남은 총알
+  function counter(left) { // 왼쪽 위: 남은 총알 (탄피 + 탄두)
     if (!P.K) return;
-    const bw = 8, gap = 3, h = 28, w = 58 + P.K * (bw + gap), x = 10, y = 10;
-    g.fillStyle = '#FFF6DF'; g.strokeStyle = '#4A3222'; g.lineWidth = 2.5; rr(x, y, w, h, 14); g.fill(); g.stroke();
+    const bw = 9, gap = 3.5, h = 34, w = 60 + P.K * (bw + gap), x = 10, y = 10;
+    g.fillStyle = '#FFF6DF'; g.strokeStyle = '#4A3222'; g.lineWidth = 2.5; rr(x, y, w, h, 12); g.fill(); g.stroke();
     g.fillStyle = '#4A3222'; g.font = '15px Jua, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('총알', x + 10, y + h / 2 + 1);
     for (let j = 0; j < P.K; j++) {
-      const bx = x + 48 + j * (bw + gap), on = j < left;
-      g.fillStyle = on ? '#E8B64A' : 'rgba(150,140,130,.35)'; g.strokeStyle = on ? '#7A5A1E' : 'rgba(120,110,100,.4)'; g.lineWidth = 1.4;
-      g.beginPath(); g.moveTo(bx, y + 22); g.lineTo(bx, y + 11); g.quadraticCurveTo(bx + bw / 2, y + 3, bx + bw, y + 11); g.lineTo(bx + bw, y + 22); g.closePath(); g.fill(); g.stroke();
+      const bx = x + 50 + j * (bw + gap), on = j < left, top = y + 6, bot = y + h - 6, neck = top + 10;
+      g.save(); if (!on) g.globalAlpha = 0.28;
+      g.lineWidth = 1.3; g.strokeStyle = '#3A2A12';
+      // 탄두 (구리)
+      const cu = g.createLinearGradient(bx, 0, bx + bw, 0); cu.addColorStop(0, '#9C4F2A'); cu.addColorStop(0.4, '#E59A63'); cu.addColorStop(1, '#8A4122');
+      g.fillStyle = cu; g.beginPath(); g.moveTo(bx + 0.8, neck); g.bezierCurveTo(bx + 0.8, top + 3, bx + bw / 2 - 1, top, bx + bw / 2, top); g.bezierCurveTo(bx + bw / 2 + 1, top, bx + bw - 0.8, top + 3, bx + bw - 0.8, neck); g.closePath(); g.fill(); g.stroke();
+      // 탄피 (황동)
+      const br = g.createLinearGradient(bx, 0, bx + bw, 0); br.addColorStop(0, '#9A7420'); br.addColorStop(0.35, '#F7D774'); br.addColorStop(0.7, '#D4A63A'); br.addColorStop(1, '#8A661A');
+      g.fillStyle = br; g.beginPath(); g.rect(bx, neck, bw, bot - neck - 2.5); g.fill(); g.stroke();
+      g.beginPath(); g.rect(bx - 0.8, bot - 2.5, bw + 1.6, 2.5); g.fill(); g.stroke(); // 테두리(림)
+      g.restore();
+      if (!on) { g.strokeStyle = 'rgba(74,50,34,.45)'; g.lineWidth = 1.2; g.beginPath(); g.arc(bx + bw / 2, (top + bot) / 2, bw * 0.55, 0, 7); g.stroke(); } // 빈 약실
     }
   }
 
@@ -232,19 +245,19 @@ export function mountRoulette(stage, { roster, seed, now, meId = null, sfx = nul
     if (t < T.intro) { hud = `참가자 ${n}명`; msg = `🎯 ${n}명이 둘러앉았어요!`; }
     else if (t < T.intro + T.spin) { hud = '자리 섞는 중…'; msg = '🌀 빙글빙글~ 자리를 섞어요!'; }
     else if (tu && t < P.tEnd) {
-      hud = `🔫 남은 총알 ${left}발`;
+      hud = `${REVOLVER} 남은 총알 ${left}발`;
       const name = roster[tu.p].n, after = u >= PRE, nx = P.turns[tu.i + 1];
       if (deadMe && !(tu.p === meIdx)) msg = '💥 맞았어요… 친구들을 응원해요!';
       else if (tu.p === meIdx) msg = !after ? '😱 내 차례…!' : tu.hit ? '💥 탕! 맞았어요… (0점)' : '😮‍💨 딸깍! 불발이에요, 휴~';
-      else if (!after && nx && nx.p === meIdx && meIdx >= 0) msg = `😨 ${name} 다음은 나…!`;
-      else msg = !after ? `🔫 ${name} 차례…` : tu.hit ? `💥 탕! ${name} 탈락!` : `😮‍💨 딸깍! ${name} 불발, 휴~`;
+      else if (!after && nx && nx.p === meIdx && meIdx >= 0) msg = `😨 ${esc(name)} 다음은 나…!`;
+      else msg = !after ? `${REVOLVER} ${esc(name)} 차례…` : tu.hit ? `💥 탕! ${esc(name)} 탈락!` : `😮‍💨 딸깍! ${esc(name)} 불발, 휴~`;
     } else {
       const out = P.turns.length < n;
       hud = `생존 ${n - P.dead.size}명`;
       msg = meIdx >= 0 ? (deadMe ? '💥 아쉽게 맞았어요 (0점)' : '🎉 살아남았어요! +2점') : out ? `🎉 총알이 다 떨어졌어요! ${n - P.dead.size}명 생존` : `🎉 ${n - P.dead.size}명이 살아남았어요!`;
     }
     if (meIdx < 0 && meId) msg = '👀 이번 판은 구경만 해요 (시작한 뒤에 들어왔어요)';
-    if (msg !== lastMsg) { lastMsg = msg; msgEl.textContent = msg; msgEl.classList.toggle('bad', deadMe); }
+    if (msg !== lastMsg) { lastMsg = msg; msgEl.innerHTML = msg; msgEl.classList.toggle('bad', deadMe); }
     onInfo && onInfo(hud, t);
   }
 
@@ -352,7 +365,7 @@ export function liveRoulette(root, { roster, seed, t0, meId, sfx, emoji = '🔫'
   let dur = 1;
   const m = mountRoulette(root.querySelector('.stage'), {
     roster, seed, meId, sfx, now: () => Date.now() - t0,
-    onInfo: (hud, t) => { if (timerEl.textContent !== hud) timerEl.textContent = hud; barEl.style.transform = `scaleX(${Math.max(0, 1 - t / dur)})`; },
+    onInfo: (hud, t) => { if (timerEl.dataset.h !== hud) { timerEl.dataset.h = hud; timerEl.innerHTML = hud; } barEl.style.transform = `scaleX(${Math.max(0, 1 - t / dur)})`; },
   });
   dur = m.plan.dur;
   return { destroy: m.destroy };
@@ -365,7 +378,7 @@ export default function create(stage, ctx) {
   let t0 = 0, running = false, done = false;
   const m = mountRoulette(stage, {
     roster, seed: ctx.seed, meId: 'me', sfx: ctx.sfx, now: () => (running ? ctx.elapsed() : 0),
-    onInfo: (hud) => ctx.setProgress(hud),
+    onInfo: (hud) => { const el = stage.parentElement && stage.parentElement.querySelector('.prog'); if (el && el.dataset.h !== hud) { el.dataset.h = hud; el.hidden = false; el.innerHTML = hud; } },
     onEnd: () => { if (done) return; done = true; const alive = !m.plan.dead.has(0); setTimeout(() => ctx.finish({ score: alive ? 1 : 0, cleared: alive }), 1200); },
   });
   return {
