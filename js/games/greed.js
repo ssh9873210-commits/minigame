@@ -65,8 +65,19 @@ export default function create(stage, ctx) {
     }
     // 폭탄
     c.classList.add('boom'); info();
-    if (!quiet) { ctx.sfx.boom(); setTimeout(() => ctx.sfx.bad(), 250); stage.classList.add('shake'); setTimeout(() => stage.classList.remove('shake'), 500); }
+    if (!quiet) { ctx.sfx.boom(); setTimeout(() => ctx.sfx.boom(), 90); setTimeout(() => ctx.sfx.bad(), 450); explode(c); }
     end('bomb');
+  }
+  // 큰 폭발: 화면 번쩍 → 폭탄 자리에서 불꽃·충격파·파편 → '펑!' 글자 → 화면 크게 흔들림
+  function explode(card) {
+    const sr = stage.getBoundingClientRect(), cr = card.getBoundingClientRect();
+    const x = cr.left + cr.width / 2 - sr.left, y = cr.top + cr.height / 2 - sr.top;
+    const fx = document.createElement('div'); fx.className = 'gr-boom';
+    const bits = Array.from({ length: 18 }, (_, k) => { const a = (k / 18) * Math.PI * 2 + Math.random() * 0.3, d = 140 + Math.random() * 220; return `<i class="bit" style="--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px;--r:${Math.random() * 720 - 360}deg;--s:${0.6 + Math.random() * 0.9};animation-delay:${Math.random() * 60}ms"></i>`; }).join('');
+    fx.innerHTML = `<div class="flash"></div><div class="at" style="left:${x}px;top:${y}px"><div class="ring"></div><div class="ring r2"></div><div class="fire"></div>${bits}</div><div class="word">펑!</div>`;
+    stage.appendChild(fx);
+    stage.classList.add('bigshake'); setTimeout(() => stage.classList.remove('bigshake'), 700);
+    setTimeout(() => fx.classList.add('fade'), 1300);
   }
   function end(kind) {
     if (phase === 'end') return;

@@ -752,4 +752,21 @@
 .gr-board.done .gr-card:not(.up) .back { filter: grayscale(.4) brightness(.92); }
 .gr-msg { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 5; background: #FFF6DF; color: #4A3222; border: 3px solid #4A3222; box-shadow: 0 4px 0 #4A3222; border-radius: 999px; padding: 8px 22px; font-size: clamp(16px, 2.3vw, 24px); white-space: nowrap; }
 .gr-msg.bad { background: #F29B8D; }
+.g-greed.bigshake { animation: grShake .7s cubic-bezier(.36,.07,.19,.97); }
+@keyframes grShake { 10% { transform: translate(-14px, 8px) rotate(-1.2deg); } 20% { transform: translate(16px, -10px) rotate(1.2deg); } 30% { transform: translate(-16px, -6px) rotate(-.8deg); } 45% { transform: translate(12px, 10px) rotate(.8deg); } 60% { transform: translate(-8px, -4px); } 75% { transform: translate(5px, 3px); } 90% { transform: translate(-2px, 0); } }
+.gr-boom { position: absolute; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; transition: opacity .6s; }
+.gr-boom.fade { opacity: 0; }
+.gr-boom .flash { position: absolute; inset: 0; background: radial-gradient(circle, #FFF8D6 0%, #FFB547 45%, rgba(220,60,30,.85) 100%); animation: grFlash .9s ease-out forwards; }
+@keyframes grFlash { 0% { opacity: 0; } 8% { opacity: .95; } 30% { opacity: .55; } 100% { opacity: .18; background: rgba(60,20,10,.35); } }
+.gr-boom .at { position: absolute; width: 0; height: 0; }
+.gr-boom .fire { position: absolute; left: -110px; top: -110px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, #FFFBE0 0%, #FFD54A 30%, #FF8A1E 55%, rgba(226,64,47,.8) 72%, rgba(226,64,47,0) 75%); animation: grFire .7s ease-out forwards; }
+@keyframes grFire { 0% { transform: scale(.1); opacity: 1; } 40% { transform: scale(1.5); opacity: 1; } 100% { transform: scale(2.2); opacity: 0; } }
+.gr-boom .ring { position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; border-radius: 50%; border: 10px solid rgba(255,230,140,.95); animation: grRing .65s ease-out forwards; }
+.gr-boom .ring.r2 { border-color: rgba(255,255,255,.8); border-width: 6px; animation-delay: .12s; opacity: 0; }
+@keyframes grRing { 0% { transform: scale(.2); opacity: 1; } 100% { transform: scale(7); opacity: 0; border-width: 1px; } }
+.gr-boom .bit { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 4px; background: #3A3F45; box-shadow: 0 0 0 3px #FF9A2E; transform: scale(var(--s)); animation: grBit .9s cubic-bezier(.2,.7,.3,1) forwards; }
+.gr-boom .bit:nth-child(3n) { background: #F0C96E; box-shadow: 0 0 0 2px #8C5F38; border-radius: 50%; }
+@keyframes grBit { 0% { transform: translate(0,0) scale(var(--s)) rotate(0); opacity: 1; } 100% { transform: translate(var(--dx), calc(var(--dy) + 80px)) scale(var(--s)) rotate(var(--r)); opacity: 0; } }
+.gr-boom .word { position: absolute; left: 50%; top: 42%; font-size: clamp(90px, 18vw, 220px); color: #FFE14D; -webkit-text-stroke: 8px #B32A1C; paint-order: stroke; text-shadow: 0 10px 0 #6E160C, 0 0 40px rgba(255,160,40,.9); transform: translate(-50%, -50%); animation: grWord 1.3s cubic-bezier(.2,1.6,.4,1) forwards; }
+@keyframes grWord { 0% { transform: translate(-50%, -50%) scale(.2) rotate(-14deg); opacity: 0; } 25% { transform: translate(-50%, -50%) scale(1.25) rotate(4deg); opacity: 1; } 45% { transform: translate(-50%, -50%) scale(1) rotate(-3deg); } 85% { opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1.05) rotate(-3deg); opacity: 0; } }
 .emo.rl-rev { width: 1.75em; height: 1.1em; vertical-align: -0.2em; }
