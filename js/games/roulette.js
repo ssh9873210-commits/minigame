@@ -1,174 +1,248 @@
 // 🔫 러시안 룰렛: 반 전체가 함께 보는 운 게임 (학생은 아무것도 누르지 않음)
-// - 시작할 때 방에 있던 학생(rp)이 가운데 장난감 권총을 둘러싸고 원(타원)으로 앉음
-// - 자리가 빙글빙글 섞이고 → 권총이 몇 칸씩 돌아가며 한 발씩 쏨 (32명이면 12발, 인원이 적으면 비율대로 줄어듦)
-// - 맞으면 탈락 0점, 끝까지 살아남으면 +2점
-// - 통신 최소화: 자리 섞기·권총 움직임·맞는 사람이 모두 '시드'로 정해져서, 선생님 화면과 학생 화면이
+// - 시작할 때 방에 있던 학생(rp)이 가운데 권총(하늘색 원판)을 둘러싸고 '원'으로 앉음
+// - 자리가 빙글빙글 섞인 뒤, 권총이 한 방향(시계 방향)으로 한 칸씩 돌며 한 명씩 차례로 방아쇠를 당김
+//   → 실린더 회전 → 공이치기 → 탕!(실탄) 또는 딸깍!(빈 탄창, 불발)
+// - 실탄은 32명이면 12발(인원이 적으면 약 37%), 어느 차례가 실탄인지는 무작위. 총알이 다 떨어지면 남은 사람은 모두 생존
+// - 맞으면 탈락 0점, 살아남으면 +2점
+// - 통신 최소화: 자리 섞기·시작 위치·실탄 차례가 모두 '시드'로 정해져서, 선생님 화면과 학생 화면이
 //   같은 시각(rlT0)부터 각자 똑같은 장면을 그림. 방 상태는 시작 1번·결과 1번만 바뀜
 import { rng, randInt, shuffle } from '../rng.js';
 
-export const T = { intro: 2500, spin: 5200, aim: 1500, hold: 800, fire: 900, outro: 3500 };
-export const SHOT_MS = T.aim + T.hold + T.fire;
+export const T = { intro: 2500, spin: 5000, outro: 3500 };
+// 한 사람 차례: 권총이 한 칸 돎 → 실린더 회전 → 공이치기 → 숨 고르기 → 결과(실탄/불발)
+export const TURN = { rot: 340, cyl: 340, cock: 220, hold: 300, hit: 1000, dud: 560 };
+const PRE = TURN.rot + TURN.cyl + TURN.cock + TURN.hold;
 export const shotsFor = (n) => (n < 2 ? 0 : Math.min(12, Math.max(1, Math.round(n * 0.375))));
 
-/** 시드 → 자리 순서, 권총이 쏠 사람·움직임, 전체 길이 (모든 화면에서 같음) */
+/** 시드 → 자리 순서, 시작 위치, 차례마다 실탄/불발, 전체 길이 (모든 화면에서 같음) */
 export function plan(seed, n) {
   const r = rng((seed ^ 0x5eed1) >>> 0);
   const order = shuffle(r, [...Array(n).keys()]); // order[자리] = 명단 번호
   const slotOf = []; order.forEach((pi, s) => (slotOf[pi] = s));
-  const K = shotsFor(n), gun0 = randInt(r, Math.max(1, n));
-  let cur = gun0; const alive = [...Array(n).keys()], shots = [];
-  for (let k = 0; k < K; k++) {
-    const target = alive.splice(randInt(r, alive.length), 1)[0];
-    let steps = (((slotOf[target] - cur) % n) + n) % n;
-    if (steps < 3) steps += n; // 너무 조금 움직이면 긴장감이 없어서 한 바퀴 더
-    else if (r() < 0.3) steps += n;
-    shots.push({ target, from: cur, to: cur + steps }); cur += steps;
+  const K = shotsFor(n), s0 = randInt(r, Math.max(1, n));
+  const live = new Set(shuffle(r, [...Array(n).keys()]).slice(0, K)); // 몇 번째 차례가 실탄인지
+  const turns = []; let t = T.intro + T.spin, left = K;
+  for (let i = 0; i < n && left > 0; i++) {
+    const slot = s0 + i, hit = live.has(i);
+    turns.push({ i, slot, p: order[slot % n], hit, t0: t, fireAt: t + PRE, left });
+    if (hit) left--;
+    t += PRE + (hit ? TURN.hit : TURN.dud);
   }
-  const dur = T.intro + T.spin + K * SHOT_MS + T.outro;
-  return { n, order, slotOf, shots, dead: new Set(shots.map((s) => s.target)), K, gun0, dur };
+  const dead = new Set(turns.filter((x) => x.hit).map((x) => x.p));
+  return { n, order, slotOf, turns, dead, K, s0, tEnd: t, dur: t + T.outro };
 }
 
-const FUR = ['#C68B59', '#A97142', '#E0B07A', '#8D6E63', '#F2D3A8', '#B5835A', '#D9A066'];
 const BGS = ['#FBD6CF', '#D6E8FB', '#FFF0B8', '#D5F0CF', '#EADCF8', '#FFE1C2', '#CFEFEA'];
+const FUR = ['#C68B59', '#A97142', '#E0B07A', '#8D6E63', '#F2D3A8', '#B5835A', '#D9A066'];
 const hash = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
 const easeOut = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - (1 - x) ** 3);
 
 /**
  * 룰렛 장면을 stage 안에 그림. now() 는 시작부터 지난 ms. roster = [{id, n(닉네임)}]
- * onShot(k, target), onEnd() 는 소리·메시지용
+ * 화면 크기에 맞춰 원·카드 크기를 스스로 맞춤 (카드끼리 겹치지 않게)
  */
 export function mountRoulette(stage, { roster, seed, now, meId = null, sfx = null, onInfo = null, onEnd = null }) {
-  const P = plan(seed, roster.length), n = roster.length, meIdx = roster.findIndex((p) => p.id === meId);
+  const n = roster.length, P = plan(seed, n), meIdx = roster.findIndex((p) => p.id === meId);
+  const turnOf = new Map(P.turns.map((x) => [x.p, x]));
   stage.classList.add('g-roulette');
   stage.innerHTML = '<canvas class="rl-cv"></canvas><div class="rl-msg"></div>';
   const cv = stage.querySelector('canvas'), g = cv.getContext('2d'), msgEl = stage.querySelector('.rl-msg');
-  let arc = { xs: [0, 1], cum: [0, 1], L: 1, N: 1 };
-  let W = 0, H = 0, dpr = 1, cx = 0, cy = 0, rx = 0, ry = 0, cs = 50, R0 = 80, raf = 0, gone = false;
-  const sprites = new Map();
-  let lastFired = -1, lastTick = -1, lastTickAt = 0, ended = false, lastMsg = '';
+  const MB = 58; // 아래 안내 글자 자리
+  let W = 0, H = 0, dpr = 1, cx = 0, cy = 0, R = 100, d = 50, R0 = 60, raf = 0, gone = false;
+  const sprites = new Map(), played = new Set();
+  let ended = false, lastMsg = '';
 
   function resize() {
     W = stage.clientWidth; H = stage.clientHeight; if (!W || !H) return;
     dpr = Math.min(1.5, window.devicePixelRatio || 1);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
-    const MB = 62; // 아래 안내 글자 자리
     cx = W / 2; cy = (H - MB) / 2 + 4;
-    // 카드 크기 ↔ 타원 크기를 두 번 맞춰 봄 (사람이 많으면 카드가 작아짐)
-    cs = Math.min(84, Math.min(W, H) * 0.16);
-    for (let k = 0; k < 3; k++) {
-      rx = W / 2 - cs * 0.85; ry = (H - MB) / 2 - cs * 0.8;
-      const per = Math.PI * (3 * (rx + ry) - Math.sqrt((3 * rx + ry) * (rx + 3 * ry)));
-      cs = Math.max(30, Math.min(84, Math.min(W, H) * 0.16, (per / Math.max(n, 1)) * 0.8));
+    const Rout = Math.max(60, Math.min(W, H - MB) / 2 - 6), dMax = Math.min(120, Rout * 0.4);
+    d = dMax;
+    for (let k = 0; k < 6; k++) { // 이웃 카드 사이(현의 길이)가 카드 지름보다 길어야 겹치지 않음
+      R = Rout - d / 2;
+      const chord = 2 * R * Math.sin(Math.PI / Math.max(n, 2));
+      d = Math.max(20, Math.min(dMax, chord - Math.max(3, chord * 0.07)));
     }
-    rx = W / 2 - cs * 0.85; ry = (H - MB) / 2 - cs * 0.8;
-    // 둘레를 같은 길이로 나눈 자리 (각도로 나누면 타원 양 끝에 카드가 몰림)
-    const N = 720, xs = [], cum = [0];
-    for (let j = 0; j <= N; j++) xs.push(-Math.PI / 2 + (2 * Math.PI * j) / N);
-    for (let j = 1; j <= N; j++) cum.push(cum[j - 1] + Math.hypot(rx * (Math.cos(xs[j]) - Math.cos(xs[j - 1])), ry * (Math.sin(xs[j]) - Math.sin(xs[j - 1]))));
-    arc = { xs, cum, L: cum[N], N };
-    R0 = Math.max(50, Math.min(rx, ry) * 0.5);
+    R = Rout - d / 2;
+    R0 = Math.max(36, R - d / 2 - Math.max(6, d * 0.14)); // 권총 원판은 카드 바로 안쪽까지
     sprites.clear();
   }
   const ro = new ResizeObserver(resize); ro.observe(stage); resize();
+  const ang = (slot) => -Math.PI / 2 + (2 * Math.PI * slot) / Math.max(n, 1);
+  const pos = (slot) => [cx + R * Math.cos(ang(slot)), cy + R * Math.sin(ang(slot))];
 
-  // 자리 번호(소수 가능) → 타원 위 점. 둘레 길이로 고르게 나눔
-  function pos(slot) {
-    const f = (((slot / Math.max(n, 1)) % 1) + 1) % 1, d = f * arc.L;
-    let lo = 0, hi = arc.N; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (arc.cum[m] < d) lo = m; else hi = m; }
-    const k = (d - arc.cum[lo]) / (arc.cum[hi] - arc.cum[lo] || 1), a = arc.xs[lo] + (arc.xs[hi] - arc.xs[lo]) * k;
-    return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)];
-  }
-
-  // ---------- 카드 (팔각형 + 곰 얼굴 + 닉네임) — 미리 그려 두고 붙이기만 함 ----------
+  // ---------- 카드: 팔각형 안에 곰 얼굴 + 닉네임 (이름이 카드 안에 있어서 서로 가리지 않음) ----------
   function sprite(i, dead) {
     const key = i * 2 + (dead ? 1 : 0); let im = sprites.get(key); if (im) return im;
-    const h = hash(roster[i].n + roster[i].id), s = cs, w = s * 1.7, ht = s * 1.45, k = dpr;
-    im = document.createElement('canvas'); im.width = Math.ceil(w * k); im.height = Math.ceil(ht * k);
-    const c = im.getContext('2d'); c.scale(k, k); c.translate(w / 2, s * 0.52);
-    const r = s * 0.5, ink = '#3A2618';
+    const h = hash(roster[i].n + roster[i].id), s = d, pad = 2, k = dpr, r = s / 2, ink = '#3A2618';
+    im = document.createElement('canvas'); im.width = im.height = Math.ceil((s + pad * 2) * k);
+    const c = im.getContext('2d'); c.scale(k, k); c.translate(r + pad, r + pad);
     const oct = (rr) => { c.beginPath(); for (let j = 0; j < 8; j++) { const a = Math.PI / 8 + (j * Math.PI) / 4; c[j ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); } c.closePath(); };
-    c.fillStyle = dead ? '#8E8A86' : '#6B5A4E'; oct(r); c.fill();
-    c.fillStyle = dead ? '#D9D6D2' : BGS[h % BGS.length]; oct(r * 0.86); c.fill();
+    c.fillStyle = dead ? '#7D7873' : '#5B4A3F'; oct(r); c.fill();
+    c.save(); oct(r * 0.87); c.clip();
+    c.fillStyle = dead ? '#CFCBC6' : BGS[h % BGS.length]; c.fillRect(-r, -r, s, s);
+    c.fillStyle = dead ? '#A39E99' : '#FFF6DF'; c.fillRect(-r, r * 0.2, s, r);
+    c.restore();
     // 곰 얼굴
-    const fur = dead ? '#B4AFA9' : FUR[(h >> 3) % FUR.length], f = r * 0.5;
-    c.fillStyle = fur; c.strokeStyle = ink; c.lineWidth = Math.max(1, s * 0.03);
-    c.beginPath(); c.arc(-f * 0.78, -f * 0.72, f * 0.36, 0, 7); c.arc(f * 0.78, -f * 0.72, f * 0.36, 0, 7); c.fill(); c.stroke();
+    const fur = dead ? '#B4AFA9' : FUR[(h >> 3) % FUR.length], f = r * 0.34, fy = -r * 0.2;
+    c.save(); c.translate(0, fy);
+    c.fillStyle = fur; c.strokeStyle = ink; c.lineWidth = Math.max(1, s * 0.025);
+    c.beginPath(); c.arc(-f * 0.8, -f * 0.72, f * 0.36, 0, 7); c.arc(f * 0.8, -f * 0.72, f * 0.36, 0, 7); c.fill(); c.stroke();
     c.beginPath(); c.arc(0, 0, f, 0, 7); c.fill(); c.stroke();
-    c.fillStyle = dead ? '#E4E1DD' : '#F4DDBB'; c.beginPath(); c.ellipse(0, f * 0.35, f * 0.45, f * 0.33, 0, 0, 7); c.fill();
-    c.fillStyle = ink;
-    if (dead) { // 눈 ✕
-      c.lineWidth = Math.max(1.2, s * 0.035); c.beginPath();
-      for (const ex of [-f * 0.4, f * 0.4]) { c.moveTo(ex - f * 0.14, -f * 0.25); c.lineTo(ex + f * 0.14, -f * 0.03); c.moveTo(ex + f * 0.14, -f * 0.25); c.lineTo(ex - f * 0.14, -f * 0.03); }
+    c.fillStyle = dead ? '#E4E1DD' : '#F4DDBB'; c.beginPath(); c.ellipse(0, f * 0.36, f * 0.45, f * 0.32, 0, 0, 7); c.fill();
+    c.fillStyle = ink; c.strokeStyle = ink;
+    if (dead) {
+      c.lineWidth = Math.max(1.2, s * 0.03); c.beginPath();
+      for (const ex of [-f * 0.4, f * 0.4]) { c.moveTo(ex - f * 0.15, -f * 0.27); c.lineTo(ex + f * 0.15, -f * 0.03); c.moveTo(ex + f * 0.15, -f * 0.27); c.lineTo(ex - f * 0.15, -f * 0.03); }
       c.stroke();
     } else {
       c.beginPath(); c.arc(-f * 0.4, -f * 0.14, f * 0.12, 0, 7); c.arc(f * 0.4, -f * 0.14, f * 0.12, 0, 7); c.fill();
-      c.fillStyle = 'rgba(240,120,110,.45)'; c.beginPath(); c.arc(-f * 0.62, f * 0.2, f * 0.15, 0, 7); c.arc(f * 0.62, f * 0.2, f * 0.15, 0, 7); c.fill();
+      c.fillStyle = 'rgba(240,120,110,.45)'; c.beginPath(); c.arc(-f * 0.64, f * 0.2, f * 0.15, 0, 7); c.arc(f * 0.64, f * 0.2, f * 0.15, 0, 7); c.fill();
     }
     c.fillStyle = ink; c.beginPath(); c.ellipse(0, f * 0.22, f * 0.13, f * 0.09, 0, 0, 7); c.fill();
-    // 닉네임 (길면 줄임)
-    const fs = Math.max(10, Math.min(17, s * 0.27)); c.font = `${fs}px Jua, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-    let name = roster[i].n; while (name.length > 1 && c.measureText(name).width > w - 12) name = name.slice(0, -1);
+    c.restore();
+    // 닉네임: 카드 폭에 맞게 글자 크기를 줄이고, 그래도 길면 … 로 줄임
+    const maxW = s * 0.8; let fs = s * 0.21; c.font = `${fs}px Jua, sans-serif`;
+    const w0 = c.measureText(roster[i].n).width;
+    if (w0 > maxW) { fs = Math.max(7, s * 0.14, fs * maxW / w0); c.font = `${fs}px Jua, sans-serif`; }
+    let name = roster[i].n; while (name.length > 1 && c.measureText(name).width > maxW) name = name.slice(0, -1);
     if (name !== roster[i].n) name = name.slice(0, -1) + '…';
-    const tw = c.measureText(name).width + 12, ty = r + fs * 0.62;
-    c.fillStyle = dead ? '#8E8A86' : '#FFF6DF'; c.strokeStyle = ink; c.lineWidth = 1.5;
-    c.beginPath(); c.roundRect(-tw / 2, ty - fs * 0.62, tw, fs * 1.24, fs * 0.6); c.fill(); c.stroke();
-    c.fillStyle = dead ? '#F2F0EC' : ink; c.fillText(name, 0, ty + 1);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = dead ? '#F4F1ED' : ink; c.fillText(name, 0, r * 0.55);
     sprites.set(key, im); return im;
   }
 
-  // ---------- 가운데 원판 + 장난감 권총 ----------
-  function gun(a, recoil, flash) {
-    // 원판
-    const grd = g.createRadialGradient(cx - R0 * 0.3, cy - R0 * 0.3, R0 * 0.1, cx, cy, R0);
-    grd.addColorStop(0, '#A9E6FA'); grd.addColorStop(1, '#4FB8E6');
-    g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.arc(cx + 4, cy + 6, R0, 0, 7); g.fill();
-    g.fillStyle = grd; g.strokeStyle = '#2E6F8E'; g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, R0, 0, 7); g.fill(); g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R0 * 0.86, 0, 7); g.stroke();
-    // 권총 (오른쪽이 총구) — 만화풍 장난감 리볼버
-    const u = R0 / 100; g.save(); g.translate(cx, cy); g.rotate(a); g.translate(-recoil * 10 * u, 0); g.scale(u, u);
-    if (Math.cos(a) < 0) g.scale(1, -1); // 손잡이가 늘 아래로
-    const ink = '#1F2A33';
-    g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = ink; g.lineWidth = 3;
-    g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(4, 34, 58, 8, 0, 0, 7); g.fill();
-    // 손잡이
-    g.fillStyle = '#8A5A34'; g.beginPath(); g.moveTo(-40, -2); g.lineTo(-22, -2); g.quadraticCurveTo(-18, 22, -12, 38); g.lineTo(-36, 42); g.quadraticCurveTo(-50, 18, -40, -2); g.closePath(); g.fill(); g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 2; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(-36 + k * 4, 8 + k * 7); g.lineTo(-24 + k * 3, 8 + k * 7); g.stroke(); }
-    g.strokeStyle = ink; g.lineWidth = 3;
-    // 방아쇠 울
-    g.beginPath(); g.arc(-12, 6, 9, 0.2, Math.PI - 0.1); g.stroke();
-    g.beginPath(); g.moveTo(-12, -1); g.lineTo(-14, 9); g.stroke();
-    // 몸통
-    const bd = g.createLinearGradient(0, -22, 0, 4); bd.addColorStop(0, '#5E7C93'); bd.addColorStop(1, '#2F4558');
-    g.fillStyle = bd; g.beginPath(); g.roundRect(-44, -20, 50, 20, 5); g.fill(); g.stroke();
-    // 탄창(실린더)
-    g.fillStyle = '#4A6378'; g.beginPath(); g.roundRect(-14, -24, 26, 26, 6); g.fill(); g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 2; [-6, 1, 8].forEach((x) => { g.beginPath(); g.moveTo(x, -20); g.lineTo(x, -2); g.stroke(); });
-    g.strokeStyle = ink; g.lineWidth = 3;
+  // ---------- 가운데 원판 + 위에서 본 리볼버 (총구가 위쪽인 그림을 돌려서 씀) ----------
+  const rr = (x, y, w, h, q) => { g.beginPath(); g.roundRect(x, y, w, h, q); };
+  function steel(x0, x1) { const q = g.createLinearGradient(x0, 0, x1, 0); q.addColorStop(0, '#5E6973'); q.addColorStop(0.35, '#C9D2D9'); q.addColorStop(0.6, '#8C98A2'); q.addColorStop(1, '#55606A'); return q; }
+  function disc(turning) {
+    g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.arc(cx + 4, cy + 6, R0, 0, 7); g.fill();
+    const q = g.createRadialGradient(cx - R0 * 0.3, cy - R0 * 0.35, R0 * 0.1, cx, cy, R0);
+    q.addColorStop(0, '#E3F5FC'); q.addColorStop(1, '#93CFEA');
+    g.fillStyle = q; g.beginPath(); g.arc(cx, cy, R0, 0, 7); g.fill();
+    g.strokeStyle = '#A9B5BD'; g.lineWidth = Math.max(4, R0 * 0.07); g.beginPath(); g.arc(cx, cy, R0 - g.lineWidth / 2, 0, 7); g.stroke();
+    g.strokeStyle = '#3A3F45'; g.lineWidth = 2.5; g.beginPath(); g.arc(cx, cy, R0, 0, 7); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy, R0 * 0.9, 0, 7); g.stroke();
+    if (turning > 0) { // 돌아가는 화살표 (그림 참고)
+      g.save(); g.globalAlpha = turning * 0.6; g.strokeStyle = '#3F5F78'; g.lineWidth = Math.max(2, R0 * 0.03); g.lineCap = 'round';
+      const rA = R0 * 0.72, base = performance.now() / 900;
+      for (const off of [0, Math.PI]) {
+        const a0 = base + off - 1.0, a1 = base + off + 0.15; g.beginPath(); g.arc(cx, cy, rA, a0, a1); g.stroke();
+        const hx = cx + Math.cos(a1) * rA, hy = cy + Math.sin(a1) * rA, tx = -Math.sin(a1), ty = Math.cos(a1), hs = R0 * 0.07;
+        g.beginPath(); g.moveTo(hx + tx * hs, hy + ty * hs); g.lineTo(hx - tx * hs * 0.4 + Math.cos(a1) * hs, hy - ty * hs * 0.4 + Math.sin(a1) * hs); g.moveTo(hx + tx * hs, hy + ty * hs); g.lineTo(hx - tx * hs * 0.4 - Math.cos(a1) * hs, hy - ty * hs * 0.4 - Math.sin(a1) * hs); g.stroke();
+      }
+      g.restore();
+    }
+  }
+  function gun(a, st) {
+    const U = (R0 / 100) * 0.86, ink = '#2A3138', pn = performance.now();
+    g.save(); g.translate(cx, cy); g.rotate(a + Math.PI / 2 + st.wob); g.scale(U, U); g.translate(0, st.recoil * 9);
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    const grip = () => { g.beginPath(); g.moveTo(-12, 18); g.lineTo(12, 18); g.quadraticCurveTo(16, 50, 15, 72); g.quadraticCurveTo(14, 85, 0, 85); g.quadraticCurveTo(-14, 85, -15, 72); g.quadraticCurveTo(-16, 50, -12, 18); g.closePath(); };
+    // 그림자
+    g.save(); g.translate(5, 7); g.fillStyle = 'rgba(30,80,110,.25)';
+    rr(-7, -92, 14, 64, 4); g.fill(); rr(-20, -32, 40, 34, 9); g.fill(); rr(-14, -4, 28, 30, 6); g.fill(); grip(); g.fill(); g.restore();
+    g.strokeStyle = ink; g.lineWidth = 2.6;
+    // 손잡이 (나무 + 가운데 쇠띠)
+    const wd = g.createLinearGradient(-15, 0, 15, 0); wd.addColorStop(0, '#5E3219'); wd.addColorStop(0.4, '#A8653A'); wd.addColorStop(1, '#6B3A1F');
+    g.fillStyle = wd; grip(); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(50,20,8,.4)'; g.lineWidth = 1.3;
+    for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(sx * 7, 26); g.quadraticCurveTo(sx * 11, 46, sx * 8, 66); g.stroke(); g.beginPath(); g.moveTo(sx * 10, 34); g.quadraticCurveTo(sx * 13, 52, sx * 11, 74); g.stroke(); }
+    g.strokeStyle = ink; g.lineWidth = 1.8; g.fillStyle = steel(-4, 4); rr(-4, 20, 8, 62, 3.5); g.fill(); g.stroke();
+    g.lineWidth = 2.6;
+    // 몸통 + 공이치기
+    g.fillStyle = steel(-14, 14); rr(-14, -6, 28, 30, 6); g.fill(); g.stroke();
+    g.fillStyle = '#4C5660'; rr(-5, 20 + st.cock * 7, 10, 10, 3); g.fill(); g.stroke();
+    // 실린더 (돌 때 흔들림·잔상)
+    const shake = st.spin ? Math.sin(pn / 16) * 1.8 * st.spin : 0;
+    g.save(); g.translate(shake, 0);
+    g.fillStyle = steel(-20, 20); rr(-20, -32, 40, 34, 9); g.fill(); g.stroke();
+    g.save(); rr(-20, -32, 40, 34, 9); g.clip();
+    const ph = st.spin ? (pn / 9) % 12 : 0;
+    g.fillStyle = '#56616B';
+    for (let j = -2; j <= 2; j++) { const x = j * 12 + ph; if (x > -17 && x < 17) { rr(x - 2.6, -28, 5.2, 26, 2.6); g.fill(); } }
+    if (st.spin) { g.fillStyle = `rgba(235,242,247,${0.45 * st.spin})`; g.fillRect(-20, -32, 40, 34); }
+    g.restore();
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-13, -29); g.lineTo(-13, -2); g.stroke();
+    g.restore();
+    if (st.spin > 0.05) { // 도는 잔상 선
+      g.strokeStyle = `rgba(42,49,56,${0.7 * st.spin})`; g.lineWidth = 2;
+      for (const sx of [-1, 1]) for (const yy of [-24, -15, -6]) { g.beginPath(); g.moveTo(sx * 25, yy); g.quadraticCurveTo(sx * 29, yy + 3, sx * 26, yy + 7); g.stroke(); }
+    }
+    g.strokeStyle = ink; g.lineWidth = 2.6;
     // 총열
-    g.fillStyle = '#3B5568'; g.beginPath(); g.roundRect(6, -19, 60, 11, 4); g.fill(); g.stroke();
-    g.fillStyle = '#2B3E4D'; g.beginPath(); g.roundRect(6, -10, 46, 7, 3); g.fill(); g.stroke();
-    g.fillStyle = '#1F2A33'; g.fillRect(62, -24, 4, 6); // 가늠쇠
-    g.fillStyle = '#F6C85F'; g.beginPath(); g.arc(-40, -12, 3, 0, 7); g.fill(); // 공이치기 장식
-    g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.roundRect(10, -17, 50, 3, 1.5); g.fill();
-    // 총구 불꽃
-    if (flash > 0) {
-      g.globalAlpha = flash; g.translate(74, -13);
-      g.fillStyle = '#FFD54A'; g.beginPath();
-      for (let k = 0; k < 16; k++) { const rr = k % 2 ? 10 : 26, aa = (k * Math.PI) / 8; g[k ? 'lineTo' : 'moveTo'](Math.cos(aa) * rr * 1.2 + 10, Math.sin(aa) * rr); }
-      g.closePath(); g.fill(); g.fillStyle = '#FFF4C2'; g.beginPath(); g.arc(10, 0, 9, 0, 7); g.fill(); g.globalAlpha = 1;
+    g.fillStyle = steel(-7, 7); rr(-7, -92, 14, 62, 4); g.fill(); g.stroke();
+    g.fillStyle = '#6D7882'; rr(-9.5, -40, 19, 9, 3); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(-1.5, -88); g.lineTo(-1.5, -42); g.stroke();
+    g.strokeStyle = ink; g.lineWidth = 2; g.fillStyle = '#3F4851'; rr(-2.5, -98, 5, 8, 1.5); g.fill(); g.stroke();
+    // 공이치기를 당길 때 (실탄/불발 모두 같은 모습이라 미리 알 수 없음)
+    if (st.cock > 0 && st.cock < 1.01 && st.dud < 0 && st.smoke < 0) {
+      g.strokeStyle = `rgba(42,49,56,${st.cock})`; g.lineWidth = 2;
+      for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(sx * 13, 30); g.lineTo(sx * 19, 34); g.moveTo(sx * 12, 36); g.lineTo(sx * 18, 42); g.stroke(); }
+    }
+    // 불발: 딸깍 선 + 흔들림
+    if (st.dud >= 0 && st.dud < 520) {
+      const al = 1 - st.dud / 520; g.strokeStyle = `rgba(42,49,56,${al})`; g.lineWidth = 2.4;
+      for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(sx * 15, 22); g.lineTo(sx * 25, 18); g.moveTo(sx * 16, 30); g.lineTo(sx * 27, 31); g.moveTo(sx * 15, 38); g.lineTo(sx * 24, 44); g.stroke(); }
+      g.strokeStyle = `rgba(42,49,56,${al * 0.7})`; g.lineWidth = 1.8;
+      for (const sx of [-1, 1]) { g.beginPath(); g.arc(sx * 5, -20, 26, sx > 0 ? -0.5 : Math.PI - 0.1, sx > 0 ? 0.1 : Math.PI + 0.5); g.stroke(); }
+    }
+    // 실탄: 총구 불꽃 → 연기 → 가는 연기
+    if (st.flash > 0) {
+      g.save(); g.translate(0, -104); const sc = 0.55 + st.flash * 0.6; g.scale(sc, sc);
+      g.fillStyle = '#FFB020'; g.beginPath();
+      for (let k = 0; k < 18; k++) { const r2 = k % 2 ? 11 : k % 4 ? 24 : 34, a2 = (k * Math.PI) / 9 - Math.PI / 2; g[k ? 'lineTo' : 'moveTo'](Math.cos(a2) * r2 * 0.9, Math.sin(a2) * r2); }
+      g.closePath(); g.fill(); g.fillStyle = '#FFF1A8'; g.beginPath(); g.arc(0, 2, 10, 0, 7); g.fill();
+      g.fillStyle = '#FFB020'; for (const [x, y] of [[-26, -12], [24, -18], [-14, -36], [18, -40]]) { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
+      g.restore();
+    }
+    if (st.smoke >= 0 && st.smoke < 1000) {
+      const p = st.smoke / 1000;
+      if (p < 0.75) {
+        const al = Math.min(1, (1 - p / 0.75) * 1.3), gr = easeOut(p / 0.75);
+        g.fillStyle = `rgba(246,243,238,${al})`; g.strokeStyle = `rgba(160,152,142,${al})`; g.lineWidth = 1.6;
+        for (const [dx, dy, rr0] of [[0, -1.2, 1], [-0.9, -0.6, 0.8], [0.9, -0.7, 0.85], [-0.5, -1.6, 0.6], [0.6, -1.7, 0.65]]) {
+          g.beginPath(); g.arc(dx * 22 * gr, -100 + dy * 20 * gr, (4 + 9 * gr) * rr0, 0, 7); g.fill(); g.stroke();
+        }
+      }
+      if (p > 0.45) { // 가는 연기 한 줄
+        const al = Math.min(1, (p - 0.45) * 4) * (1 - p) * 2; g.strokeStyle = `rgba(250,250,250,${al})`; g.lineWidth = 2.4;
+        g.beginPath(); g.moveTo(0, -96); for (let y = 0; y <= 34; y += 2) g.lineTo(Math.sin(y / 5 + pn / 200) * 5, -96 - y); g.stroke();
+      }
     }
     g.restore();
   }
 
-  function info(t) { // 단계 안내 (위 HUD) + 아래 메시지
-    const ts = t - T.intro - T.spin, k = Math.floor(ts / SHOT_MS), firedNow = ts < 0 ? 0 : Math.min(P.K, Math.floor((ts - T.aim - T.hold) / SHOT_MS) + 1);
-    const deadMe = meIdx >= 0 && P.shots.slice(0, Math.max(0, firedNow)).some((s) => s.target === meIdx);
+  function counter(left) { // 왼쪽 위: 남은 총알
+    if (!P.K) return;
+    const bw = 8, gap = 3, h = 28, w = 58 + P.K * (bw + gap), x = 10, y = 10;
+    g.fillStyle = '#FFF6DF'; g.strokeStyle = '#4A3222'; g.lineWidth = 2.5; rr(x, y, w, h, 14); g.fill(); g.stroke();
+    g.fillStyle = '#4A3222'; g.font = '15px Jua, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('총알', x + 10, y + h / 2 + 1);
+    for (let j = 0; j < P.K; j++) {
+      const bx = x + 48 + j * (bw + gap), on = j < left;
+      g.fillStyle = on ? '#E8B64A' : 'rgba(150,140,130,.35)'; g.strokeStyle = on ? '#7A5A1E' : 'rgba(120,110,100,.4)'; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(bx, y + 22); g.lineTo(bx, y + 11); g.quadraticCurveTo(bx + bw / 2, y + 3, bx + bw, y + 11); g.lineTo(bx + bw, y + 22); g.closePath(); g.fill(); g.stroke();
+    }
+  }
+
+  function info(t, tu, u, left) {
+    const deadMe = meIdx >= 0 && turnOf.has(meIdx) && turnOf.get(meIdx).hit && t >= turnOf.get(meIdx).fireAt;
     let hud, msg;
     if (t < T.intro) { hud = `참가자 ${n}명`; msg = `🎯 ${n}명이 둘러앉았어요!`; }
     else if (t < T.intro + T.spin) { hud = '자리 섞는 중…'; msg = '🌀 빙글빙글~ 자리를 섞어요!'; }
-    else if (t < P.dur - T.outro) { hud = `💥 ${Math.min(P.K, k + 1)} / ${P.K}발`; msg = deadMe ? '💥 맞았어요… 다른 친구들을 응원해요!' : meIdx >= 0 ? '🙏 제발… 나만 아니면 돼!' : '두근두근… 누가 맞을까요?'; }
-    else { hud = `생존 ${n - P.K}명`; msg = meIdx < 0 ? `🎉 ${n - P.K}명이 살아남았어요!` : deadMe ? '💥 아쉽게 맞았어요 (0점)' : '🎉 살아남았어요! +2점'; }
+    else if (tu && t < P.tEnd) {
+      hud = `🔫 남은 총알 ${left}발`;
+      const name = roster[tu.p].n, after = u >= PRE, nx = P.turns[tu.i + 1];
+      if (deadMe && !(tu.p === meIdx)) msg = '💥 맞았어요… 친구들을 응원해요!';
+      else if (tu.p === meIdx) msg = !after ? '😱 내 차례…!' : tu.hit ? '💥 탕! 맞았어요… (0점)' : '😮‍💨 딸깍! 불발이에요, 휴~';
+      else if (!after && nx && nx.p === meIdx && meIdx >= 0) msg = `😨 ${name} 다음은 나…!`;
+      else msg = !after ? `🔫 ${name} 차례…` : tu.hit ? `💥 탕! ${name} 탈락!` : `😮‍💨 딸깍! ${name} 불발, 휴~`;
+    } else {
+      const out = P.turns.length < n;
+      hud = `생존 ${n - P.dead.size}명`;
+      msg = meIdx >= 0 ? (deadMe ? '💥 아쉽게 맞았어요 (0점)' : '🎉 살아남았어요! +2점') : out ? `🎉 총알이 다 떨어졌어요! ${n - P.dead.size}명 생존` : `🎉 ${n - P.dead.size}명이 살아남았어요!`;
+    }
     if (meIdx < 0 && meId) msg = '👀 이번 판은 구경만 해요 (시작한 뒤에 들어왔어요)';
     if (msg !== lastMsg) { lastMsg = msg; msgEl.textContent = msg; msgEl.classList.toggle('bad', deadMe); }
     onInfo && onInfo(hud, t);
@@ -176,42 +250,49 @@ export function mountRoulette(stage, { roster, seed, now, meId = null, sfx = nul
 
   function draw() {
     if (!W) return;
-    const t = now();
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-    // 카드 자리 (섞는 중에는 저마다 다른 속도로 돌다가 새 자리에 멈춤)
-    const sp = ease((t - T.intro) / T.spin), ts = t - T.intro - T.spin;
-    const k = Math.max(0, Math.min(P.K - 1, Math.floor(ts / SHOT_MS))), u = ts - k * SHOT_MS;
-    // 권총 위치(자리 단위, 계속 커지는 수라 끊김 없이 돎)
-    let gs, recoil = 0, flash = 0;
-    if (t < T.intro) gs = P.gun0 - n * 2;
-    else if (ts < 0) gs = P.gun0 - n * 2 + n * 2 * sp;
-    else if (P.K === 0) gs = P.gun0;
-    else {
-      const S = P.shots[Math.min(k, P.K - 1)];
-      gs = ts >= P.K * SHOT_MS ? P.shots[P.K - 1].to : S.from + (S.to - S.from) * easeOut(u / T.aim);
-      const f = u - T.aim - T.hold;
-      if (ts < P.K * SHOT_MS && f >= 0 && f < 260) { recoil = 1 - f / 260; flash = 1 - f / 260; }
-    }
-    // 소리: 권총이 한 칸 지날 때 '딸깍', 쏠 때 '탕'
-    if (sfx && ts >= 0 && u < T.aim && ts < P.K * SHOT_MS) {
-      const tick = Math.floor(gs); if (tick !== lastTick && performance.now() - lastTickAt > 70) { lastTick = tick; lastTickAt = performance.now(); sfx.tap(); }
-    }
-    const fired = ts < 0 ? 0 : Math.min(P.K, Math.floor((ts - T.aim - T.hold) / SHOT_MS) + 1);
-    if (fired - 1 > lastFired) {
-      for (let j = lastFired + 1; j < fired; j++) if (sfx && now() - (T.intro + T.spin + j * SHOT_MS + T.aim + T.hold) < 1500) { sfx.bang(); if (P.shots[j].target === meIdx) setTimeout(() => sfx.bad(), 250); }
-      lastFired = fired - 1;
+    const t = now(), pn = performance.now(), tT = T.intro + T.spin;
+    let k = -1; for (let j = 0; j < P.turns.length && P.turns[j].t0 <= t; j++) k = j;
+    const tu = k >= 0 ? P.turns[k] : null, u = tu ? t - tu.t0 : 0, inTurns = !!tu && t < P.tEnd;
+    let left = P.K; for (const x of P.turns) if (x.hit && t >= x.fireAt) left--;
+    const sp = ease((t - T.intro) / T.spin);
+    // 권총이 가리키는 자리 (계속 커지는 수라 끊김 없이 돎)
+    let gs;
+    if (t < tT) gs = P.s0 - 2 * n + 2 * n * sp;
+    else if (!tu) gs = P.s0;
+    else if (!inTurns) gs = P.turns[P.turns.length - 1].slot;
+    else gs = k === 0 ? tu.slot : tu.slot - 1 + easeOut(u / TURN.rot);
+    const st = { spin: 0, cock: 0, flash: 0, smoke: -1, dud: -1, recoil: 0, wob: 0 };
+    let turning = t >= T.intro && t < tT ? Math.sin(Math.PI * sp) : 0;
+    if (t >= T.intro && t < tT) st.spin = Math.min(1, Math.sin(Math.PI * sp) * 1.5);
+    if (inTurns) {
+      const c1 = TURN.rot, c2 = c1 + TURN.cyl, f = u - PRE;
+      if (k > 0 && u < c1) turning = Math.sin(Math.PI * u / c1);
+      if (u >= c1 && u < c2) st.spin = Math.sin(Math.PI * (u - c1) / TURN.cyl);
+      if (u >= c2 && f < 0) st.cock = Math.min(1, (u - c2) / TURN.cock);
+      if (f >= 0) {
+        if (tu.hit) { st.flash = f < 230 ? 1 - f / 230 : 0; st.recoil = f < 180 ? 1 - f / 180 : 0; st.smoke = f; }
+        else { st.dud = f; st.wob = f < 450 ? Math.sin(f / 32) * 0.07 * (1 - f / 450) : 0; }
+      }
+      // 소리
+      if (sfx) {
+        const ev = (key, at, fn) => { if (t >= at && !played.has(key)) { played.add(key); if (t - at < 700) fn(); } };
+        if (k > 0) ev(k + 'r', tu.t0, () => sfx.tap());
+        ev(k + 'c', tu.t0 + c1, () => sfx.pour());
+        ev(k + 'k', tu.t0 + c2, () => sfx.step(6));
+        ev(k + 'f', tu.fireAt, () => { if (tu.hit) { sfx.boom(); sfx.bang(); if (tu.p === meIdx) setTimeout(() => sfx.bad(), 300); } else { sfx.warn(); if (tu.p === meIdx) setTimeout(() => sfx.good(), 200); } });
+      }
     }
     if (!ended && t >= P.dur) { ended = true; if (sfx && meIdx >= 0 && !P.dead.has(meIdx)) sfx.win(); onEnd && onEnd(); }
-    const deadNow = new Set(P.shots.slice(0, fired).map((s) => s.target));
-    const aimed = ts >= 0 && ts < P.K * SHOT_MS && u >= T.aim && u < T.aim + T.hold + 120 ? P.shots[k].target : -1;
-    const hitAt = (i) => { const j = P.shots.findIndex((s) => s.target === i); return j < 0 ? 1e9 : T.intro + T.spin + j * SHOT_MS + T.aim + T.hold; };
-
-    // 권총 → 과녁 레이저 점선 (조준 중)
-    const gunAng = (() => { const [x, y] = pos(gs); return Math.atan2(y - cy, x - cx); })();
-    if (ts >= 0 && ts < P.K * SHOT_MS) {
-      const [x, y] = pos(gs);
-      g.strokeStyle = aimed >= 0 ? 'rgba(226,64,47,.75)' : 'rgba(255,255,255,.55)'; g.lineWidth = aimed >= 0 ? 3 : 2; g.setLineDash([6, 8]);
-      g.beginPath(); g.moveTo(cx + Math.cos(gunAng) * R0, cy + Math.sin(gunAng) * R0); g.lineTo(x, y); g.stroke(); g.setLineDash([]);
+    const shx = st.recoil ? (Math.random() - 0.5) * 7 * st.recoil : 0, shy = st.recoil ? (Math.random() - 0.5) * 7 * st.recoil : 0;
+    g.setTransform(dpr, 0, 0, dpr, shx * dpr, shy * dpr); g.clearRect(-12, -12, W + 24, H + 24);
+    // 둘레 자리(바닥 원)
+    g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = d * 1.12; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke();
+    const gunAng = ang(gs);
+    // 조준선 (공이치기~결과 직전)
+    if (inTurns && u >= TURN.rot + TURN.cyl && u < PRE + 120) {
+      const [x, y] = pos(tu.slot);
+      g.strokeStyle = 'rgba(226,64,47,.8)'; g.lineWidth = 3; g.setLineDash([5, 6]);
+      g.beginPath(); g.moveTo(cx + Math.cos(gunAng) * R0 * 0.95, cy + Math.sin(gunAng) * R0 * 0.95); g.lineTo(x - Math.cos(gunAng) * d * 0.5, y - Math.sin(gunAng) * d * 0.5); g.stroke(); g.setLineDash([]);
     }
     // 카드
     const order = [...Array(n).keys()].sort((a, b) => (a === meIdx) - (b === meIdx));
@@ -219,29 +300,44 @@ export function mountRoulette(stage, { roster, seed, now, meId = null, sfx = nul
       const slot = t < T.intro ? i : i + (P.slotOf[i] + n * 2 - i) * sp;
       const [x, y] = pos(slot), pop = Math.min(1, Math.max(0, (t - i * 35) / 350));
       if (pop <= 0) continue;
-      const dead = deadNow.has(i), ht = t - hitAt(i);
+      const tt = turnOf.get(i), done = tt && t >= tt.fireAt, dead = done && tt.hit, safe = done && !tt.hit, ht = dead ? t - tt.fireAt : -1;
       let ox = 0, sc = pop < 1 ? 0.5 + 0.5 * easeOut(pop) + Math.sin(pop * Math.PI) * 0.12 : 1;
-      if (ht >= 0 && ht < 500) { ox = Math.sin(ht / 25) * 6 * (1 - ht / 500); sc *= 1 + 0.15 * (1 - ht / 500); }
-      if (i === aimed) sc *= 1 + 0.07 * Math.sin(performance.now() / 70);
-      const im = sprite(i, dead), w = im.width / dpr, h = im.height / dpr;
+      if (ht >= 0 && ht < 500) { ox = Math.sin(ht / 25) * d * 0.1 * (1 - ht / 500); sc *= 1 + 0.12 * (1 - ht / 500); }
+      const aimed = inTurns && tu.p === i && u >= TURN.rot && u < PRE + 150;
+      if (aimed) sc *= 1 + 0.06 * Math.sin(pn / 70);
+      const im = sprite(i, dead), w = im.width / dpr;
       g.save(); g.translate(x + ox, y); g.scale(sc, sc);
-      if (i === meIdx) { g.strokeStyle = '#F6C85F'; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, cs * 0.56, 0, 7); g.stroke(); }
-      if (i === aimed) { g.strokeStyle = '#E2402F'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, cs * 0.6, 0, 7); g.stroke(); }
-      if (t >= P.dur - T.outro && !dead) { g.fillStyle = `rgba(255,230,120,${0.35 + 0.25 * Math.sin(performance.now() / 160)})`; g.beginPath(); g.arc(0, 0, cs * 0.62, 0, 7); g.fill(); }
-      g.drawImage(im, -w / 2, -cs * 0.52, w, h);
-      if (i === meIdx) { const fs = Math.max(11, cs * 0.24); g.font = `${fs}px Jua, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#F6C85F'; g.strokeStyle = '#3A2618'; g.lineWidth = 3; g.beginPath(); g.roundRect(-fs, -cs * 0.62 - fs * 0.9, fs * 2, fs * 1.2, fs * 0.5); g.fill(); g.stroke(); g.fillStyle = '#3A2618'; g.fillText('나', 0, -cs * 0.62 - fs * 0.28); }
-      if (ht >= 0 && ht < 900) { g.globalAlpha = 1 - ht / 900; g.font = `${cs * 0.55}px Jua, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('💥', 0, -cs * 0.1 - ht / 30); g.globalAlpha = 1; }
+      if (t >= P.tEnd && !dead) { g.fillStyle = `rgba(255,230,120,${0.35 + 0.25 * Math.sin(pn / 160)})`; g.beginPath(); g.arc(0, 0, d * 0.58, 0, 7); g.fill(); }
+      g.drawImage(im, -w / 2, -w / 2, w, w);
+      if (i === meIdx) { g.strokeStyle = '#F6C85F'; g.lineWidth = Math.max(3, d * 0.08); g.beginPath(); g.arc(0, 0, d * 0.5, 0, 7); g.stroke(); }
+      if (aimed) { g.strokeStyle = '#E2402F'; g.lineWidth = Math.max(3, d * 0.07); g.beginPath(); g.arc(0, 0, d * 0.5, 0, 7); g.stroke(); }
+      if (safe) { // 불발로 살아남은 친구: 초록 체크
+        const bx = d * 0.3, by = -d * 0.3, br = Math.max(6, d * 0.12);
+        g.fillStyle = '#5DBB63'; g.strokeStyle = '#2F5E2F'; g.lineWidth = 1.5; g.beginPath(); g.arc(bx, by, br, 0, 7); g.fill(); g.stroke();
+        g.strokeStyle = '#fff'; g.lineWidth = Math.max(1.6, br * 0.3); g.beginPath(); g.moveTo(bx - br * 0.45, by); g.lineTo(bx - br * 0.1, by + br * 0.38); g.lineTo(bx + br * 0.5, by - br * 0.35); g.stroke();
+      }
+      if (i === meIdx) { const fs = Math.max(10, d * 0.2); g.font = `${fs}px Jua, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#F6C85F'; g.strokeStyle = '#3A2618'; g.lineWidth = 2; rr(-d * 0.42, -d * 0.48, fs * 1.5, fs * 1.15, fs * 0.5); g.fill(); g.stroke(); g.fillStyle = '#3A2618'; g.fillText('나', -d * 0.42 + fs * 0.75, -d * 0.48 + fs * 0.62); }
+      if (ht >= 0 && ht < 900) { g.globalAlpha = 1 - ht / 900; g.font = `${d * 0.55}px Jua, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('💥', 0, -d * 0.05 - ht / 40); g.globalAlpha = 1; }
       g.restore();
     }
     // 총알 궤적
-    if (fired > 0) {
-      const j = fired - 1, ft = t - (T.intro + T.spin + j * SHOT_MS + T.aim + T.hold);
-      if (ft >= 0 && ft < 220) { const [x, y] = pos(P.shots[j].to); g.strokeStyle = `rgba(255,213,74,${1 - ft / 220})`; g.lineWidth = 5; g.beginPath(); g.moveTo(cx + Math.cos(gunAng) * R0 * 0.8, cy + Math.sin(gunAng) * R0 * 0.8); g.lineTo(x, y); g.stroke(); }
+    if (inTurns && tu.hit && u >= PRE && u < PRE + 200) {
+      const [x, y] = pos(tu.slot); g.strokeStyle = `rgba(255,213,74,${1 - (u - PRE) / 200})`; g.lineWidth = 5;
+      g.beginPath(); g.moveTo(cx + Math.cos(gunAng) * R0, cy + Math.sin(gunAng) * R0); g.lineTo(x, y); g.stroke();
     }
-    gun(gunAng, recoil, flash);
-    // 가운데 글자 (탕! / 남은 총알)
-    if (flash > 0) { g.font = `${R0 * 0.42}px Jua, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = '#fff'; g.strokeText('탕!', cx, cy + R0 * 0.62); g.fillStyle = '#E2402F'; g.fillText('탕!', cx, cy + R0 * 0.62); }
-    info(t);
+    disc(turning);
+    gun(gunAng, st);
+    // 가운데 큰 글자
+    const f = inTurns ? u - PRE : -1;
+    if (f >= 0 && f < 750) {
+      const al = f < 550 ? 1 : 1 - (f - 550) / 200, txt = tu.hit ? '탕!' : '딸깍!', fs = Math.max(20, R0 * 0.36) * (1 + 0.25 * Math.max(0, 1 - f / 150));
+      g.globalAlpha = al; g.font = `${fs}px Jua, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = '#fff';
+      const side = Math.cos(gunAng) >= 0 ? -1 : 1, ty = cy + Math.sin(gunAng + side * Math.PI / 2) * R0 * 0.55, tx = cx + Math.cos(gunAng + side * Math.PI / 2) * R0 * 0.55; // 권총 옆쪽 빈 곳
+      g.strokeText(txt, tx, ty); g.fillStyle = tu.hit ? '#E2402F' : '#3F5F78'; g.fillText(txt, tx, ty); g.globalAlpha = 1;
+    }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    counter(left);
+    info(t, tu, u, left);
   }
   function loop() { if (gone) return; raf = requestAnimationFrame(loop); draw(); }
   raf = requestAnimationFrame(loop);
