@@ -86,7 +86,7 @@ export default function create(stage, ctx) {
     if (phase === 'end') return;
     phase = 'end'; board.classList.add('done'); stopBtn.disabled = true;
     revealBombs();
-    if (kind === 'bomb') { say(`💣 펑! 폭탄이에요… <b>0점</b> (모은 곰 ${score}마리는 사라졌어요)`, true); setTimeout(() => ctx.finish({ score: 0, cleared: false }), 1600); }
+    if (kind === 'bomb') { say(`💣 펑! 폭탄이에요… <b>0점</b>${score ? ` (모은 곰 ${score}마리는 사라졌어요)` : ''}`, true); setTimeout(() => ctx.finish({ score: 0, cleared: false }), 1600); }
     else if (kind === 'stop') { say(`✋ 멈췄어요! 곰 <b>${score}</b>마리 = <b>${score}점</b> 지켰어요`); ctx.sfx.win(); setTimeout(() => ctx.finish({ score, cleared: true }), 1400); }
     else say(`⏰ 시간 끝! <b>${score}점</b>`);
   }

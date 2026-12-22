@@ -192,3 +192,4 @@ input.big:focus { border-color: #E07A68; box-shadow: 0 0 0 3px rgba(242,155,141,
 @keyframes gdIn { from { opacity: 0; } }
 @keyframes gdPop { from { transform: scale(.85); opacity: 0; } }
 .stage > .countdown { position: absolute !important; inset: 0; z-index: 50; } /* 게임별 "> * { position: relative }" 규칙에 덮이지 않게 */
+.overlay-msg .card { color: #4A3222; } /* 결과 카드 글자가 바탕(크림색)과 같은 색이라 안 보이던 문제 */
