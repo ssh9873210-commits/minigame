@@ -120,7 +120,7 @@ function countdown(stage) {
     (function next() {
       if (i >= seq.length) { ov.remove(); resolve(); return; }
       ov.innerHTML = `<span${i === 3 ? ' style="font-size:120px"' : ''}>${seq[i]}</span>`;
-      i === 3 ? sfx.go() : sfx.count();
+      i === 3 ? sfx.cdGo() : sfx.cd(i);
       i++; setTimeout(next, i === 4 ? 600 : 900);
     })();
   });
