@@ -1,17 +1,16 @@
-// 💣 폭탄 피해 곰 카드 (욕심 게임): 뒤집힌 카드 100장 = 곰 93장 + 폭탄 7장
+// 🐻 곰 카드 찾기 (욕심 게임): 뒤집힌 카드 100장 = 곰 93장(모두 다른 망글곰, 선생님이 준 93종 그림) + 폭탄 7장
 // - 곰 카드를 뒤집을 때마다 +1점, 폭탄을 뒤집는 순간 끝 → 0점(순위표에선 1점)
 // - '그만! 점수 지키기' 를 누르면 그때까지 점수로 끝. 시간이 다 되면 그때 점수 그대로
 // - 카드 배치는 학생마다 다름 (옆 친구 화면을 보고 피할 수 없게). 기기에 시드·뒤집은 카드를 저장해서 새로고침해도 그대로
-import { rng, shuffle, randInt } from '../rng.js';
+import { rng, shuffle } from '../rng.js';
 
 export const N = 100, BOMBS = 7, COLS = 10;
-const BEAR_IMG = (k) => `img/who/w${k}.webp`; // 누굴까 곰 그림 30종 재사용
-const PAW = '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#A9784C"><ellipse cx="32" cy="41" rx="13" ry="11"/><ellipse cx="15" cy="28" rx="5.5" ry="7" transform="rotate(-20 15 28)"/><ellipse cx="25" cy="18" rx="5.5" ry="7.5" transform="rotate(-6 25 18)"/><ellipse cx="39" cy="18" rx="5.5" ry="7.5" transform="rotate(6 39 18)"/><ellipse cx="49" cy="28" rx="5.5" ry="7" transform="rotate(20 49 28)"/></g></svg>';
+const BEAR_IMG = (k) => `img/bear93/b${k}.webp`; // 선생님이 준 망글곰 카드 93종 (번호는 지워서 씀)
 export const BOMB = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M40 16q6-9 14-6" fill="none" stroke="#7A5232" stroke-width="3.5" stroke-linecap="round"/><g transform="translate(55 9)"><path d="M0-7 2-2 7-3 3 1 6 6 0 3-5 6-3 1-7-2-2-2z" fill="#FFB020" stroke="#C0620E" stroke-width="1.2" stroke-linejoin="round"/><circle r="1.8" fill="#FFF1A8"/></g><rect x="33" y="14" width="11" height="9" rx="2" transform="rotate(40 38 18)" fill="#5C6670" stroke="#1E2329" stroke-width="2.5"/><circle cx="29" cy="38" r="20" fill="#2F363D" stroke="#1E2329" stroke-width="3"/><circle cx="22" cy="31" r="6" fill="#fff" opacity=".28"/><circle cx="19.5" cy="28.5" r="2.4" fill="#fff" opacity=".6"/></svg>';
 
 export function makeDeck(seed) {
   const r = rng(seed ^ 0x6b0b);
-  const deck = shuffle(r, [...Array(N).keys()].map((i) => (i < BOMBS ? 0 : 1 + randInt(r, 30)))); // 0 = 폭탄, 1~30 = 곰 그림 번호
+  const deck = shuffle(r, [...Array(N).keys()].map((i) => (i < BOMBS ? 0 : i - BOMBS + 1))); // 0 = 폭탄, 1~93 = 곰 그림 번호(모두 다름)
   return deck;
 }
 
@@ -29,7 +28,7 @@ export default function create(stage, ctx) {
   stage.classList.add('g-greed');
   stage.innerHTML = `<div class="gr-top"><div class="gr-score"><img src="${BEAR_IMG(1)}" alt=""><b>0</b>점</div>
       <div class="gr-info"></div><button class="btn gr-stop">✋ 그만! 점수 지키기</button></div>
-    <div class="gr-board">${deck.map((v, i) => `<button class="gr-card" data-i="${i}"><span class="in"><span class="back">${PAW}</span><span class="face${v ? '' : ' bomb'}">${v ? `<img src="${BEAR_IMG(v)}" alt="" draggable="false" loading="lazy">` : BOMB}</span></span></button>`).join('')}</div>
+    <div class="gr-board">${deck.map((v, i) => `<button class="gr-card" data-i="${i}"><span class="in"><span class="back"></span><span class="face${v ? '' : ' bomb'}">${v ? `<img src="${BEAR_IMG(v)}" alt="" draggable="false" loading="lazy">` : BOMB}</span></span></button>`).join('')}</div>
     <div class="gr-msg" hidden></div>`;
   const $ = (s) => stage.querySelector(s);
   const board = $('.gr-board'), cards = [...board.children], scoreEl = $('.gr-score b'), infoEl = $('.gr-info'), stopBtn = $('.gr-stop'), msgEl = $('.gr-msg');
@@ -39,8 +38,9 @@ export default function create(stage, ctx) {
   function layout() {
     const W = stage.clientWidth, H = stage.clientHeight; if (!W || !H) return;
     const top = $('.gr-top').offsetHeight + 16, gap = Math.max(3, Math.min(8, W * 0.006)), pad = gap + 6;
-    const cw = Math.floor(Math.min((Math.min(W - 12, 980) - pad * 2 - gap * (COLS - 1)) / COLS, (H - top - 10 - pad * 2 - gap * 9) / 10));
-    board.style.gridTemplateColumns = `repeat(${COLS}, ${cw}px)`; board.style.gridAutoRows = `${cw}px`;
+    const AR = 88 / 64; // 카드 비율 (그림과 같게)
+    const cw = Math.floor(Math.min((Math.min(W - 12, 1200) - pad * 2 - gap * (COLS - 1)) / COLS, ((H - top - 10 - pad * 2 - gap * 9) / 10) * AR));
+    board.style.gridTemplateColumns = `repeat(${COLS}, ${cw}px)`; board.style.gridAutoRows = `${Math.floor(cw / AR)}px`;
     board.style.gap = `${gap}px`; board.style.padding = `${pad}px`; stage.style.setProperty('--cw', cw + 'px');
   }
   const ro = new ResizeObserver(layout); ro.observe(stage);
