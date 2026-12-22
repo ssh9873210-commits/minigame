@@ -71,7 +71,7 @@ export const GAMES = [
   { id: 'roulette', title: '러시안 룰렛', emoji: ROULETTE_ICON, limitMs: 100000, rank: 'score', noRank: true, limText: '약 1분 · 모두 함께 봐요',
     rules: ['자리를 빙글빙글 섞은 뒤,\n권총이 한 명씩 차례로 방아쇠를 당겨요.', '탕! 맞으면 0점 · 딸깍! 불발이면 통과', '끝까지 살아남으면 +2점! 🙏'] },
   // 학생마다 카드 배치가 다름. 폭탄을 뒤집으면 0점 → 순위 없이 1점 (scoring.js 에서 0점은 순위 제외)
-  { id: 'greed', title: '곰 카드 찾기', emoji: GREED_ICON, limitMs: 90000, rank: 'score',
+  { id: 'greed', title: '곰 카드 찾기', emoji: GREED_ICON, limitMs: 80000, rank: 'score',
     rules: ['카드 100장 중 곰 95장, 폭탄 5장이 숨어 있어요.', '곰을 뒤집을 때마다 +1점!\n폭탄을 뒤집으면 바로 끝나고 0점이 돼요. 💣', '\'그만! 점수 지키기\'를 누르면 그때 점수로 끝나요.\n점수가 높을수록 높은 순위!'] },
 ];
 
