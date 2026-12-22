@@ -33,6 +33,29 @@ function noise({ dur = 0.05, vol = 0.2, when = 0, type = 'bandpass', f = 2000, f
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   src.connect(flt).connect(g).connect(a.destination); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.02);
 }
+// 호루라기 (떨림 있는 높은 소리)
+function whistle(dur = 0.5, when = 0, vol = 0.12) {
+  if (muted) return; const a = ac(); if (!a) return;
+  const t = a.currentTime + when, o = a.createOscillator(), lfo = a.createOscillator(), lg = a.createGain(), g = a.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(2300, t); lfo.frequency.value = 28; lg.gain.value = 90;
+  lfo.connect(lg).connect(o.frequency);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.setValueAtTime(vol, t + dur - 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); lfo.start(t); o.stop(t + dur + 0.02); lfo.stop(t + dur + 0.02);
+  noise({ dur, vol: vol * 0.25, f: 2300, q: 3, when });
+}
+const mallet = (f, vol = 0.2, when = 0) => { tone(f, 0.35, 'sine', vol, when); tone(f * 4, 0.06, 'sine', vol * 0.25, when); tone(f * 10, 0.02, 'sine', vol * 0.08, when); };
+const clap = (when = 0, vol = 0.3) => { for (let k = 0; k < 3; k++) noise({ dur: 0.02, vol: vol * 0.7, f: 1500, q: 1.2, when: when + k * 0.011 }); noise({ dur: 0.14, vol, f: 1300, q: 1, when: when + 0.033 }); };
+// 카운트다운 소리 후보 (CD_STYLE 로 고름)
+export const CD = {
+  marimba: { name: '마림바 똑똑똑 띵!', n: (i) => mallet([523, 523, 523][i] || 523, 0.22), go: () => { [523, 659, 784, 1046].forEach((f, k) => mallet(f, 0.18, k * 0.05)); } },
+  retro: { name: '오락실 삐삐삐 삐요옹', n: (i) => tone(880, 0.12, 'square', 0.07), go: () => { tone(1320, 0.12, 'square', 0.07); tone(660, 0.3, 'square', 0.06, 0.1, 1300); } },
+  whistle: { name: '째깍째깍 + 호루라기', n: (i) => { noise({ dur: 0.03, vol: 0.3, f: i % 2 ? 2600 : 3400, q: 8 }); tone(i % 2 ? 1500 : 1900, 0.03, 'square', 0.04); }, go: () => whistle(0.55) },
+  clap: { name: '짝 짝 짝 짝짝!', n: () => clap(0, 0.32), go: () => { clap(0, 0.32); clap(0.13, 0.36); tone(196, 0.2, 'sine', 0.3, 0, -80); } },
+  pop: { name: '뽁 뽁 뽁 뾰로롱', n: (i) => tone(500 + i * 120, 0.09, 'sine', 0.22, 0, 500), go: () => { [784, 988, 1175, 1568].forEach((f, k) => tone(f, 0.16, 'sine', 0.15, k * 0.055, 200)); } },
+  drum: { name: '북소리 둥둥둥 쿵-촤악 (지금 소리)', n: (i) => { tone(170, 0.28, 'sine', 0.38, 0, -120); noise({ dur: 0.03, vol: 0.14, type: 'lowpass', f: 2500, q: 0.7 }); tone(392 * ([1, 1.122, 1.26][i] || 1), 0.11, 'triangle', 0.09, 0.01); }, go: () => { tone(190, 0.35, 'sine', 0.45, 0, -140); noise({ dur: 0.04, vol: 0.2, type: 'lowpass', f: 3000, q: 0.7 }); noise({ dur: 0.55, vol: 0.13, type: 'highpass', f: 5000, q: 0.6 }); tone(330, 0.22, 'sawtooth', 0.05, 0, 900); [523, 659, 784, 1046].forEach((f) => tone(f, 0.32, 'square', 0.035, 0.1)); } },
+};
+export let CD_STYLE = 'marimba';
+export const setCdStyle = (k) => { if (CD[k]) CD_STYLE = k; };
 export const sfx = {
   tap: () => tone(660, 0.06, 'triangle', 0.12),
   pop: () => { tone(520, 0.08, 'sine', 0.18, 0, 400); },
@@ -47,18 +70,8 @@ export const sfx = {
   bang: () => { tone(900, 0.07, 'square', 0.07, 0, -700); tone(160, 0.12, 'sawtooth', 0.06, 0.01, -90); },
   boom: () => { tone(140, 0.45, 'sawtooth', 0.1, 0, -100); tone(70, 0.5, 'sine', 0.18, 0.02, -30); },
   warn: () => tone(1320, 0.05, 'square', 0.035),
-  // 게임 시작 카운트다운: 3·2·1 은 묵직한 북 '둥' + 짧은 신호음(점점 높아짐), 시작! 은 '쿵-촤악' + 위로 치솟는 소리
-  cd: (i = 0) => {
-    tone(170, 0.28, 'sine', 0.38, 0, -120); // 둥
-    noise({ dur: 0.03, vol: 0.14, type: 'lowpass', f: 2500, q: 0.7 });
-    tone(392 * [1, 1.122, 1.26][i] || 392, 0.11, 'triangle', 0.09, 0.01);
-  },
-  cdGo: () => {
-    tone(190, 0.35, 'sine', 0.45, 0, -140); noise({ dur: 0.04, vol: 0.2, type: 'lowpass', f: 3000, q: 0.7 }); // 쿵
-    noise({ dur: 0.55, vol: 0.13, type: 'highpass', f: 5000, q: 0.6 }); // 촤악
-    tone(330, 0.22, 'sawtooth', 0.05, 0, 900); // 위로 치솟음
-    [523, 659, 784, 1046].forEach((f) => tone(f, 0.32, 'square', 0.035, 0.1));
-  },
+  cd: (i = 0) => CD[CD_STYLE].n(i),
+  cdGo: () => CD[CD_STYLE].go(),
   // 러시안 룰렛
   rlTick: () => { noise({ dur: 0.025, vol: 0.18, f: 3200, q: 4 }); tone(1900, 0.02, 'square', 0.03); }, // 권총이 한 칸 돌 때
   rlSpin: () => { // 실린더가 촤르륵 도는 소리 (빨라졌다 느려짐)
