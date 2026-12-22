@@ -143,7 +143,7 @@ $('startGame').onclick = async () => {
 function renderPlaying() {
   const g = gameDef(state.game, state.fast);
   $('playTitle').innerHTML = `${g.emoji} ${g.title}`;
-  $('statLabel').textContent = g.failZero ? '성공' : '제출';
+  $('statLabel').textContent = g.failZero && !g.hideAnswers ? '성공' : '제출'; // 큐브 세기는 진행 중에 정답 수를 숨김
   const isVote = g.id === 'vote', isRl = g.id === 'roulette';
   $('liveList').hidden = isVote || isRl; voteBox().hidden = !isVote; $('endNow').hidden = isVote || isRl;
   document.querySelector('#playing .play-stats').hidden = isRl; rlBox().hidden = !isRl;
@@ -162,7 +162,7 @@ function renderPlaying() {
 function updatePlayCount() {
   if (state.phase !== 'playing') return;
   const g = GAMES[state.game];
-  const n = g.failZero ? [...results.values()].filter((r) => r.cleared).length : results.size;
+  const n = g.failZero && !g.hideAnswers ? [...results.values()].filter((r) => r.cleared).length : results.size;
   $('playCount').textContent = `${n} / ${players.length}`;
 }
 function renderLive() {

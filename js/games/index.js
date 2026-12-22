@@ -34,7 +34,7 @@ export const GAMES = [
     rules: ['1부터 50까지 순서대로 누르세요.', '누른 자리에 새 숫자가 나타나요.', '틀리면 잠깐 멈춰요.', '빨리 성공할수록 높은 순위, 제한 시간은 1분 40초!'] },
   { id: 'parking', title: '주차장 탈출', emoji: '🚗', limitMs: 130000, rank: 'clearTime', failZero: true,
     rules: ['차를 끌어서 앞뒤로 움직이세요.', '길을 막는 차를 비켜 곰의 빨간 차를 EXIT로 빼내세요!', '되돌리기·처음부터 버튼을 쓸 수 있어요.', '빨리 탈출할수록 높은 순위, 제한 시간은 2분 10초!'] },
-  { id: 'cube', title: '큐브 세기', emoji: '🧊', limitMs: 80000, rank: 'clearTime', hideAnswers: true,
+  { id: 'cube', title: '큐브 세기', emoji: '🧊', limitMs: 80000, rank: 'clearTime', hideAnswers: true, failZero: true, failRule: '🏅 15등까지 순위 점수, 그 뒤라도 맞히면 1점!\n틀리거나 내지 못하면 0점이에요.',
     rules: ['돌아가는 모형을 보고 큐브 개수를 맞히세요.', '큐브는 공중에 떠 있지 않아요.', '답은 딱 한 번만 낼 수 있어요.', '빨리 맞힐수록 높은 순위, 제한 시간은 1분 20초!'] },
   { id: 'gems', title: '보석 찾기', emoji: '💎', limitMs: 110000, rank: 'clearTime', failZero: true,
     rules: ['빨간 보석 3개를 찾으세요!', '🟩 초록 보석: 상하좌우에 빨간 보석 1개', '🟪 보라 보석: 상하좌우에 빨간 보석 2개', '바위를 캐면 5초 동안 쉬어야 해요.', '빨리 찾을수록 높은 순위, 제한 시간은 1분 50초!'] },
@@ -78,7 +78,7 @@ export const GAMES = [
 // 괄호 속 짧은 말은 한 줄에 붙여 보여주기 (줄바꿈 방지 공백). 규칙 속 \n = 줄바꿈
 // 설명 목록 HTML (그림이 있는 게임은 맨 위에 그림 한 줄)
 export const FAIL_ZERO_RULE = '🏅 15등까지 순위 점수, 그 뒤라도 시간 안에 성공하면 1점!\n시간 안에 못 하면 0점이에요.';
-export const rulesListHTML = (g, esc) => (g.rulesArt ? `<li class="rart">${g.rulesArt}</li>` : '') + [...g.rules, ...(g.failZero ? [FAIL_ZERO_RULE] : [])].map((x) => `<li>${ruleHTML(x, esc)}</li>`).join('');
+export const rulesListHTML = (g, esc) => (g.rulesArt ? `<li class="rart">${g.rulesArt}</li>` : '') + [...g.rules, ...(g.failZero ? [g.failRule || FAIL_ZERO_RULE] : [])].map((x) => `<li>${ruleHTML(x, esc)}</li>`).join('');
 export const ruleHTML = (r, esc = (x) => x) => r.split('\n').map((l) => `<span class="ln">${esc(l)}</span>`).join('');
 GAMES.forEach((g) => (g.rules = g.rules.map((r) => r.replace(/\S*\([^)]{1,24}\)\S*/g, (m) => m.replace(/ /g, '\u00a0').replace(/(\S)\(/g, '$1\u2060(').replace(/\)(\S)/g, ')\u2060$1')))));
 
