@@ -50,11 +50,11 @@ export const GAMES = [
   { id: 'duel', title: '기사의 대결', emoji: '⚔️', limitMs: 120000, rank: 'clearTime',
     countPts: [[5, 4]], noRank: true, // 시간 안에 고블린을 잡으면 4점, 못 잡으면 1점 (순위 없이 성공·실패만 표시)
     rules: ['고블린이 공격할 곳(상단·중단·하단)을 순서대로 알려 줘요.', '순서를 기억해 제한 시간 안에 차례로 방어하세요.', '틀리거나 시간 안에 못 고르면 맞고, 처음부터 다시!', '모두 막으면 반격! 5번 반격하면 승리.'] },
-  { id: 'toast', title: '토스트집', emoji: '🍞', limitMs: 180000, rank: 'score',
+  { id: 'toast', title: '토스트집', emoji: '🍞', limitMs: 150000, rank: 'score',
     rules: ['주문표와 같은 토스트를 도마에 쌓아요.\n빵은 맨 아래·맨 위, 속재료는 순서 상관없어요.', '🔥 식빵·달걀·베이컨은 철판으로 끌어다 놓아 구워요.\n식빵이 구워지는 동안 버터를 올리면 버터 식빵! 오래 두면 타요.', '다 만들면 그 주문 번호로 제출!'] },
-  { id: 'davinci', title: '다빈치 코드', emoji: DAVINCI_ICON, limitMs: 180000, rank: 'clearTime', endAfter: 15,
+  { id: 'davinci', title: '다빈치 코드', emoji: DAVINCI_ICON, limitMs: 150000, rank: 'clearTime', endAfter: 15,
     rules: ['0~10 흰·검 타일 22개 중 10개가 놓여 있어요.', '왼쪽부터 작은 숫자 순! 같은 숫자면 검은색이 왼쪽.', '세워진 타일을 누르고 숫자를 골라 추리하세요.\n틀리면 8초 동안 쉬어요.', '10개를 모두 맞히면 성공!'] },
-  { id: 'bear', title: '나쁜곰 잡기', emoji: '<img class="emo" src="img/bear/bad_in4.webp" alt="">', limitMs: 180000, rank: 'score',
+  { id: 'bear', title: '나쁜곰 잡기', emoji: '<img class="emo" src="img/bear/bad_in4.webp" alt="">', limitMs: 150000, rank: 'score',
     rules: ['구멍에서 나쁜곰과 착한 망글곰이 튀어나와요.', '화난 나쁜곰을 때리면 +1점!', '웃는 착한 망글곰을 때리면 -1점!', '뒤로 갈수록 더 빨라져요!'],
     // 설명 화면 맨 위에 보여 줄 그림 (나쁜곰 · 망글곰 구별)
     rulesArt: '<div class="rart-c bad"><img src="img/bear/bad_in5.webp" alt=""><b>나쁜곰</b><span>때려요! +1점</span></div><div class="rart-c good"><img src="img/bear/good_in5.webp" alt=""><b>착한 망글곰</b><span>때리면 -1점</span></div>' },
