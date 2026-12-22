@@ -19,6 +19,7 @@ export function fmtTime(ms) {
 
 export function resultText(game, r) {
   if (!r) return game.rank === 'clearTime' && !game.hideAnswers ? '미완주' : '미제출';
+  if (game.id === 'greed') return r.cleared ? `${r.score}점` : '💣 폭탄';
   const t = fmtTime(r.time_ms);
   if (game.id === 'duel' && r.cleared) return '고블린 처치!';
   if (game.id === 'cube') return r.score > 0 ? `${r.cleared ? '정답' : '오답'} ${r.score}개 · ${t}` : '미제출';
@@ -54,7 +55,7 @@ export function rankRound(gameIdx, players, results) {
   } else if (game.rank === 'score') {
     cmp = (a, b) => b.r.score - a.r.score;
     // 기록이 없는 사람(미제출)과 계단 0칸은 1점
-    eligible = (x) => !!x.r && (game.id !== 'stairs' || x.r.score > 0);
+    eligible = (x) => !!x.r && ((game.id !== 'stairs' && game.id !== 'greed') || x.r.score > 0);
   } else { // clearTime: 완주한 사람만 시간순, 나머지 1점
     cmp = (a, b) => q(a.r.time_ms) - q(b.r.time_ms);
     eligible = (x) => x.r && x.r.cleared;

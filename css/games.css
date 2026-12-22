@@ -719,4 +719,37 @@
 .rl-msg { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); background: #FFF6DF; color: #4A3222; border: 3px solid #4A3222; box-shadow: 0 4px 0 #4A3222; border-radius: 999px; padding: 6px 18px; font-size: clamp(15px, 2.6vw, 24px); white-space: nowrap; pointer-events: none; }
 .rl-msg.bad { background: #F29B8D; }
 .rl-host { position: relative; width: min(1200px, 96vw); height: calc(100vh - 150px); min-height: 420px; border: 4px solid #4A3222; border-radius: 22px; overflow: hidden; box-shadow: 0 6px 0 #4A3222; }
+/* 폭탄 피해 곰 카드 */
+.g-greed { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 8px; background: radial-gradient(ellipse at 50% 0%, #FBF4DF 0%, #EEE5C4 60%, #DCCB9A 100%); --cw: 60px; }
+.g-greed.shake { animation: shake .45s; }
+.gr-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.gr-score { display: flex; align-items: center; gap: 6px; background: #FFF6DF; border: 3px solid #4A3222; box-shadow: 0 4px 0 #4A3222; border-radius: 999px; padding: 2px 18px 2px 6px; font-size: clamp(18px, 2.4vw, 26px); color: #4A3222; }
+.gr-score img { width: 40px; height: 32px; object-fit: contain; }
+.gr-score b { font-size: 1.35em; color: #C9482F; min-width: 1.4em; text-align: right; }
+.gr-info { font-size: clamp(15px, 1.9vw, 20px); color: #4A3222; }
+.gr-info b { font-size: 1.15em; } .gr-info b.r { color: #D2483A; }
+.gr-stop { background: #7EA653; color: #fff; font-size: clamp(16px, 2vw, 21px); padding: 8px 18px; }
+.gr-stop:disabled { opacity: .5; }
+.gr-board { display: grid; justify-content: center; border-radius: 20px; border: 5px solid #B88454; background: url(../img/grain.png) 0 0 / 128px, #FBF3E2; box-shadow: inset 0 0 0 3px #E9D3AE, 0 6px 0 #8C5F38; }
+.gr-card { position: relative; padding: 0; border: 0; background: none; cursor: pointer; perspective: 600px; touch-action: manipulation; }
+.gr-card .in { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .3s cubic-bezier(.3,1.25,.5,1); }
+.gr-card.up .in { transform: rotateY(180deg); }
+.gr-card .back, .gr-card .face { position: absolute; inset: 0; border-radius: calc(var(--cw) * .14); backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; display: grid; place-items: center; }
+.gr-card .back { background: linear-gradient(160deg, #F8DE9A, #F0C96E); border: 2px solid #8C5F38; box-shadow: inset 0 0 0 calc(var(--cw) * .05) #F8DE9A, inset 0 0 0 calc(var(--cw) * .05 + 1.5px) rgba(140,95,56,.4); }
+.gr-card .back svg { width: 52%; }
+.gr-card .face { transform: rotateY(180deg); background: #FBF1DE; border: 2px solid #8C5F38; }
+.gr-card .face img { width: 100%; height: 100%; object-fit: contain; }
+.gr-card .face.bomb { background: radial-gradient(circle, #FFD9CF, #F29B8D); border-color: #B33A2C; }
+.gr-card .face.bomb svg { width: 86%; }
+.gr-card:not(.up):hover .back { filter: brightness(1.06); }
+.gr-card:not(.up):active .in { transform: scale(.93); }
+.gr-card.pop .face { box-shadow: 0 0 0 2px #F6C85F; }
+.gr-card.boom { z-index: 2; }
+.gr-card.boom .in { animation: grBoom .6s ease-out; }
+.gr-card.boom .face { box-shadow: 0 0 0 3px #E2402F, 0 0 22px 8px rgba(255,140,40,.8); }
+@keyframes grBoom { 0% { transform: rotateY(180deg) scale(1); } 35% { transform: rotateY(180deg) scale(1.6); } 100% { transform: rotateY(180deg) scale(1); } }
+.gr-card.peek .face { opacity: .8; }
+.gr-board.done .gr-card:not(.up) .back { filter: grayscale(.4) brightness(.92); }
+.gr-msg { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 5; background: #FFF6DF; color: #4A3222; border: 3px solid #4A3222; box-shadow: 0 4px 0 #4A3222; border-radius: 999px; padding: 8px 22px; font-size: clamp(16px, 2.3vw, 24px); white-space: nowrap; }
+.gr-msg.bad { background: #F29B8D; }
 .emo.rl-rev { width: 1.75em; height: 1.1em; vertical-align: -0.2em; }
