@@ -14,6 +14,7 @@ const VOTE_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><imag
 // 누굴까 곰: 털모자 곰 + 물음표 말풍선
 const WHO_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><image href="img/who/icon.webp" x="0" y="10" width="52" height="52" preserveAspectRatio="xMidYMid meet"/><circle cx="50" cy="14" r="12" fill="#F6C85F" stroke="#5d3a1a" stroke-width="2.5"/><text x="50" y="20.5" text-anchor="middle" font-family="Jua,sans-serif" font-size="18" fill="#5d3a1a">?</text></svg>';
 // 기차 선로 바꾸기: 빨간 기관차
+const ROULETTE_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#6FC8EE" stroke="#2E6F8E" stroke-width="3"/><g transform="rotate(-28 32 32)"><path d="M14 30h8l3 14h-10z" fill="#8A5A34" stroke="#1F2A33" stroke-width="2.5" stroke-linejoin="round"/><rect x="12" y="24" width="24" height="9" rx="3" fill="#4A6378" stroke="#1F2A33" stroke-width="2.5"/><rect x="24" y="22" width="11" height="12" rx="3" fill="#5E7C93" stroke="#1F2A33" stroke-width="2.5"/><rect x="34" y="24.5" width="20" height="6" rx="2" fill="#3B5568" stroke="#1F2A33" stroke-width="2.5"/></g><circle cx="12" cy="12" r="5" fill="#F6C85F" stroke="#3A2618" stroke-width="2"/><circle cx="54" cy="52" r="5" fill="#F29BB0" stroke="#3A2618" stroke-width="2"/></svg>';
 const TRAIN_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><path d="M2 54h60" stroke="#7A5232" stroke-width="5" stroke-dasharray="4 5"/><path d="M2 51h60M2 57h60" stroke="#8E8A86" stroke-width="2.5"/><rect x="10" y="22" width="42" height="24" rx="6" fill="#E0604E" stroke="#3A2618" stroke-width="3"/><rect x="10" y="12" width="17" height="34" rx="5" fill="#9E3A2C" stroke="#3A2618" stroke-width="3"/><rect x="14" y="17" width="9" height="10" rx="2" fill="#FFF6DF"/><rect x="38" y="10" width="8" height="13" rx="2" fill="#3A2618"/><circle cx="20" cy="48" r="5.5" fill="#4A3222"/><circle cx="42" cy="48" r="5.5" fill="#4A3222"/><circle cx="52" cy="34" r="3.5" fill="#FFE08A" stroke="#3A2618" stroke-width="1.5"/><circle cx="45" cy="6" r="4" fill="#fff" opacity=".85"/><circle cx="52" cy="3" r="2.8" fill="#fff" opacity=".7"/></svg>';
 const PAIR_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true">' + [[-10, 1, 14], [10, 31, 10]].map(([r, x, y]) => `<g transform="rotate(${r} ${x + 16} ${y + 20})"><rect x="${x}" y="${y}" width="32" height="40" rx="5" fill="#FBF1DE" stroke="#8C5F38" stroke-width="2.5"/><image href="img/pair/b7.webp" x="${x + 2}" y="${y + 3}" width="28" height="34" preserveAspectRatio="xMidYMid meet"/></g>`).join('') + '</svg>';
 
@@ -65,6 +66,9 @@ export const GAMES = [
     rules: ['단서를 모두 만족하는 곰을 30마리 중에서 모두 찾아요.', '"모자를 썼어요", "얼굴에 장식이 있어요"처럼\n단서가 넓어서 꼼꼼히 봐야 해요! (얼굴 장식: 안경·선글라스·반창고)', '라운드는 3개! 라운드마다 3~5마리를 찾아요.\n틀린 곰을 고르면 3초 동안 쉬어요.', '3라운드를 빨리 다 끝낼수록 높은 순위!'] },
   { id: 'train', title: '기차 선로 바꾸기', emoji: TRAIN_ICON, limitMs: 150000, rank: 'score',
     rules: ['화면 밖에서 선로 3줄을 따라 색깔 기차가 하나씩 들어와요.', '노란 동그라미(갈림길)를 눌러 화살표 방향을 바꿔서\n기차를 같은 색 도착역으로 보내요.', '기차는 갈림길에 닿는 순간의 화살표 방향으로 가요.\n갈수록 기차가 자주 나오고 빨라져요!', '제 역에 보낸 기차가 많을수록 높은 순위!'] },
+  // 반 전체가 함께 보는 운 게임: 선생님 화면과 학생 화면이 같은 시드·같은 시각으로 똑같은 장면을 그림 (limitMs 는 미리보기용)
+  { id: 'roulette', title: '러시안 룰렛', emoji: ROULETTE_ICON, limitMs: 60000, rank: 'score', noRank: true, limText: '약 50초 · 모두 함께 봐요',
+    rules: ['들어온 친구들이 원을 따라 둘러앉고,\n가운데에 장난감 권총이 있어요.', '자리가 빙글빙글 섞인 뒤, 권총이 몇 칸씩 돌아가며\n한 발씩 쏴요. (32명이면 12발, 인원이 적으면 줄어요)', '맞으면 탈락 0점, 끝까지 살아남으면 +2점!', '아무것도 누르지 않아요. 운에 맡기고 함께 지켜봐요! 🙏'] },
 ];
 
 // 괄호 속 짧은 말은 한 줄에 붙여 보여주기 (줄바꿈 방지 공백). 규칙 속 \n = 줄바꿈

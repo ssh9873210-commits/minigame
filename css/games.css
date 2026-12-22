@@ -713,3 +713,9 @@
 .g-train { background: #CFE0B4; } /* 풀밭·종이 결은 캔버스에 한 번만 그림 (겹을 줄여 가볍게) */
 .tr-cv { position: absolute; inset: 0; display: block; touch-action: manipulation; cursor: pointer; }
 .tr-bg { pointer-events: none; }
+/* 러시안 룰렛 */
+.g-roulette { background: radial-gradient(ellipse at 50% 45%, #5A5E66 0%, #3E4148 60%, #2C2E33 100%); }
+.rl-cv { position: absolute; inset: 0; display: block; }
+.rl-msg { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); background: #FFF6DF; color: #4A3222; border: 3px solid #4A3222; box-shadow: 0 4px 0 #4A3222; border-radius: 999px; padding: 6px 18px; font-size: clamp(15px, 2.6vw, 24px); white-space: nowrap; pointer-events: none; }
+.rl-msg.bad { background: #F29B8D; }
+.rl-host { position: relative; width: min(1200px, 96vw); height: calc(100vh - 150px); min-height: 420px; border: 4px solid #4A3222; border-radius: 22px; overflow: hidden; box-shadow: 0 6px 0 #4A3222; }

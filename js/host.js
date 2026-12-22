@@ -4,6 +4,7 @@ import { bearDataURL } from './bear.js';
 import { GAMES, gameDef, ruleHTML, rulesListHTML } from './games/index.js';
 import { rankRound, rankBoard, fmtTime, resultText, rankCell } from './scoring.js';
 import { majority, safeQ } from './games/vote.js';
+import { mountRoulette, plan as rlPlan } from './games/roulette.js';
 
 const $ = (id) => document.getElementById(id);
 startSnow($('snow'), 90);
@@ -80,6 +81,7 @@ function render() {
   $('hFast').hidden = !state.fast;
   $('hCount').textContent = players.length;
   cancelAnimationFrame(timerRaf);
+  if (rl && (state.phase !== 'playing' || rlKey !== state.round)) { rl.destroy(); rl = null; rlKey = null; }
   switch (state.phase) {
     case 'intro': return renderIntro();
     case 'playing': return renderPlaying();
@@ -126,7 +128,13 @@ $('startGame').onclick = async () => {
   results = new Map(); finalizing = false;
   playStart = performance.now();
   voteMode = 'compose';
-  await setState({ phase: 'playing', round: (state.round || 0) + 1, seed: Math.floor(Math.random() * 1e9), startedAt: Date.now(), vq: null, vn: 0, vscore: {} });
+  let extra = {};
+  if (GAMES[state.game].id === 'roulette') { // 시작할 때 방에 있는 학생이 참가자. 2초 뒤에 모두 같은 시각으로 시작
+    players = await B.listPlayers(code);
+    if (players.length < 2) { $('startGame').disabled = false; notice('참가자가 2명 이상 있어야 해요', '학생들이 들어온 뒤에 시작해요.', { icon: '🎯' }); return; }
+    extra = { rp: players.map((p) => ({ id: p.id, n: p.nickname })), rlT0: Date.now() + 2000 };
+  }
+  await setState({ phase: 'playing', round: (state.round || 0) + 1, seed: Math.floor(Math.random() * 1e9), startedAt: Date.now(), vq: null, vn: 0, vscore: {}, ...extra });
   $('startGame').disabled = false;
   sfx.go();
 };
@@ -136,9 +144,11 @@ function renderPlaying() {
   const g = gameDef(state.game, state.fast);
   $('playTitle').innerHTML = `${g.emoji} ${g.title}`;
   $('statLabel').textContent = g.endAfter ? `성공 (${g.endAfter}명이면 종료)` : '제출';
-  const isVote = g.id === 'vote';
-  $('liveList').hidden = isVote; voteBox().hidden = !isVote; $('endNow').hidden = isVote;
+  const isVote = g.id === 'vote', isRl = g.id === 'roulette';
+  $('liveList').hidden = isVote || isRl; voteBox().hidden = !isVote; $('endNow').hidden = isVote || isRl;
+  document.querySelector('#playing .play-stats').hidden = isRl; rlBox().hidden = !isRl;
   if (isVote) return renderVoteHost();
+  if (isRl) return renderRouletteHost();
   renderLive(); show('playing');
   const tick = () => {
     const el = performance.now() - playStart - COUNTDOWN_MS;
@@ -271,6 +281,41 @@ async function endVote() {
   const rr = players.map((p) => ({ id: p.id, name: p.nickname, rank: null, ok: false, pts: vs[p.id] || 0, text: `다수결 ${vs[p.id] || 0}번 / ${nq}문제` }))
     .sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name));
   await setState({ phase: 'round_result', roundResult: rr, board: rankBoard(players), done: [...new Set([...(state.done || []), state.game])], vq: null });
+}
+
+// ---------- 러시안 룰렛: 선생님 화면(교실 앞 화면)에 크게 보여 주고, 끝나면 결과를 한 번에 저장 ----------
+let rl = null, rlKey = null, rlDone = false;
+function rlBox() {
+  let el = $('rlLive');
+  if (!el) { el = document.createElement('div'); el.id = 'rlLive'; el.className = 'rl-host'; $('liveList').before(el); }
+  return el;
+}
+function renderRouletteHost() {
+  show('playing');
+  if (rl && rlKey === state.round) return;
+  rl && rl.destroy(); rlKey = state.round; rlDone = false;
+  rl = mountRoulette(rlBox(), {
+    roster: state.rp || [], seed: state.seed, now: () => Date.now() - state.rlT0, sfx,
+    onEnd: () => setTimeout(finalizeRoulette, 2500),
+  });
+}
+async function finalizeRoulette() {
+  if (rlDone || state.phase !== 'playing' || GAMES[state.game].id !== 'roulette') return;
+  rlDone = true;
+  try {
+    const rp = state.rp || [], P = rlPlan(state.seed, rp.length);
+    const inGame = new Map(rp.map((x, i) => [x.id, i]));
+    players = await B.listPlayers(code);
+    const rr = players.map((p) => {
+      const i = inGame.get(p.id), joined = i != null, ok = joined && !P.dead.has(i);
+      return { id: p.id, name: p.nickname, rank: null, ok, pts: ok ? 2 : 0, text: !joined ? '참여 안 함' : ok ? '살아남음' : '탈락' };
+    }).sort((a, b) => b.pts - a.pts || (a.text === '탈락') - (b.text === '탈락') || a.name.localeCompare(b.name));
+    for (const p of players) if (rr.find((x) => x.id === p.id && x.ok)) p.total = (p.total || 0) + 2;
+    await B.saveTotals(players);
+    const done = [...new Set([...(state.done || []), state.game])];
+    const hist = [...(state.hist || []), { g: state.game, p: Object.fromEntries(rr.filter((x) => inGame.has(x.id)).map((x) => [x.id, x.pts])) }];
+    await setState({ phase: 'round_result', roundResult: rr, board: rankBoard(players), done, hist });
+  } catch (e) { console.error(e); rlDone = false; notice('결과를 저장하지 못했어요', esc(e.message || e) + '<br>잠시 뒤 다시 시도해요.', { icon: '😵' }); setTimeout(finalizeRoulette, 3000); }
 }
 
 async function finalize() {

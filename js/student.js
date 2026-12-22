@@ -5,6 +5,7 @@ import { GAMES, ruleHTML, rulesListHTML } from './games/index.js';
 import { runGame } from './runner.js';
 import { rankCell } from './scoring.js';
 import { liveVote } from './games/vote.js';
+import { liveRoulette } from './games/roulette.js';
 
 const $ = (id) => document.getElementById(id);
 const snow = startSnow($('snow'));
@@ -136,6 +137,10 @@ function render() {
         runner.update(s);
         break;
       }
+      if (GAMES[s.game] && GAMES[s.game].id === 'roulette') { // 러시안 룰렛: 선생님 화면과 같은 시각에 같은 장면을 봄 (누를 것 없음)
+        if (!runner || runnerRound !== s.round) { runner && runner.destroy(); show('play'); runnerRound = s.round; runner = liveRoulette($('play'), { roster: s.rp || [], seed: s.seed, t0: s.rlT0, meId: me.id, sfx, emoji: GAMES[s.game].emoji }); }
+        break;
+      }
       const done = localStorage.getItem(doneKey(s.round));
       if (done) { show('wait'); $('waitMsg').textContent = '제출 완료! 결과를 기다리는 중... ⏳'; break; }
       if (runner && runnerRound === s.round) break;
@@ -166,7 +171,7 @@ function renderResult(s) {
   const rr = s.roundResult || [];
   const mine = rr.find((x) => x.id === me.id);
   $('resMine').innerHTML = mine
-    ? `${g.noRank ? (g.rank === 'clearTime' ? (mine.ok ? '<b>🏆 성공!</b>' : '<b>아쉬워요!</b>') : mine.pts >= 4 ? '<b>🎉 잘했어요!</b>' : '<b>수고했어요!</b>') : mine.rank ? `<b>${mine.rank}등</b>` : g.id === 'cube' || g.rank === 'score' ? '<b>아쉬워요!</b>' : '<b>완주 실패</b>'} · ${esc(mine.text)}<br><span style="color:var(--green)">+${mine.pts}점 획득!</span>`
+    ? `${g.id === 'roulette' ? (mine.ok ? '<b>🎉 살아남았어요!</b>' : mine.text === '탈락' ? '<b>💥 맞았어요…</b>' : '<b>이번 판은 구경했어요</b>') : g.noRank ? (g.rank === 'clearTime' ? (mine.ok ? '<b>🏆 성공!</b>' : '<b>아쉬워요!</b>') : mine.pts >= 4 ? '<b>🎉 잘했어요!</b>' : '<b>수고했어요!</b>') : mine.rank ? `<b>${mine.rank}등</b>` : g.id === 'cube' || g.rank === 'score' ? '<b>아쉬워요!</b>' : '<b>완주 실패</b>'} · ${esc(mine.text)}<br><span style="color:var(--green)">+${mine.pts}점 획득!</span>`
     : '이번 게임에는 참여하지 않았어요';
   // 틀린 그림 찾기: 내 답 확인 (정답은 게임이 끝난 뒤에만 공개)
   const saved = JSON.parse(localStorage.getItem(doneKey(s.round)) || 'null');
@@ -176,7 +181,7 @@ function renderResult(s) {
   }
   $('resList').innerHTML = rr.map((x, i) => li(rankCell(g, x), x.name, x.text, '+' + x.pts, x.id === me.id, i)).join('');
   show('result');
-  if (mine && ((mine.rank && mine.rank <= 3) || (g.noRank && (g.rank === 'clearTime' ? mine.ok : mine.pts >= 4)))) { confetti(160); sfx.win(); } else sfx.bells();
+  if (mine && ((mine.rank && mine.rank <= 3) || (g.noRank && (g.rank === 'clearTime' || g.id === 'roulette' ? mine.ok : mine.pts >= 4)))) { confetti(160); sfx.win(); } else sfx.bells();
   scrollMe('resList');
 }
 function renderBoard(s) {

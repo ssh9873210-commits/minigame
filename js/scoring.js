@@ -33,6 +33,7 @@ export function resultText(game, r) {
 export function rankCell(game, x) {
   if (x.rank) return x.rank + '등';
   if (!game.noRank) return '-';
+  if (game.id === 'roulette') return x.ok ? '<span class="okc">생존</span>' : x.text === '탈락' ? '탈락' : '';
   if (game.rank === 'clearTime') return x.ok ? '<span class="okc">성공</span>' : '실패';
   return '';
 }
