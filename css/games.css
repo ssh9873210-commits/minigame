@@ -731,6 +731,8 @@
 .gr-score img { width: 40px; height: 32px; object-fit: contain; }
 .gr-score b { font-size: 1.35em; color: #C9482F; min-width: 1.4em; text-align: right; }
 .gr-info { font-size: clamp(15px, 1.9vw, 20px); color: #4A3222; }
+.gr-try { background: #4A3222; color: #FFF6DF; border-radius: 999px; padding: 4px 14px; font-size: clamp(14px, 1.8vw, 19px); white-space: nowrap; }
+.gr-try b { color: #FFE08A; font-weight: normal; }
 .gr-info b { font-size: 1.15em; } .gr-info b.r { color: #D2483A; }
 .gr-stop { background: #7EA653; color: #fff; font-size: clamp(16px, 2vw, 21px); padding: 8px 18px; }
 .gr-stop:disabled { opacity: .5; }

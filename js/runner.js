@@ -108,7 +108,7 @@ export function recordText(def, r) {
   if (def.id === 'fire' || def.id === 'balloon' || def.id === 'toast' || def.id === 'bear') return `<b>${r.score}</b>점`;
   if (def.id === 'vote') return `다수결 <b>${r.score}</b>번 성공`;
   if (def.id === 'train') return `제 역에 도착 <b>${r.score}</b>대`;
-  if (def.id === 'greed') return r.cleared ? `곰 <b>${r.score}</b>마리 = <b>${r.score}점</b>` : '💣 <b>폭탄!</b> 0점';
+  if (def.id === 'greed') return r.cleared ? `두 기회 중 최고 <b>${r.score}점</b>` : '💣 <b>두 번 모두 폭탄!</b> 0점';
   if (def.id === 'roulette') return r.cleared ? '🎉 <b>살아남았어요!</b> (+2점)' : '💥 <b>맞았어요…</b> (0점)';
   if (def.rank === 'score') return `정답 <b>${r.score}</b>개`;
   if (def.id === 'duel') return r.cleared ? '🏆 <b>고블린 처치!</b>' : `아쉽게 실패 (반격 ${r.score}번)`;
