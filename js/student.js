@@ -101,7 +101,11 @@ $('newCode').onclick = () => leave('');
 function enter(r) {
   room = r; seen(r);
   unsub && unsub();
-  unsub = B.onRoom(r.code, (row) => { room = row; seen(row); render(); }, refetch);
+  unsub = B.onRoom(r.code, (row) => {
+    // 방 상태(state)가 크면 '시각만 바뀐' 알림에 state가 빠져 올 수 있음 → 기존 상태를 그대로 두고 새로 받아 옴 (게임이 끊기지 않게)
+    if (!row || row.state == null || typeof row.state !== 'object') { if (room) { room = { ...room, updated_at: row && row.updated_at || room.updated_at }; seen(room); } refetch(); return; }
+    room = row; seen(row); render();
+  }, refetch);
   render();
 }
 async function refetch() {
