@@ -55,6 +55,7 @@ export function mountRoulette(stage, { roster, seed, now, meId = null, sfx = nul
   const MB = 58; // 아래 안내 글자 자리
   let W = 0, H = 0, dpr = 1, cx = 0, cy = 0, R = 100, d = 50, R0 = 60, raf = 0, gone = false;
   const sprites = new Map(), played = new Set();
+  let shuffleTick = null, shuffleTickAt = 0;
   let ended = false, lastMsg = '';
 
   function resize() {
@@ -247,8 +248,7 @@ export function mountRoulette(stage, { roster, seed, now, meId = null, sfx = nul
     else if (tu && t < P.tEnd) {
       hud = `${REVOLVER} 남은 총알 ${left}발`;
       const name = roster[tu.p].n, after = u >= PRE, nx = P.turns[tu.i + 1];
-      if (deadMe && !(tu.p === meIdx)) msg = '💥 맞았어요… 친구들을 응원해요!';
-      else if (tu.p === meIdx) msg = !after ? '😱 내 차례…!' : tu.hit ? '💥 탕! 맞았어요… (0점)' : '😮‍💨 딸깍! 불발이에요, 휴~';
+      if (tu.p === meIdx) msg = !after ? '😱 내 차례…!' : tu.hit ? '💥 탕! 맞았어요… (0점)' : '😮‍💨 딸깍! 불발이에요, 휴~';
       else if (!after && nx && nx.p === meIdx && meIdx >= 0) msg = `😨 ${esc(name)} 다음은 나…!`;
       else msg = !after ? `${REVOLVER} ${esc(name)} 차례…` : tu.hit ? `💥 탕! ${esc(name)} 탈락!` : `😮‍💨 딸깍! ${esc(name)} 불발, 휴~`;
     } else {
@@ -277,6 +277,11 @@ export function mountRoulette(stage, { roster, seed, now, meId = null, sfx = nul
     const st = { spin: 0, cock: 0, flash: 0, smoke: -1, dud: -1, recoil: 0, wob: 0 };
     let turning = t >= T.intro && t < tT ? Math.sin(Math.PI * sp) : 0;
     if (t >= T.intro && t < tT) st.spin = Math.min(1, Math.sin(Math.PI * sp) * 1.5);
+    if (sfx && t >= T.intro && t < tT) { // 자리 섞기: 휘익 + 권총이 칸을 지날 때 딸깍딸깍
+      if (!played.has('w')) { played.add('w'); if (t - T.intro < 700) sfx.rlWhoosh(); }
+      const tick = Math.floor(gs), pn0 = performance.now();
+      if (tick !== shuffleTick && pn0 - shuffleTickAt > 55) { shuffleTick = tick; shuffleTickAt = pn0; sfx.rlTick(); }
+    }
     if (inTurns) {
       const c1 = TURN.rot, c2 = c1 + TURN.cyl, f = u - PRE;
       if (k > 0 && u < c1) turning = Math.sin(Math.PI * u / c1);
@@ -289,10 +294,10 @@ export function mountRoulette(stage, { roster, seed, now, meId = null, sfx = nul
       // 소리
       if (sfx) {
         const ev = (key, at, fn) => { if (t >= at && !played.has(key)) { played.add(key); if (t - at < 700) fn(); } };
-        if (k > 0) ev(k + 'r', tu.t0, () => sfx.tap());
-        ev(k + 'c', tu.t0 + c1, () => sfx.pour());
-        ev(k + 'k', tu.t0 + c2, () => sfx.step(6));
-        ev(k + 'f', tu.fireAt, () => { if (tu.hit) { sfx.boom(); sfx.bang(); if (tu.p === meIdx) setTimeout(() => sfx.bad(), 300); } else { sfx.warn(); if (tu.p === meIdx) setTimeout(() => sfx.good(), 200); } });
+        if (k > 0) ev(k + 'r', tu.t0, () => sfx.rlTick());
+        ev(k + 'c', tu.t0 + c1, () => sfx.rlSpin());
+        ev(k + 'k', tu.t0 + c2, () => { sfx.rlCock(); sfx.rlHeart(tu.p === meIdx || left <= 2 || P.turns.length - k <= left + 1); });
+        ev(k + 'f', tu.fireAt, () => { if (tu.hit) { sfx.rlShot(); if (tu.p === meIdx) setTimeout(() => sfx.bad(), 450); } else { sfx.rlDry(); if (tu.p === meIdx) setTimeout(() => sfx.good(), 250); } });
       }
     }
     if (!ended && t >= P.dur) { ended = true; if (sfx && meIdx >= 0 && !P.dead.has(meIdx)) sfx.win(); onEnd && onEnd(); }

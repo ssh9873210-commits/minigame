@@ -19,6 +19,20 @@ function tone(freq, dur = 0.12, type = 'sine', vol = 0.15, when = 0, slide = 0) 
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
 }
+// 잡음(노이즈) 소리: 철컥·딸깍·탕 같은 기계음/총소리용
+let noiseBuf = null;
+function noise({ dur = 0.05, vol = 0.2, when = 0, type = 'bandpass', f = 2000, f2 = 0, q = 1, attack = 0.002 } = {}) {
+  if (muted) return; const a = ac(); if (!a) return;
+  if (!noiseBuf || noiseBuf.sampleRate !== a.sampleRate) {
+    noiseBuf = a.createBuffer(1, Math.floor(a.sampleRate * 1.2), a.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const t = a.currentTime + when, src = a.createBufferSource(), flt = a.createBiquadFilter(), g = a.createGain();
+  src.buffer = noiseBuf; flt.type = type; flt.Q.value = q; flt.frequency.setValueAtTime(f, t);
+  if (f2) flt.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(flt).connect(g).connect(a.destination); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.02);
+}
 export const sfx = {
   tap: () => tone(660, 0.06, 'triangle', 0.12),
   pop: () => { tone(520, 0.08, 'sine', 0.18, 0, 400); },
@@ -33,6 +47,27 @@ export const sfx = {
   bang: () => { tone(900, 0.07, 'square', 0.07, 0, -700); tone(160, 0.12, 'sawtooth', 0.06, 0.01, -90); },
   boom: () => { tone(140, 0.45, 'sawtooth', 0.1, 0, -100); tone(70, 0.5, 'sine', 0.18, 0.02, -30); },
   warn: () => tone(1320, 0.05, 'square', 0.035),
+  // 러시안 룰렛
+  rlTick: () => { noise({ dur: 0.025, vol: 0.18, f: 3200, q: 4 }); tone(1900, 0.02, 'square', 0.03); }, // 권총이 한 칸 돌 때
+  rlSpin: () => { // 실린더가 촤르륵 도는 소리 (빨라졌다 느려짐)
+    let t = 0; for (let i = 0; i < 9; i++) { noise({ dur: 0.018, vol: 0.16 - i * 0.008, f: 2600 + (i % 2) * 500, q: 6, when: t }); t += 0.022 + Math.abs(i - 3) * 0.006; }
+  },
+  rlCock: () => { // 공이치기 철-컥
+    noise({ dur: 0.03, vol: 0.2, f: 2200, q: 5 }); tone(900, 0.02, 'square', 0.03);
+    noise({ dur: 0.06, vol: 0.32, f: 1300, q: 3, when: 0.11 }); tone(320, 0.05, 'square', 0.05, 0.11, -80);
+  },
+  rlHeart: (loud = false) => { const v = loud ? 0.38 : 0.22; tone(62, 0.13, 'sine', v, 0, -12); tone(55, 0.15, 'sine', v * 0.8, 0.2, -10); }, // 두근두근
+  rlDry: () => { // 딸깍 (빈 탄창)
+    noise({ dur: 0.022, vol: 0.45, type: 'highpass', f: 3500, q: 1 }); tone(2600, 0.018, 'square', 0.06);
+    noise({ dur: 0.05, vol: 0.09, f: 1800, q: 8, when: 0.05 });
+  },
+  rlShot: () => { // 탕!
+    noise({ dur: 0.035, vol: 0.5, type: 'highpass', f: 2500, q: 0.7 });
+    noise({ dur: 0.7, vol: 0.45, type: 'lowpass', f: 5000, f2: 260, q: 0.8 });
+    tone(130, 0.35, 'sine', 0.35, 0, -85);
+    noise({ dur: 0.9, vol: 0.08, type: 'lowpass', f: 900, f2: 200, q: 0.5, when: 0.12, attack: 0.05 }); // 메아리
+  },
+  rlWhoosh: () => { noise({ dur: 0.9, vol: 0.14, f: 400, f2: 2200, q: 1.5, attack: 0.3 }); noise({ dur: 0.9, vol: 0.12, f: 2200, f2: 500, q: 1.5, when: 0.8, attack: 0.25 }); },
   bells: () => { [1318, 1568, 1318, 1046].forEach((f, i) => tone(f, 0.25, 'sine', 0.1, i * 0.09)); },
 };
 
