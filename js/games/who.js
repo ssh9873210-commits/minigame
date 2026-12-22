@@ -46,7 +46,7 @@ export default function create(stage, ctx) {
     const land = W >= H * 0.9, cols = land ? 6 : 5, rows = land ? 5 : 6, ar = 252 / 200;
     const gap = Math.max(4, Math.min(12, W * 0.009)), pad = gap;
     const top = $('.wh-top').offsetHeight + 14;
-    const availW = Math.min(W - 16, 1240) - pad * 2 - gap * (cols - 1), availH = H - top - 12 - pad * 2 - gap * (rows - 1);
+    const availW = Math.min(W - 16, 1240) - 10 - pad * 2 - gap * (cols - 1), availH = H - top - 12 - 10 - 8 - 20 - pad * 2 - gap * (rows - 1); // 판 테두리 5px×2 · 아래 그림자 · 화면 위아래 여백까지
     const cw = Math.floor(Math.min(availW / cols, (availH / rows) * ar));
     board.style.gridTemplateColumns = `repeat(${cols}, ${cw}px)`;
     board.style.gridAutoRows = `${Math.floor(cw / ar)}px`;

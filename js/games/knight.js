@@ -493,8 +493,12 @@ export default function create(stage, ctx) {
     const W = stage.clientWidth, H = stage.clientHeight, land = W > H * 1.1;
     root.classList.toggle('land', land);
     let cs;
-    if (land) { const side = Math.round(Math.min(320, Math.max(220, W * 0.3))); root.style.setProperty('--side', side + 'px'); cs = Math.min((H - 24) / N, (W - side - 48) / N); }
-    else cs = Math.min((W - 20) / N, (H - 24 - Math.min(250, Math.max(200, H * 0.34))) / N);
+    // 판 테두리(12px 고리 + 아래 그림자)까지 화면 안에 들어오게 여유를 둠
+    if (land) { const side = Math.round(Math.min(320, Math.max(220, W * 0.3))); root.style.setProperty('--side', side + 'px'); cs = Math.min((H - 16 - 40) / N, (W - side - 26 - 16 - 30) / N); }
+    else {
+      const sideEl = root.querySelector('.kq-side'), sideH = sideEl ? sideEl.offsetHeight : Math.min(320, H * 0.38);
+      cs = Math.min((W - 16 - 30) / N, (H - 16 - 10 - sideH - 40) / N);
+    }
     root.style.setProperty('--cs', Math.max(16, Math.floor(cs)) + 'px'); root.style.setProperty('--n', N);
   }
   const ro = new ResizeObserver(layout); ro.observe(stage); layout();

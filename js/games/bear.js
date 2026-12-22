@@ -64,7 +64,16 @@ export default function create(stage, ctx) {
       const gh = 4 * sy, y0 = H * 0.56 - gh / 2;
       for (let i = 0; i < HOLES; i++) pos[i] = { x: W / 2 + (i % N - 2) * sx, y: y0 + Math.floor(i / N) * sy };
     }
-    const h = w * SPR_AR;
+    let h = w * SPR_AR;
+    // 아주 넓은(낮은) 화면: 배경을 꽉 채우면 아래 줄 구멍이 화면 밖으로 나감 → 구멍 판을 화면 안으로 줄이고 옮김
+    {
+      const top = Math.min(...pos.map((p) => p.y - h * HOLE_Y)), bot = Math.max(...pos.map((p) => p.y - h * HOLE_Y + h)), m = 6;
+      if (bot - top > H - m * 2 || top < m || bot > H - m) {
+        const f = Math.min(1, (H - m * 2) / (bot - top)), cy = (top + bot) / 2, cx = W / 2;
+        for (const p of pos) { p.x = cx + (p.x - cx) * f; p.y = H / 2 + (p.y - cy) * f; }
+        w *= f; h = w * SPR_AR;
+      }
+    }
     imgs.forEach((im, i) => {
       const p = pos[i]; p.w = w; p.h = h;
       im.style.cssText = `left:${(p.x - w * HOLE_X).toFixed(1)}px;top:${(p.y - h * HOLE_Y).toFixed(1)}px;width:${w.toFixed(1)}px;z-index:${Math.floor(i / N) + 1}`;
