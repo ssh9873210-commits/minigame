@@ -735,7 +735,8 @@
 .gr-card .in { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .3s cubic-bezier(.3,1.25,.5,1); }
 .gr-card.up .in { transform: rotateY(180deg); }
 .gr-card .back, .gr-card .face { position: absolute; inset: 0; border-radius: calc(var(--cw) * .1); backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; display: grid; place-items: center; }
-.gr-card .back { background: #DCEAF2 url(../img/bear93/back.webp) center / cover; border: 2px solid #8C5F38; }
+.gr-card .back { background: linear-gradient(160deg, #F8DE9A, #F0C96E); border: 2px solid #8C5F38; box-shadow: inset 0 0 0 calc(var(--cw) * .04) #F8DE9A, inset 0 0 0 calc(var(--cw) * .04 + 1.5px) rgba(140,95,56,.4); }
+.gr-card .back svg { height: 58%; }
 .gr-card .face { transform: rotateY(180deg); background: #FDF3DC; border: 2px solid #8C5F38; }
 .gr-card .face img { width: 100%; height: 100%; object-fit: cover; }
 .gr-card .face.bomb { background: radial-gradient(circle, #FFD9CF, #F29B8D); border-color: #B33A2C; }
