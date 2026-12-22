@@ -512,7 +512,6 @@
   .ts-bin span { font-size: clamp(11px, 2.6vw, 15px); }
   .ts-legend { font-size: clamp(10px, 2.2vw, 13px); }
 }
-}
 
 /* ---------- 🎴 다빈치 코드 (선생님이 준 화면 그림 참고: 나무 테이블 · 초록 펠트 · 세워진/펼쳐진 타일 · 숫자 패드) ---------- */
 .g-davinci { position: relative; display: flex; padding: 12px; background: radial-gradient(ellipse at 50% 0%, rgba(255,210,150,.28), transparent 60%), linear-gradient(#5A3A26, #3A2417); --tw: 80px; }
