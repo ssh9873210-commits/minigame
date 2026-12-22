@@ -4,6 +4,7 @@
 // - 카드 배치는 학생마다 다름(기기에 시드 저장 → 새로고침해도 같은 배치). 빨리 다 찾을수록 높은 순위
 // - 그림은 선생님이 준 망글곰 카드 10종·게임 화면 그림에서 잘라 씀 (img/pair)
 import { rng, shuffle } from '../rng.js';
+import { fmtTime } from '../scoring.js';
 
 const PAIRS = 10, SHOW_MS = 15000, WAIT_MS = 2000;
 const IMG = (k) => `img/pair/b${k + 1}.webp`;
@@ -100,6 +101,13 @@ export default function create(stage, ctx) {
   window.__pair = { deck, flip, get pairs() { return pairs; }, get phase() { return phase; } };
   return {
     start() { phase = 'show'; },
+    // 위쪽 시계: 카드를 보여 주는 15초는 따로 세고, 찾기 시간(제한 시간 - 15초)은 그다음부터 줄어듦
+    timer(el) {
+      const find = ctx.def.limitMs - SHOW_MS;
+      if (el < SHOW_MS) return { text: '기억 ' + fmtTime(SHOW_MS - el).slice(0, -3), frac: 1 - el / SHOW_MS, warn: false };
+      const left = Math.max(0, find - (el - SHOW_MS));
+      return { text: fmtTime(left).slice(0, -3), frac: left / find, warn: left < 10000 };
+    },
     snapshot: () => ({ score: pairs, cleared: false }),
     stop() {
       if (phase !== 'end') phase = 'end';
