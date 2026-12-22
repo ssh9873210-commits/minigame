@@ -1,21 +1,21 @@
 // 🎴 다빈치 코드 (1인용 숫자 추리)
 // - 0~9 흰·검 타일 20개 중 10개를 골라 왼쪽부터 작은 숫자 순으로 놓음 (같은 숫자는 검은색이 왼쪽)
-// - 가려진(세워진) 타일을 눌러 숫자를 맞히면 앞으로 펼쳐짐, 틀리면 8초 기다려야 함
+// - 시작하면 먼저 원하는 타일 2개를 골라 숫자를 확인 (공짜로 펼쳐짐)
+// - 그다음 가려진(세워진) 타일을 눌러 숫자를 맞히면 앞으로 펼쳐짐, 틀리면 5초 기다려야 함
 // - 배치는 학생마다 다름 (새로고침해도 같은 배치가 나오도록 학생 기기에 저장)
 import { rng, shuffle } from '../rng.js';
 import { burst } from '../fx.js';
 
-const N = 10, MAXN = 10, OPEN0 = 1, WAIT_MS = 5000;
+const N = 10, MAXN = 10, PEEKS = 2, WAIT_MS = 5000;
 
-/** 타일 10개 (정렬됨) + 처음부터 펼쳐 둘 타일 번호 */
+/** 타일 10개 (정렬됨) */
 export function makeTiles(seed) {
   const r = rng(seed ^ 0xda71c1);
   // 흰·검 비율은 5:5 또는 6:4 (어느 색이 많을지도 무작위)
   const nb = [4, 5, 6][Math.floor(r() * 3)];
   const pickC = (c, k) => shuffle(r, [...Array(MAXN + 1).keys()]).slice(0, k).map((n) => ({ n, c }));
   const tiles = [...pickC('b', nb), ...pickC('w', N - nb)].sort((a, b) => a.n - b.n || (a.c === 'b' ? -1 : 1));
-  const open = shuffle(r, [3, 4, 5]).slice(0, OPEN0); // 힌트: 가운데쯤(4~6번째) 타일 하나를 펼쳐 둠
-  return { tiles, open };
+  return { tiles };
 }
 
 // 학생마다 다른 배치: 이 판의 저장 키가 있으면 기기에 시드를 저장해 새로고침해도 같은 배치
@@ -31,8 +31,12 @@ function mySeed(ctx) {
 const faceHTML = (t) => `<b${t.n >= 10 ? ' class="two"' : ''}>${t.n}</b>`;
 
 export default function create(stage, ctx) {
-  const { tiles, open: open0 } = makeTiles(mySeed(ctx));
-  const opened = tiles.map((_, i) => open0.includes(i));
+  const { tiles } = makeTiles(mySeed(ctx));
+  // 처음에 직접 골라 확인한 타일 (새로고침해도 다시 고를 수 없게 기기에 저장)
+  const peekKey = ctx.storeKey && ctx.storeKey + '_dvp';
+  let peeked = []; try { peeked = (JSON.parse((peekKey && localStorage.getItem(peekKey)) || '[]') || []).filter((i) => i >= 0 && i < N).slice(0, PEEKS); } catch {}
+  const opened = tiles.map((_, i) => peeked.includes(i));
+  const peeking = () => peeked.length < PEEKS;
   let active = false, sel = -1, pick = -1, lockUntil = 0, raf = 0, wrong = 0;
 
   stage.classList.add('g-davinci');
@@ -54,19 +58,26 @@ export default function create(stage, ctx) {
   function refresh() {
     tileEls.forEach((el, i) => el.classList.toggle('sel', i === sel));
     numEls.forEach((el, n) => el.classList.toggle('on', n === pick));
-    goEl.disabled = sel < 0 || pick < 0 || !active;
-    qEl.innerHTML = sel < 0 ? '타일을 골라 숫자를 추리하세요' : `<b class="dot ${tiles[sel].c}"></b>${sel + 1}번째 타일의 숫자는?`;
+    goEl.disabled = sel < 0 || pick < 0 || !active || peeking();
+    padEl.classList.toggle('peek', peeking());
+    stage.classList.toggle('dv-peeking', peeking() && active);
+    qEl.innerHTML = peeking() ? `👀 먼저 확인할 타일을 골라요! <b class="dv-pk">${PEEKS - peeked.length}개 남음</b>`
+      : sel < 0 ? '타일을 골라 숫자를 추리하세요' : `<b class="dot ${tiles[sel].c}"></b>${sel + 1}번째 타일의 숫자는?`;
   }
   const shake = (el) => { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); };
   const locked = () => performance.now() < lockUntil;
 
   function choose(i) {
     if (!active || opened[i]) return;
+    if (peeking()) { // 처음 2개: 고른 타일을 바로 펼쳐 보여 줌
+      peeked.push(i); opened[i] = true; if (peekKey) localStorage.setItem(peekKey, JSON.stringify(peeked));
+      tileEls[i].classList.add('open', 'flip'); ctx.sfx.good(); sel = -1; refresh(); progress(); return;
+    }
     sel = i; ctx.sfx.tap(); refresh();
   }
-  function setPick(n) { if (!active) return; pick = n; ctx.sfx.tap(); refresh(); }
+  function setPick(n) { if (!active || peeking()) return; pick = n; ctx.sfx.tap(); refresh(); }
   function guess() {
-    if (!active || sel < 0 || pick < 0) return;
+    if (!active || sel < 0 || pick < 0 || peeking()) return;
     if (locked()) { shake(waitEl); return; }
     const i = sel, el = tileEls[i];
     if (tiles[i].n === pick) {
@@ -101,7 +112,7 @@ export default function create(stage, ctx) {
       const t = performance.now(), d = +e.key;
       setPick(d === 0 && pick === 1 && t - lastKey < 900 ? 10 : d); lastKey = t;
     }
-    else if (e.key === 'Enter') guess();
+    else if (e.key === 'Enter') { if (peeking()) { if (sel >= 0) choose(sel); } else guess(); }
     else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       const d = e.key === 'ArrowRight' ? 1 : -1; let i = sel;
       for (let k = 0; k < N; k++) { i = (i + d + N) % N; if (!opened[i]) { sel = i; refresh(); break; } }
