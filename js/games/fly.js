@@ -16,7 +16,7 @@ function sprite(n) { const im = new Image(); im.src = new URL(`../../img/fly/${n
 const CEIL = 0.03, GROUND = 0.93; // 천장(눈 덮인 얼음 지붕) · 땅(눈밭)
 // 오르내림은 부드럽게: 힘(가속)을 작게, 최고 속도도 낮게
 const GRAV = 1.35, LIFT = 2.95, VUP = -0.72, VDOWN = 0.8;
-const speedAt = (t) => Math.min(0.8, 0.42 + 0.006 * t); // 1칸/초 (한 번 날기 시작한 뒤 시간)
+const speedAt = (t) => Math.min(0.86, 0.45 + 0.0065 * t); // 1칸/초 (한 번 날기 시작한 뒤 시간)
 
 /** 같은 시드 → 같은 코스. 장애물마다 위 고드름 다발(top)·아래 얼음 가시 다발(bot)
  *  spike: { cx, hw(밑동 반폭), tip(끝 높이) } — 끝이 뾰족한 삼각형으로 부딪힘 판정 */
@@ -36,7 +36,7 @@ export function course(seed) {
   };
   for (let i = 0; i < N; i++) {
     const k = Math.min(1, i / 45);                       // 45개째까지 점점 어려워짐
-    const gap = 0.45 - 0.11 * k + (r() - 0.5) * 0.04;     // 위아래 가장 긴 가시 끝 사이 높이
+    const gap = 0.43 - 0.11 * k + (r() - 0.5) * 0.04;     // 위아래 가장 긴 가시 끝 사이 높이
     const lo = CEIL + gap / 2 + 0.13, hi = GROUND - gap / 2 - 0.13, sw = 0.1 + 0.17 * k;
     c = Math.max(lo, Math.min(hi, c + (r() * 2 - 1) * sw));
     const bx = x + (r() - 0.5) * 0.14;                    // 아래 다발은 살짝 어긋나게
@@ -251,7 +251,7 @@ export default function create(stage, ctx) {
     // 눈송이
     g.fillStyle = 'rgba(255,255,255,.9)';
     for (const f of flakes) { const fx = ((f.x - (x * 0.06 + now / 9000) * f.v * 10) % 1 + 1) % 1, fy = ((f.y + (now / 1000) * f.v) % 1 + 1) % 1; g.beginPath(); g.arc(fx * W, fy * H, f.s * U, 0, 7); g.fill(); }
-    hud.innerHTML = `📏 <b>${dist()}</b>m${hits + falls ? ` <span>💥 ${hits + falls}번</span>` : ''}`;
+    hud.innerHTML = `📏 <b>${dist()}</b>m`;
   }
   function loop(t) {
     if (dead) return;
