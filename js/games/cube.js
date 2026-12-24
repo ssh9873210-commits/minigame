@@ -3,7 +3,7 @@ import { confirmBox } from './spot.js';
 
 // 위에서 본 칸별 높이 (행 1~5, 열 1~5) — 계단 + (5,5) 기둥, 3열은 1층만 남김
 // 유형 A: 계단 + (5,5) 기둥, 3열은 1층만 남김 (69개)
-// 유형 B: 1층 6×6 전체, 2층 (1,1)~(5,5) 25개, 3층 (2,2)~(4,4) 9개, 4층 (3,3) 1개, (1,1)은 5층까지 기둥 (74개)
+// 유형 B: 1층 6×6 전체, 2층 (1,1)~(5,5) 25개, 3층 (2,2)~(4,4) 9개, 4층 (3,3) 1개, (1,1)은 4층까지 기둥 (73개)
 export const CUBE_TYPES = [
   { name: '계단 모형', heights: [
     [5, 5, 1, 5, 5],
@@ -13,7 +13,7 @@ export const CUBE_TYPES = [
     [1, 1, 1, 1, 5],
   ] },
   { name: '피라미드 + 기둥 모형', heights: [
-    [5, 2, 2, 2, 2, 1],
+    [4, 2, 2, 2, 2, 1],
     [2, 3, 3, 3, 2, 1],
     [2, 3, 4, 3, 2, 1],
     [2, 3, 3, 3, 2, 1],
@@ -22,7 +22,7 @@ export const CUBE_TYPES = [
   ] },
 ];
 const typeOf = (v) => CUBE_TYPES[v] || CUBE_TYPES[0];
-export const answerOf = (v) => typeOf(v).heights.flat().reduce((a, b) => a + b, 0); // A 69 · B 74
+export const answerOf = (v) => typeOf(v).heights.flat().reduce((a, b) => a + b, 0); // A 69 · B 73
 export const HEIGHTS = CUBE_TYPES[0].heights, ANSWER = answerOf(0);
 const ROTATE_MS = 20000, TILT = (27 * Math.PI) / 180;
 
