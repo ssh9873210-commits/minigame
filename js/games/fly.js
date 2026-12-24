@@ -36,7 +36,7 @@ export function course(seed) {
   };
   for (let i = 0; i < N; i++) {
     const k = Math.min(1, i / 45);                       // 45개째까지 점점 어려워짐
-    const gap = 0.45 - 0.11 * k + (r() - 0.5) * 0.04;     // 위아래 가장 긴 가시 끝 사이 높이
+    const gap = 0.41 - 0.07 * k + (r() - 0.5) * 0.04;     // 위아래 가장 긴 가시 끝 사이 높이
     const lo = CEIL + gap / 2 + 0.13, hi = GROUND - gap / 2 - 0.13, sw = 0.1 + 0.17 * k;
     c = Math.max(lo, Math.min(hi, c + (r() * 2 - 1) * sw));
     const bx = x + (r() - 0.5) * 0.14;                    // 아래 다발은 살짝 어긋나게
