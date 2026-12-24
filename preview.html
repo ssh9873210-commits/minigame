@@ -58,7 +58,7 @@
 <button class="btn small gold pv-back" id="back" hidden>← 게임 목록</button>
 <script type="module">
 import { GAMES, gameDef, ruleHTML, rulesListHTML, SPOT_TYPES } from './js/games/index.js';
-import { SPOTS, SPOT_NAMES } from './js/puzzles.js';
+import { SPOTS } from './js/puzzles.js';
 import { CUBE_TYPES } from './js/games/cube.js';
 import { runGame } from './js/runner.js';
 import { startSnow, toggleMute, isMuted, choose } from './js/fx.js';
@@ -75,7 +75,7 @@ import { fmtTime } from './js/scoring.js';
   let cur = 0, sv = 0;
   async function intro(i) {
     if (GAMES[i].id === 'spot') { // 틀린 그림 찾기: 그림 유형 A·B·C
-      const v = await choose('어떤 그림으로 할까요?', SPOTS.map((P, k) => ({ img: P.a, label: `유형 ${SPOT_TYPES[k]}`, sub: SPOT_NAMES[k] })));
+      const v = await choose('어떤 그림으로 할까요?', SPOTS.map((P, k) => ({ img: P.a, label: `유형 ${SPOT_TYPES[k]}` })));
       if (v < 0) return; sv = v;
     } else if (GAMES[i].id === 'cube') { // 큐브 세기: 모형 유형 A·B
       const v = await choose('어떤 모형으로 할까요?', CUBE_TYPES.map((T, k) => ({ label: `유형 ${SPOT_TYPES[k]}` })), { icon: '🧊' });

@@ -2,7 +2,7 @@ import { getBackend } from './backend.js';
 import { startSnow, toggleMute, isMuted, sfx, confetti, esc, ask, notice, choose } from './fx.js';
 import { bearDataURL } from './bear.js';
 import { GAMES, gameDef, ruleHTML, rulesListHTML, SPOT_TYPES } from './games/index.js';
-import { SPOTS, SPOT_NAMES } from './puzzles.js';
+import { SPOTS } from './puzzles.js';
 import { CUBE_TYPES } from './games/cube.js';
 import { rankRound, rankBoard, fmtTime, resultText, rankCell } from './scoring.js';
 import { minority, noWinWhy, safeQ } from './games/vote.js';
@@ -99,7 +99,7 @@ function renderLobby() {
   $('gameCards').querySelectorAll('.gcard').forEach((b) => (b.onclick = async () => {
     const i = Number(b.dataset.i);
     if (GAMES[i].id === 'spot') { // 틀린 그림 찾기: 그림 유형 A·B·C 고르기
-      const v = await choose('어떤 그림으로 할까요?', SPOTS.map((P, k) => ({ img: P.a, label: `유형 ${SPOT_TYPES[k]}`, sub: SPOT_NAMES[k] })), { icon: '🔍' });
+      const v = await choose('어떤 그림으로 할까요?', SPOTS.map((P, k) => ({ img: P.a, label: `유형 ${SPOT_TYPES[k]}` })), { icon: '🔍' });
       if (v < 0) return;
       return setState({ phase: 'intro', game: i, sv: v });
     }
