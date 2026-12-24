@@ -106,7 +106,7 @@ export function recordText(def, r) {
   if (def.hideAnswers) return `표시 <b>${(r.marks || []).length}</b>곳 제출 · ${fmtTime(r.time_ms)}`;
   if (def.rank === 'scoreTime') return `정답 <b>${r.score}</b>개 · ${fmtTime(r.time_ms)}`;
   if (def.id === 'stairs') return `<b>${r.score}</b>계단`;
-  if (def.id === 'fly') return `가장 멀리 <b>${r.score}m</b>`;
+  if (def.id === 'fly') return `<b>${r.score}m</b> 날았어요`;
   if (def.id === 'fire' || def.id === 'balloon' || def.id === 'toast' || def.id === 'bear') return `<b>${r.score}</b>점`;
   if (def.id === 'vote') return `소수결 <b>${r.score}</b>번 성공`;
   if (def.id === 'train') return `제 역에 도착 <b>${r.score}</b>대`;
