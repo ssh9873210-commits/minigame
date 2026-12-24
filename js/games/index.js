@@ -6,7 +6,7 @@ const STAIRS_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true">' +
 const DAVINCI_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="10" width="26" height="40" rx="5" fill="#2A2A2E" stroke="#111" stroke-width="2.5"/><rect x="6" y="46" width="26" height="6" rx="3" fill="#0A0A0A"/><text x="19" y="39" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="24" fill="#E3B856">3</text><rect x="13" y="42" width="12" height="2.6" fill="#E3B856"/><rect x="32" y="14" width="26" height="40" rx="5" fill="#FBF7EC" stroke="#8C7A55" stroke-width="2.5"/><rect x="32" y="50" width="26" height="6" rx="3" fill="#B3A486"/><text x="45" y="43" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="24" fill="#1E1E22">7</text><rect x="39" y="46" width="12" height="2.6" fill="#1E1E22"/></svg>';
 
 // 카드 맞추기 아이콘: 같은 망글곰 그림이 그려진 카드 두 장
-// 다수결 게임: 손 든 망글곰 + 투표함
+// 소수결 게임: 손 든 망글곰 + 투표함
 const VOTE_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><image href="img/bear_yay.png" x="3" y="-3" width="58" height="51" preserveAspectRatio="xMidYMid meet"/>'
   + '<g transform="rotate(-8 32 32)"><rect x="23" y="23" width="18" height="16" rx="2.5" fill="#fff" stroke="#5d3a1a" stroke-width="2"/><path d="M27.5 31l3.5 3.5 6-7" fill="none" stroke="#E07A68" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></g>'
   + '<rect x="7" y="37" width="50" height="25" rx="5" fill="#c8874a" stroke="#5d3a1a" stroke-width="2.5"/><rect x="7" y="37" width="50" height="7" rx="3" fill="#e3a967" stroke="#5d3a1a" stroke-width="2.5"/>'
@@ -36,12 +36,12 @@ export const GAMES = [
     rules: ['차를 끌어서 앞뒤로 움직이세요.', '길을 막는 차를 비켜 곰의 빨간 차를 EXIT로 빼내세요!', '되돌리기·처음부터 버튼을 쓸 수 있어요.', '빨리 탈출할수록 높은 순위, 제한 시간은 2분 10초!'] },
   { id: 'cube', title: '큐브 세기', emoji: '🧊', limitMs: 80000, rank: 'clearTime', hideAnswers: true, failZero: true, failRule: '🏅 15등까지 순위 점수, 그 뒤라도 맞히면 1점!\n틀리거나 내지 못하면 0점이에요.',
     rules: ['돌아가는 모형을 보고 큐브 개수를 맞히세요.', '큐브는 공중에 떠 있지 않아요.', '답은 딱 한 번만 낼 수 있어요.', '빨리 맞힐수록 높은 순위, 제한 시간은 1분 20초!'] },
-  { id: 'gems', title: '보석 찾기', emoji: '💎', limitMs: 110000, rank: 'clearTime', failZero: true,
-    rules: ['빨간 보석 3개를 찾으세요!', '🟩 초록 보석: 상하좌우에 빨간 보석 1개', '🟪 보라 보석: 상하좌우에 빨간 보석 2개', '바위를 캐면 5초 동안 쉬어야 해요.', '빨리 찾을수록 높은 순위, 제한 시간은 1분 50초!'] },
+  { id: 'gems', title: '보석 찾기', emoji: '💎', limitMs: 100000, rank: 'clearTime', failZero: true,
+    rules: ['빨간 보석 3개를 찾으세요!', '🟩 초록 보석: 상하좌우에 빨간 보석 1개', '🟪 보라 보석: 상하좌우에 빨간 보석 2개', '바위를 캐면 5초 동안 쉬어야 해요.', '빨리 찾을수록 높은 순위, 제한 시간은 1분 40초!'] },
   { id: 'fire', title: '포화 속으로', emoji: '💥', limitMs: 100000, rank: 'score',
     rules: ['화면을 손가락으로 밀거나, 방향키·버튼으로 움직여요.', '깜빡이는 칸과 둘레의 무기 그림을 잘 보세요!', '살아 있는 동안 점수가 올라가요. 맞으면 3초 쉬어요.', '제한 시간은 1분 40초!'] },
-  { id: 'link', title: '컬러 링크', emoji: '🔗', limitMs: 100000, rank: 'clearTime', failZero: true,
-    rules: ['같은 글자 동그라미끼리 선으로 이으세요.', '선은 상하좌우로만, 겹치면 안 돼요.', 'A~G 일곱 쌍을 모두 이으면 성공!', '빨리 성공할수록 높은 순위, 제한 시간은 1분 40초!'] },
+  { id: 'link', title: '컬러 링크', emoji: '🔗', limitMs: 90000, rank: 'clearTime', failZero: true,
+    rules: ['같은 글자 동그라미끼리 선으로 이으세요.', '선은 상하좌우로만, 겹치면 안 돼요.', 'A~G 일곱 쌍을 모두 이으면 성공!', '빨리 성공할수록 높은 순위, 제한 시간은 1분 30초!'] },
   { id: 'balloon', title: '풍선 터트리기', emoji: '🎈', limitMs: 70000, rank: 'score', limText: '5라운드 × 10초',
     countPts: [[25, 5], [23, 4], [20, 3], [16, 2]], noRank: true, // 점수(맞힌 수-틀린 수)로 점수: 25→5 · 24~23→4 · 22~20→3 · 19~16→2 · 나머지 1
     rules: ['풍선 색, 쓰인 글자, 글자 색이 모두 달라요.', '문제를 잘 읽고 맞는 풍선만 터트리세요!', '맞게 터트리면 +1점, 틀리면 -1점!', '라운드는 5번, 제한 시간은 10초!'] },
@@ -52,17 +52,17 @@ export const GAMES = [
     rules: ['고블린이 공격할 곳(상단·중단·하단)을 순서대로 알려 줘요.', '순서를 기억해 제한 시간 안에 차례로 방어하세요.', '틀리거나 시간 안에 못 고르면 맞고, 처음부터 다시!', '모두 막으면 반격! 5번 반격하면 승리.'] },
   { id: 'toast', title: '토스트집', emoji: '🍞', limitMs: 120000, rank: 'score',
     rules: ['주문표와 같은 토스트를 도마에 쌓아요.\n빵은 맨 아래·맨 위, 속재료는 순서 상관없어요.', '🔥 식빵·달걀·베이컨은 철판으로 끌어다 놓아 구워요.\n식빵이 구워지는 동안 버터를 올리면 버터 식빵! 오래 두면 타요.', '다 만들면 그 주문 번호로 제출!'] },
-  { id: 'davinci', title: '다빈치 코드', emoji: DAVINCI_ICON, limitMs: 120000, rank: 'clearTime', failZero: true,
+  { id: 'davinci', title: '다빈치 코드', emoji: DAVINCI_ICON, limitMs: 110000, rank: 'clearTime', failZero: true,
     rules: ['0~10 흰·검 타일 22개 중 10개가 놓여 있어요.', '왼쪽부터 작은 숫자 순! 같은 숫자면 검은색이 왼쪽.', '시작하면 먼저 원하는 타일 2개를 골라 숫자를 확인해요! 👀', '그다음 세워진 타일을 누르고 숫자를 골라 추리하세요.\n틀리면 5초 동안 쉬어요.', '10개를 모두 맞히면 성공!'] },
-  { id: 'bear', title: '나쁜곰 잡기', emoji: '<img class="emo" src="img/bear/bad_in4.webp" alt="">', limitMs: 100000, rank: 'score',
+  { id: 'bear', title: '나쁜곰 잡기', emoji: '<img class="emo" src="img/bear/bad_in4.webp" alt="">', limitMs: 90000, rank: 'score',
     rules: ['구멍에서 나쁜곰과 착한 망글곰이 튀어나와요.', '화난 나쁜곰을 때리면 +1점!', '웃는 착한 망글곰을 때리면 -1점!', '뒤로 갈수록 더 빨라져요!'],
     // 설명 화면 맨 위에 보여 줄 그림 (나쁜곰 · 망글곰 구별)
     rulesArt: '<div class="rart-c bad"><img src="img/bear/bad_in5.webp" alt=""><b>나쁜곰</b><span>때려요! +1점</span></div><div class="rart-c good"><img src="img/bear/good_in5.webp" alt=""><b>착한 망글곰</b><span>때리면 -1점</span></div>' },
-  { id: 'pair', title: '카드 맞추기', emoji: PAIR_ICON, limitMs: 15000 + 100000, limText: '기억 15초 + 찾기 1분 40초', rank: 'clearTime', failZero: true,
-    rules: ['처음 15초 동안 카드 20장을 모두 보여 줘요. 잘 기억하세요!', '카드 두 장을 뒤집어 같은 망글곰 얼굴을 찾아요.', '짝이 아니면 2초 동안 쉬어요.', '10쌍을 모두 찾으면 성공! 찾기 시간은 1분 40초!'] },
-  { id: 'vote', title: '다수결 게임', emoji: VOTE_ICON, limitMs: 30000, // 미리보기(예시 3문제 27초)용. 실제 게임은 선생님이 질문을 낼 때마다 진행
+  { id: 'pair', title: '카드 맞추기', emoji: PAIR_ICON, limitMs: 15000 + 90000, limText: '기억 15초 + 찾기 1분 30초', rank: 'clearTime', failZero: true,
+    rules: ['처음 15초 동안 카드 20장을 모두 보여 줘요. 잘 기억하세요!', '카드 두 장을 뒤집어 같은 망글곰 얼굴을 찾아요.', '짝이 아니면 2초 동안 쉬어요.', '10쌍을 모두 찾으면 성공! 찾기 시간은 1분 30초!'] },
+  { id: 'vote', title: '소수결 게임', emoji: VOTE_ICON, limitMs: 30000, // 미리보기(예시 3문제 27초)용. 실제 게임은 선생님이 질문을 낼 때마다 진행
     rank: 'score', noRank: true, limText: '질문 수는 선생님이 정해요',
-    rules: ['선생님이 낸 질문에 둘 중 하나를 골라요.', '반에서 더 많이 고른 쪽에 있으면 바로 +1점!', '동점이면 모두 0점, 시간 안에 못 고르면 0점.', '질문이 많을수록 점수를 얻을 기회도 많아져요!'] },
+    rules: ['선생님이 낸 질문에 둘 중 하나를 골라요.', '반에서 더 적게 고른 쪽에 있으면 바로 +1점! 🤫', '동점이거나 모두 같은 쪽을 고르면 모두 0점,\n시간 안에 못 고르면 0점.', '질문이 많을수록 점수를 얻을 기회도 많아져요!'] },
   { id: 'who', title: '누굴까 곰', emoji: WHO_ICON, limitMs: 110000, rank: 'clearTime', failZero: true,
     rules: ['단서를 모두 만족하는 곰을 30마리 중에서 모두 찾아요.', '"모자를 썼어요", "얼굴에 장식이 있어요"처럼\n단서가 넓어서 꼼꼼히 봐야 해요! (얼굴 장식: 안경·선글라스·반창고)', '라운드는 3개! 라운드마다 4마리를 찾아요.\n틀린 곰을 고르면 3초 동안 쉬어요.', '3라운드를 빨리 다 끝낼수록 높은 순위!'] },
   { id: 'train', title: '기차 선로 바꾸기', emoji: TRAIN_ICON, limitMs: 120000, rank: 'score',

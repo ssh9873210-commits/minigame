@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 /*
  통신 최소화 설계
  - 학생: 입장 시 1~2회 요청 + mg_rooms 한 행만 실시간 구독 + 라운드당 결과 1회 전송
- - 다수결 게임만: 선생님이 질문을 낼 때·결과를 공개할 때 방 상태 갱신, 학생은 질문마다 선택 1회 저장(mg_votes), 집계는 선생님 화면이 1회 조회
+ - 소수결 게임만: 선생님이 질문을 낼 때·결과를 공개할 때 방 상태 갱신, 학생은 질문마다 선택 1회 저장(mg_votes), 집계는 선생님 화면이 1회 조회
  - 선생님: mg_players / mg_results 실시간 구독, 라운드 종료 시 결과 1회 조회 + 점수 1회 일괄 저장 + 방 상태 1회 갱신
  - 순위표/누적점수는 방 상태(state JSON)에 담아 보내므로 학생은 별도 조회가 필요 없음
 */
@@ -72,7 +72,7 @@ class SupabaseBackend {
       .subscribe();
     return () => this.sb.removeChannel(ch);
   }
-  // 다수결 게임: 문제마다 선택 1개 (바꾸면 덮어씀)
+  // 소수결 게임: 문제마다 선택 1개 (바꾸면 덮어씀)
   async vote(v) {
     const { error } = await this.sb.from('mg_votes').upsert(v, { onConflict: 'room_code,round,player_id,q' });
     if (error) throw error;

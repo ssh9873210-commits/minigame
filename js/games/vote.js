@@ -1,6 +1,6 @@
-// 🗳️ 다수결 게임: 선생님이 낸 질문에 둘 중 하나를 고르고, 반에서 더 많이 고른 쪽이면 바로 +1점 (동점이면 모두 0점)
+// 🗳️ 소수결 게임: 선생님이 낸 질문에 둘 중 하나를 고르고, 반에서 더 적게 고른 쪽이면 바로 +1점 (동점이거나 모두 같은 쪽이면 모두 0점)
 // - 질문·선택지·제한 시간·질문 수는 선생님 화면에서 정함 (방 상태 state.vq 로 학생에게 전달)
-// - 학생 선택은 mg_votes 에 저장, 시간이 끝나면 선생님 화면이 집계해서 다수 쪽 학생에게 올림픽 점수 +1
+// - 학생 선택은 mg_votes 에 저장, 시간이 끝나면 선생님 화면이 집계해서 소수 쪽 학생에게 올림픽 점수 +1
 // - 미리보기(통신 없음)에서는 예시 질문 3개와 가짜 친구들 선택으로 흐름만 보여 줌
 import { rng } from '../rng.js';
 import { esc } from '../fx.js';
@@ -16,8 +16,10 @@ const REVEAL_MS = 4000;
 const TIMELINE = (() => { let t = 0; return DEMO.map((q) => { const s = t; t += q.ms + REVEAL_MS; return [s, s + q.ms, t]; }); })();
 export const TOTAL_MS = TIMELINE[TIMELINE.length - 1][2];
 
-/** 다수 쪽 (0/1, 동점이나 아무도 안 고르면 -1) */
-export const majority = ([n0, n1]) => (n0 === n1 ? -1 : n0 > n1 ? 0 : 1);
+/** 점수를 받는 쪽 = 소수 쪽 (0/1). 동점이거나, 모두 한쪽만 골랐거나(다른 쪽 0명), 아무도 안 고르면 -1 */
+export const minority = ([n0, n1]) => (n0 === n1 || !n0 || !n1 ? -1 : n0 < n1 ? 0 : 1);
+/** -1 인 까닭: 'none' 아무도 안 고름 · 'same' 모두 같은 쪽 · 'tie' 동점 */
+export const noWinWhy = ([n0, n1]) => (!n0 && !n1 ? 'none' : !n0 || !n1 ? 'same' : 'tie');
 
 /** 선생님이 입력한 질문 → 화면용 (글자는 모두 이스케이프) */
 export const safeQ = (vq) => ({ q: esc(vq.q || '둘 중 하나!'), a: ['', esc(vq.a[1])], b: ['', esc(vq.b[1])], ms: vq.ms });
@@ -50,10 +52,10 @@ function board(stage) {
     },
     mark(pick) { cardsEl.querySelectorAll('.vt-card').forEach((c) => c.classList.toggle('on', Number(c.dataset.p) === pick)); },
     closed() { stage.classList.add('reveal'); footEl.innerHTML = '<span class="vt-wait">두구두구… 집계 중 🥁</span>'; },
-    /** 결과 공개. 내 선택이 다수 쪽이면 true */
+    /** 결과 공개. 내 선택이 소수 쪽이면 true */
     reveal(c, mine) {
       stage.classList.add('reveal');
-      const tot = Math.max(1, c[0] + c[1]), m = majority(c);
+      const tot = Math.max(1, c[0] + c[1]), m = minority(c);
       cardsEl.querySelectorAll('.vt-card').forEach((el) => {
         const p = Number(el.dataset.p);
         el.classList.toggle('win', m === p); el.classList.toggle('lose', m >= 0 && m !== p);
@@ -61,8 +63,8 @@ function board(stage) {
         el.querySelector('.vt-bar b').textContent = `${c[p]}명`;
       });
       footEl.innerHTML = mine < 0 ? '<span class="vt-res none">⏰ 고르지 못했어요 · 0점</span>'
-        : m < 0 ? '<span class="vt-res tie">😮 동점! 모두 0점</span>'
-        : m === mine ? '<span class="vt-res ok">🎉 다수결 성공! +1점</span>' : '<span class="vt-res no">😢 소수 의견 · 0점</span>';
+        : m < 0 ? (noWinWhy(c) === 'same' ? '<span class="vt-res tie">😮 모두 같은 쪽! 모두 0점</span>' : '<span class="vt-res tie">😮 동점! 모두 0점</span>')
+        : m === mine ? '<span class="vt-res ok">🎉 소수결 성공! +1점</span>' : '<span class="vt-res no">😢 많은 쪽이었어요 · 0점</span>';
       return mine >= 0 && m === mine;
     },
   };
@@ -70,7 +72,7 @@ function board(stage) {
 
 /** 실제 게임(학생): 방 상태가 바뀔 때마다 update(state) 를 불러 줌 */
 export function liveVote(root, { me, round, B, sfx }) {
-  root.innerHTML = `<div class="hud"><span class="title">${GAMES.find((g) => g.id === 'vote').emoji} 다수결 게임</span><span class="prog"></span><span class="timer">대기</span></div>
+  root.innerHTML = `<div class="hud"><span class="title">${GAMES.find((g) => g.id === 'vote').emoji} 소수결 게임</span><span class="prog"></span><span class="timer">대기</span></div>
     <div class="tbar"><i></i></div><div class="stage"></div>`;
   const stage = root.querySelector('.stage'), timerEl = root.querySelector('.timer'), progEl = root.querySelector('.prog'), barEl = root.querySelector('.tbar i');
   const ui = board(stage);

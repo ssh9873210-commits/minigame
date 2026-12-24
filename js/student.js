@@ -136,7 +136,7 @@ function render() {
       show('intro'); sfx.bells(); break;
     }
     case 'playing': {
-      if (isVote) { // 다수결 게임: 선생님이 질문을 낼 때마다 방 상태로 받음
+      if (isVote) { // 소수결 게임: 선생님이 질문을 낼 때마다 방 상태로 받음
         if (!runner || runnerRound !== s.round || !runner.update) { runner && runner.destroy(); show('play'); runnerRound = s.round; runner = liveVote($('play'), { me, round: s.round, B, sfx }); }
         runner.update(s);
         break;

@@ -3,7 +3,7 @@ import { startSnow, toggleMute, isMuted, sfx, confetti, esc, ask, notice } from 
 import { bearDataURL } from './bear.js';
 import { GAMES, gameDef, ruleHTML, rulesListHTML } from './games/index.js';
 import { rankRound, rankBoard, fmtTime, resultText, rankCell } from './scoring.js';
-import { majority, safeQ } from './games/vote.js';
+import { minority, noWinWhy, safeQ } from './games/vote.js';
 import { mountRoulette, plan as rlPlan } from './games/roulette.js';
 
 const $ = (id) => document.getElementById(id);
@@ -182,8 +182,8 @@ function onResult() {
 }
 $('endNow').onclick = async () => { if (await ask('지금 게임을 끝내고 결과를 집계할까요?', '아직 끝내지 못한 학생은 기록이 없는 것으로 처리돼요.', { ok: '지금 끝내기', icon: '⏱️', danger: true })) finalize(); };
 
-// ---------- 다수결 게임: 선생님이 질문을 내고, 시간이 끝나면 바로 집계해서 다수 쪽에 +1점 ----------
-// state.vq = { n, q, a:[이모지, 글], b:[이모지, 글], ms, sentAt, res?:{cnt, maj} }, state.vscore = { 학생id: 이번 다수결 게임 점수 }
+// ---------- 소수결 게임: 선생님이 질문을 내고, 시간이 끝나면 바로 집계해서 소수 쪽에 +1점 ----------
+// state.vq = { n, q, a:[이모지, 글], b:[이모지, 글], ms, sentAt, res?:{cnt, maj} }, state.vscore = { 학생id: 이번 소수결 게임 점수 }
 const VOTE_GRACE = 1200; // 학생 화면에 늦게 도착한 선택까지 기다리는 시간
 let voteMode = 'compose', voteKey = '', closing = false;
 function voteBox() {
@@ -218,8 +218,8 @@ function drawVoteBox() {
   const side = (p, [emo, txt]) => `<div class="vl-card ${reveal ? (m === p ? 'win' : m >= 0 ? 'lose' : '') : ''}"><span class="vl-crown">👑</span>${emo ? `<span class="vl-emo">${emo}</span>` : ''}<span class="vl-txt">${txt}</span>${reveal ? `<span class="vl-bar"><i style="transform:scaleX(${r.cnt[p] / tot})"></i><b>${r.cnt[p]}명</b></span>` : ''}</div>`;
   box.innerHTML = `<div class="vl-head">질문 <b>${vq.n}</b> · ${q.q}</div>
     <div class="vl-cards">${side(0, q.a)}<span class="vl-vs">VS</span>${side(1, q.b)}</div>
-    <div class="vl-foot">${reveal ? (r.cnt[0] + r.cnt[1] === 0 ? '아무도 고르지 않았어요' : m < 0 ? '😮 동점! 모두 0점' : `👑 <b>${(m ? q.b : q.a)[1]}</b> 쪽 ${r.cnt[m]}명 +1점!`) : '🤫 모두 고르는 중… 결과는 시간이 끝나면 공개!'}</div>
-    <div class="row vl-btns">${reveal ? '<button class="btn green" id="vNext">✏️ 다음 질문</button><button class="btn gold" id="vEnd">🏁 다수결 게임 끝내기</button>' : '<button class="btn small" id="vClose">⏹ 지금 마감하고 결과 보기</button>'}</div>`;
+    <div class="vl-foot">${reveal ? (r.cnt[0] + r.cnt[1] === 0 ? '아무도 고르지 않았어요' : m < 0 ? (noWinWhy(r.cnt) === 'same' ? '😮 모두 같은 쪽! 모두 0점' : '😮 동점! 모두 0점') : `👑 더 적게 고른 <b>${(m ? q.b : q.a)[1]}</b> 쪽 ${r.cnt[m]}명 +1점!`) : '🤫 모두 고르는 중… 결과는 시간이 끝나면 공개!'}</div>
+    <div class="row vl-btns">${reveal ? '<button class="btn green" id="vNext">✏️ 다음 질문</button><button class="btn gold" id="vEnd">🏁 소수결 게임 끝내기</button>' : '<button class="btn small" id="vClose">⏹ 지금 마감하고 결과 보기</button>'}</div>`;
   if (reveal) {
     sfx.bells();
     $('vNext').onclick = () => { voteMode = 'compose'; voteKey = ''; };
@@ -234,7 +234,7 @@ function drawCompose(box) {
     <input class="vc-q" id="vcQ" maxlength="40" placeholder="질문 (비우면 '둘 중 하나!')" autocomplete="off">
     <div class="vl-cards">${side('a', '첫 번째 선택')}<span class="vl-vs">VS</span>${side('b', '두 번째 선택')}</div>
     <div class="vc-time">제한 시간 ${[3000, 5000, 6000, 8000, 10000].map((t) => `<button type="button" class="${t === ms ? 'on' : ''}" data-ms="${t}">${t / 1000}초</button>`).join('')}</div>
-    <div class="row vl-btns"><button class="btn green" id="vcSend">📣 질문 내기</button>${state.vn ? '<button class="btn gold" id="vEnd">🏁 다수결 게임 끝내기</button>' : ''}</div>
+    <div class="row vl-btns"><button class="btn green" id="vcSend">📣 질문 내기</button>${state.vn ? '<button class="btn gold" id="vEnd">🏁 소수결 게임 끝내기</button>' : ''}</div>
     <div class="err" id="vcErr"></div></div>`;
   box.querySelectorAll('.vc-time button').forEach((b) => (b.onclick = () => { box.querySelectorAll('.vc-time button').forEach((x) => x.classList.toggle('on', x === b)); localStorage.setItem('mg_vote_ms', b.dataset.ms); }));
   if ($('vEnd')) $('vEnd').onclick = endVote;
@@ -259,12 +259,12 @@ async function closeQuestion() {
   try {
     const vs = (await B.listVotes(code, state.round)).filter((v) => v.q === vq.n);
     const cnt = [0, 0]; vs.forEach((v) => cnt[v.pick]++);
-    const maj = majority(cnt), win = new Set(maj < 0 ? [] : vs.filter((v) => v.pick === maj).map((v) => v.player_id));
+    const maj = minority(cnt), win = new Set(maj < 0 ? [] : vs.filter((v) => v.pick === maj).map((v) => v.player_id)); // maj = 점수 받는 쪽(소수)
     players = await B.listPlayers(code);
     const vscore = { ...(state.vscore || {}) };
     for (const p of players) if (win.has(p.id)) { p.total = (p.total || 0) + 1; vscore[p.id] = (vscore[p.id] || 0) + 1; }
     if (win.size) await B.saveTotals(players.filter((p) => win.has(p.id)));
-    // 게임별 점수 기록: 이번 다수결 게임 한 줄에 계속 더함
+    // 게임별 점수 기록: 이번 소수결 게임 한 줄에 계속 더함
     const hist = (state.hist || []).filter((h) => !(h.g === state.game && h.r === state.round));
     hist.push({ g: state.game, r: state.round, p: Object.fromEntries(players.map((p) => [p.id, vscore[p.id] || 0])) });
     voteMode = 'result';
@@ -273,10 +273,10 @@ async function closeQuestion() {
   finally { closing = false; }
 }
 async function endVote() {
-  if (!(await ask('다수결 게임을 끝낼까요?', `지금까지 질문 ${state.vn || 0}개 · 받은 점수는 이미 더해졌어요.`, { ok: '끝내기', icon: '🗳️' }))) return;
+  if (!(await ask('소수결 게임을 끝낼까요?', `지금까지 질문 ${state.vn || 0}개 · 받은 점수는 이미 더해졌어요.`, { ok: '끝내기', icon: '🗳️' }))) return;
   players = await B.listPlayers(code);
   const vs = state.vscore || {}, nq = state.vn || 0;
-  const rr = players.map((p) => ({ id: p.id, name: p.nickname, rank: null, ok: false, pts: vs[p.id] || 0, text: `다수결 ${vs[p.id] || 0}번 / ${nq}문제` }))
+  const rr = players.map((p) => ({ id: p.id, name: p.nickname, rank: null, ok: false, pts: vs[p.id] || 0, text: `소수결 ${vs[p.id] || 0}번 / ${nq}문제` }))
     .sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name));
   await setState({ phase: 'round_result', roundResult: rr, board: rankBoard(players), done: [...new Set([...(state.done || []), state.game])], vq: null });
 }
