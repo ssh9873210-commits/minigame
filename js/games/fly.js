@@ -36,12 +36,12 @@ export function course(seed) {
   };
   for (let i = 0; i < N; i++) {
     const k = Math.min(1, i / 45);                       // 45개째까지 점점 어려워짐
-    const gap = 0.43 - 0.11 * k + (r() - 0.5) * 0.04;     // 위아래 가장 긴 가시 끝 사이 높이
+    const gap = 0.45 - 0.11 * k + (r() - 0.5) * 0.04;     // 위아래 가장 긴 가시 끝 사이 높이
     const lo = CEIL + gap / 2 + 0.13, hi = GROUND - gap / 2 - 0.13, sw = 0.1 + 0.17 * k;
     c = Math.max(lo, Math.min(hi, c + (r() * 2 - 1) * sw));
     const bx = x + (r() - 0.5) * 0.14;                    // 아래 다발은 살짝 어긋나게
     obs.push({ x, c, top: cluster(x, CEIL, c - gap / 2, 1), bot: cluster(bx, GROUND, c + gap / 2, -1), x0: Math.min(x, bx) - 0.2, x1: Math.max(x, bx) + 0.2 });
-    x += 1.1 - 0.3 * k + r() * 0.16;
+    x += 0.98 - 0.29 * k + r() * 0.16;
   }
   return obs;
 }
