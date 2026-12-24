@@ -104,7 +104,7 @@ function renderLobby() {
       return setState({ phase: 'intro', game: i, sv: v });
     }
     if (GAMES[i].id === 'cube') { // 큐브 세기: 모형 유형 A·B 고르기 (모형은 미리 보여주지 않음)
-      const v = await choose('어떤 모형으로 할까요?', CUBE_TYPES.map((T, k) => ({ label: `유형 ${SPOT_TYPES[k]}`, sub: T.name })), { icon: '🧊' });
+      const v = await choose('어떤 모형으로 할까요?', CUBE_TYPES.map((T, k) => ({ label: `유형 ${SPOT_TYPES[k]}` })), { icon: '🧊' });
       if (v < 0) return;
       return setState({ phase: 'intro', game: i, sv: v });
     }
