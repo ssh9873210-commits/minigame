@@ -2,14 +2,27 @@
 import { confirmBox } from './spot.js';
 
 // 위에서 본 칸별 높이 (행 1~5, 열 1~5) — 계단 + (5,5) 기둥, 3열은 1층만 남김
-export const HEIGHTS = [
-  [5, 5, 1, 5, 5],
-  [4, 4, 1, 4, 4],
-  [3, 3, 1, 3, 3],
-  [2, 2, 1, 2, 2],
-  [1, 1, 1, 1, 5],
+// 유형 A: 계단 + (5,5) 기둥, 3열은 1층만 남김 (69개)
+// 유형 B: 1층 5×5 전체, 2층 (2,2)~(4,4) 9개, 3층 (3,3) 1개, (1,1)은 4층까지 기둥 (38개)
+export const CUBE_TYPES = [
+  { name: '계단 모형', heights: [
+    [5, 5, 1, 5, 5],
+    [4, 4, 1, 4, 4],
+    [3, 3, 1, 3, 3],
+    [2, 2, 1, 2, 2],
+    [1, 1, 1, 1, 5],
+  ] },
+  { name: '피라미드 + 기둥 모형', heights: [
+    [4, 1, 1, 1, 1],
+    [1, 2, 2, 2, 1],
+    [1, 2, 3, 2, 1],
+    [1, 2, 2, 2, 1],
+    [1, 1, 1, 1, 1],
+  ] },
 ];
-export const ANSWER = HEIGHTS.flat().reduce((a, b) => a + b, 0); // 69
+const typeOf = (v) => CUBE_TYPES[v] || CUBE_TYPES[0];
+export const answerOf = (v) => typeOf(v).heights.flat().reduce((a, b) => a + b, 0); // A 69 · B 38
+export const HEIGHTS = CUBE_TYPES[0].heights, ANSWER = answerOf(0);
 const ROTATE_MS = 20000, TILT = (27 * Math.PI) / 180;
 
 function buildCubes(H) {
@@ -69,7 +82,7 @@ function setupCanvas(cv) {
 }
 
 export default function create(stage, ctx) {
-  const model = buildCubes(HEIGHTS);
+  const v = ctx.def.variant || 0, model = buildCubes(typeOf(v).heights), ANS = answerOf(v);
   let active = false, submitted = false, val = '', dead = false, raf = 0;
   const t0 = performance.now();
   stage.classList.add('g-cube');
@@ -98,7 +111,7 @@ export default function create(stage, ctx) {
       confirmBox(`큐브 <b>${Number(val)}</b>개로 제출할까요?`, '한 번 제출하면 바꿀 수 없어요!', () => {
         if (!active || submitted) return;
         submitted = true; const n = Number(val);
-        ctx.finish({ score: n, cleared: n === ANSWER, revealLater: true });
+        ctx.finish({ score: n, cleared: n === ANS, revealLater: true });
       });
     } else if (val.length < 3) { val = (val === '0' ? '' : val) + k; ctx.sfx.step(Number(k)); }
     show();
@@ -110,17 +123,18 @@ export default function create(stage, ctx) {
     start() { active = true; tStart = performance.now(); view.classList.remove('hidden-model'); },
     snapshot: () => ({ score: 0, cleared: false }), // 시간 안에 제출 못 함
     stop() { active = false; document.querySelectorAll('.modal.cfm').forEach((x) => x.remove()); },
-    reveal() { showKey(); },
+    reveal() { showKey(v); },
     destroy() { dead = true; cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('keydown', onKey); },
   };
 }
 
 /** 정답 공개: 한 층씩 쌓으며 개수 세기 */
-export function showKey() {
-  const model = buildCubes(HEIGHTS);
-  const per = [0, 1, 2, 3, 4].map((y) => model.cubes.filter((c) => c.y === y).length);
+export function showKey(v = 0) {
+  const T = typeOf(v), model = buildCubes(T.heights), ANSWER = answerOf(v);
+  const NL = Math.max(...T.heights.flat()); // 층 수
+  const per = Array.from({ length: NL }, (_, y) => model.cubes.filter((c) => c.y === y).length);
   const m = document.createElement('div'); m.className = 'answer-modal cb-key';
-  m.innerHTML = `<div class="am-head"><span class="am-title">🧊 큐브 세기 정답</span><span class="mk-info"></span><button class="btn small">닫기 ✕</button></div>
+  m.innerHTML = `<div class="am-head"><span class="am-title">🧊 큐브 세기 ${'AB'[v] || 'A'} 정답</span><span class="mk-info"></span><button class="btn small">닫기 ✕</button></div>
     <div class="cb-keywrap"><div class="cb-kv"><canvas></canvas></div><div class="cb-steps"></div></div>`;
   document.body.appendChild(m);
   const cv = m.querySelector('canvas'), C = setupCanvas(cv), steps = m.querySelector('.cb-steps'), info = m.querySelector('.mk-info');
@@ -128,16 +142,16 @@ export function showKey() {
   const STEP = 1600, t0 = performance.now(); let dead = false, shown = -1;
   (function loop(t) {
     if (dead) return;
-    const el = t - t0, k = Math.min(5, Math.floor(el / STEP) + 1), frac = (el % STEP) / 500;
-    if (k - 1 > shown && k <= 5) {
+    const el = t - t0, k = Math.min(NL, Math.floor(el / STEP) + 1), frac = (el % STEP) / 500;
+    if (k - 1 > shown && k <= NL) {
       shown = k - 1;
       const sum = per.slice(0, k).reduce((a, b) => a + b, 0);
       steps.insertAdjacentHTML('beforeend', `<div class="cb-step">${k}층 <b>${per[k - 1]}</b>개 <span>합계 ${sum}</span></div>`);
-      if (k === 5) steps.insertAdjacentHTML('beforeend', `<div class="cb-total">정답 <b>${ANSWER}</b>개</div>`);
-      info.innerHTML = k === 5 ? `정답 <b>${ANSWER}</b>개` : '';
+      if (k === NL) steps.insertAdjacentHTML('beforeend', `<div class="cb-total">정답 <b>${ANSWER}</b>개</div>`);
+      info.innerHTML = k === NL ? `정답 <b>${ANSWER}</b>개` : '';
     }
     C.g.clearRect(0, 0, C.W, C.H);
-    drawModel(C.g, C.W, C.H, model, (el / ROTATE_MS) * Math.PI * 2 + 0.6, el < 5 * STEP ? { layers: k, hi: k - 1, hiT: frac + 0.2 } : {});
+    drawModel(C.g, C.W, C.H, model, (el / ROTATE_MS) * Math.PI * 2 + 0.6, el < NL * STEP ? { layers: k, hi: k - 1, hiT: frac + 0.2 } : {});
     requestAnimationFrame(loop);
   })(t0);
   m.querySelector('button').onclick = () => { dead = true; removeEventListener('resize', onR); m.remove(); };
