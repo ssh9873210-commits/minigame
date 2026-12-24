@@ -3,7 +3,7 @@ import { confirmBox } from './spot.js';
 
 // 위에서 본 칸별 높이 (행 1~5, 열 1~5) — 계단 + (5,5) 기둥, 3열은 1층만 남김
 // 유형 A: 계단 + (5,5) 기둥, 3열은 1층만 남김 (69개)
-// 유형 B: 1층 5×5 전체, 2층 (2,2)~(4,4) 9개, 3층 (3,3) 1개, (1,1)은 4층까지 기둥 (38개)
+// 유형 B: 1층 6×6 전체, 2층 (1,1)~(5,5) 25개, 3층 (2,2)~(4,4) 9개, 4층 (3,3) 1개, (1,1)은 5층까지 기둥 (74개)
 export const CUBE_TYPES = [
   { name: '계단 모형', heights: [
     [5, 5, 1, 5, 5],
@@ -13,22 +13,23 @@ export const CUBE_TYPES = [
     [1, 1, 1, 1, 5],
   ] },
   { name: '피라미드 + 기둥 모형', heights: [
-    [4, 1, 1, 1, 1],
-    [1, 2, 2, 2, 1],
-    [1, 2, 3, 2, 1],
-    [1, 2, 2, 2, 1],
-    [1, 1, 1, 1, 1],
+    [5, 2, 2, 2, 2, 1],
+    [2, 3, 3, 3, 2, 1],
+    [2, 3, 4, 3, 2, 1],
+    [2, 3, 3, 3, 2, 1],
+    [2, 2, 2, 2, 2, 1],
+    [1, 1, 1, 1, 1, 1],
   ] },
 ];
 const typeOf = (v) => CUBE_TYPES[v] || CUBE_TYPES[0];
-export const answerOf = (v) => typeOf(v).heights.flat().reduce((a, b) => a + b, 0); // A 69 · B 38
+export const answerOf = (v) => typeOf(v).heights.flat().reduce((a, b) => a + b, 0); // A 69 · B 74
 export const HEIGHTS = CUBE_TYPES[0].heights, ANSWER = answerOf(0);
 const ROTATE_MS = 20000, TILT = (27 * Math.PI) / 180;
 
 function buildCubes(H) {
   const cubes = [], set = new Set(), k = (x, y, z) => `${x},${y},${z}`;
   H.forEach((row, r) => row.forEach((h, c) => { for (let y = 0; y < h; y++) { cubes.push({ x: c, y, z: r }); set.add(k(c, y, r)); } }));
-  return { cubes, has: (x, y, z) => set.has(k(x, y, z)) };
+  return { n: H.length, cubes, has: (x, y, z) => set.has(k(x, y, z)) };
 }
 const FACES = [ // 법선, 꼭짓점(단위 큐브 기준)
   { n: [0, 1, 0], v: [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]] },
@@ -41,9 +42,9 @@ const FACES = [ // 법선, 꼭짓점(단위 큐브 기준)
 
 /** 모형 그리기. layers: 몇 층까지 보일지, hi: 강조할 층 */
 export function drawModel(g, W, H, model, theta, { layers = 99, hi = -1, hiT = 1 } = {}) {
-  const cx = 2.5, cy = 2.5, cz = 2.5, cs = Math.cos(theta), sn = Math.sin(theta), ct = Math.cos(TILT), st = Math.sin(TILT);
-  const projH = 5 * ct + 7.07 * st;
-  const S = Math.min(W / 7.8, H / (projH + 0.9));
+  const n = model.n, cx = n / 2, cy = 2.5, cz = n / 2, diag = n * Math.SQRT2, cs = Math.cos(theta), sn = Math.sin(theta), ct = Math.cos(TILT), st = Math.sin(TILT);
+  const projH = 5 * ct + diag * st;
+  const S = Math.min(W / (diag + 0.73), H / (projH + 0.9));
   const rot = (x, y, z) => { const X = x * cs - z * sn, Z = x * sn + z * cs; return [X, y, Z]; };
   const proj = (x, y, z) => { const [X, Y, Z] = rot(x - cx, y - cy, z - cz); return [W / 2 + X * S, H / 2 + 0.2 * S - (Y * ct - Z * st) * S, Z * ct + Y * st]; };
   const list = model.cubes.filter((c) => c.y < layers).map((c) => ({ c, d: proj(c.x + 0.5, c.y + 0.5, c.z + 0.5)[2] }));
@@ -51,7 +52,7 @@ export function drawModel(g, W, H, model, theta, { layers = 99, hi = -1, hiT = 1
   const L = [0.35, 0.85, 0.45]; const ln = Math.hypot(...L);
   // 바닥 그림자
   g.fillStyle = 'rgba(74,50,34,.16)'; g.beginPath();
-  [[-0.3, -0.3], [5.3, -0.3], [5.3, 5.3], [-0.3, 5.3]].forEach(([x, z], i) => { const p = proj(x, 0, z); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); });
+  [[-0.3, -0.3], [n + 0.3, -0.3], [n + 0.3, n + 0.3], [-0.3, n + 0.3]].forEach(([x, z], i) => { const p = proj(x, 0, z); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); });
   g.fill();
   g.lineJoin = 'round';
   for (const { c } of list) {
