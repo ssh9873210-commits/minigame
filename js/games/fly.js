@@ -10,7 +10,7 @@ const SH = 0.22;                     // 그림 높이 (화면 높이 대비)
 const AX = 0.42, AY = 0.72;          // 그림 안에서 곰 몸통 가운데 위치
 const R = 0.032;                     // 곰 몸통 반지름 (부딪힘 판정, 그림보다 작게)
 const BY = 0.112, BX = 0.026, BR = 0.028; // 풍선 다발: 곰 위 BY, 오른쪽 BX, 반지름 BR
-const HIT_ANIM = 1.2, INV = 2.4, STUN = 0.45, SLOW = 1.8; // 피격 모션 · 무적 · 조종 못 하는 시간 · 느려졌다 회복하는 시간(초)
+const HIT_ANIM = 1.2, INV = 2.4, SLOW = 1.8; // 피격 모션 · 무적 · 느려졌다 회복하는 시간(초)
 const SPR = { r: [1, 2, 3, 4].map((i) => sprite('r' + i)), f: [1, 2, 3, 4].map((i) => sprite('f' + i)), h: [1, 2, 3, 4, 5, 6].map((i) => sprite('h' + i)) };
 function sprite(n) { const im = new Image(); im.src = new URL(`../../img/fly/${n}.webp`, import.meta.url).href; return im; }
 const CEIL = 0.03, GROUND = 0.93; // 천장(눈 덮인 얼음 지붕) · 땅(눈밭)
@@ -68,7 +68,7 @@ export function hitAt(obs, x, y) { // 0: 안 닿음 · 1: 위 고드름 · 2: �
 }
 /** 천장에 닿으면 막힘, 땅에 닿으면 떨어짐 */
 export const ceilY = () => CEIL + BY + BR, fellAt = (y) => y + R * 1.2 > GROUND;
-export const PHYS = { GRAV, LIFT, VUP, VDOWN, speedAt, HIT_ANIM, INV, STUN, SLOW };
+export const PHYS = { GRAV, LIFT, VUP, VDOWN, speedAt, HIT_ANIM, INV, SLOW };
 
 export default function create(stage, ctx) {
   const obs = course(ctx.seed);
@@ -105,8 +105,8 @@ export default function create(stage, ctx) {
     if (v && active && phase === 'ready') { phase = 'fly'; vy = -0.3; tip.classList.add('off'); ctx.sfx.tap(); }
   }
   function shake() { stage.classList.remove('fl-shake'); void stage.offsetWidth; stage.classList.add('fl-shake'); setTimeout(() => stage.classList.remove('fl-shake'), 320); }
-  function hit(kind) { // 그 자리에서 피격: 튕겨 나고, 느려지고, 무적
-    hits++; hitT = 0; slowT = 0; inv = INV; vy = kind === 1 ? 0.35 : -0.4; shake(); ctx.sfx.bad(); save();
+  function hit() { // 그 자리에서 피격: 앞으로 가는 속도만 느려지고(조종은 그대로), 깜빡이는 동안 무적
+    hits++; hitT = 0; slowT = 0; inv = INV; vy *= 0.4; shake(); ctx.sfx.bad(); save();
   }
   function fall() { // 땅에 떨어짐: 잠깐 뒤 같은 자리 위쪽에서 다시 생겨남
     falls++; phase = 'respawn'; respT = 0; vy = 0.2; hitT = 99; shake(); ctx.sfx.fall(); save();
@@ -117,12 +117,12 @@ export default function create(stage, ctx) {
     hitT += dt; slowT += dt; inv = Math.max(0, inv - dt);
     if (phase === 'fly') {
       tFly += dt;
-      const lift = hold && hitT > STUN ? -LIFT : 0; // 부딪힌 직후 잠깐은 조종이 안 됨
+      const lift = hold ? -LIFT : 0;
       vy += (lift + GRAV) * dt; vy = Math.max(VUP, Math.min(VDOWN, vy));
       y += vy * dt; x += speedAt(tFly) * speedK() * dt;
       if (y < ceilY()) { y = ceilY(); vy = Math.max(0, vy); } // 천장은 막힘
       if (fellAt(y)) return fall();
-      if (!inv) { const k = hitAt(obs, x, y); if (k) hit(k); }
+      if (!inv && hitAt(obs, x, y)) hit();
       if (performance.now() - lastSave > 1000) { lastSave = performance.now(); save(); }
     } else if (phase === 'respawn') {
       respT += dt;
