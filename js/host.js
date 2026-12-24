@@ -99,7 +99,7 @@ function renderLobby() {
   $('gameCards').querySelectorAll('.gcard').forEach((b) => (b.onclick = async () => {
     const i = Number(b.dataset.i);
     if (GAMES[i].id === 'spot') { // 틀린 그림 찾기: 그림 유형 A·B·C 고르기
-      const v = await choose('어떤 그림으로 할까요?', SPOTS.map((P, k) => ({ img: P.a, label: `유형 ${SPOT_TYPES[k]}` })), { icon: '🔍' });
+      const v = await choose('어떤 그림으로 할까요?', SPOTS.map((P, k) => ({ label: `유형 ${SPOT_TYPES[k]}` })), { icon: '🔍' });
       if (v < 0) return;
       return setState({ phase: 'intro', game: i, sv: v });
     }
