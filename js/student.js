@@ -1,7 +1,7 @@
 import { getBackend } from './backend.js';
 import { startSnow, toggleMute, isMuted, sfx, confetti, esc } from './fx.js';
 import { bearDataURL } from './bear.js';
-import { GAMES, ruleHTML, rulesListHTML } from './games/index.js';
+import { GAMES, gameDef, ruleHTML, rulesListHTML } from './games/index.js';
 import { runGame } from './runner.js';
 import { rankCell } from './scoring.js';
 import { liveVote } from './games/vote.js';
@@ -26,7 +26,7 @@ let B, me = null, room = null, runner = null, runnerRound = null, unsub = null, 
 if (params.has('play')) {
   const gi = Math.max(0, Math.min(GAMES.length - 1, Number(params.get('play')) - 1));
   show('play');
-  runGame({ root: $('play'), gameIdx: gi, seed: Number(params.get('seed')) || 12345, preview: true, fast: params.has('fast'), onSubmit: (r) => console.log('result', r) });
+  runGame({ root: $('play'), gameIdx: gi, seed: Number(params.get('seed')) || 12345, preview: true, fast: params.has('fast'), variant: Number(params.get('v')) || 0, onSubmit: (r) => console.log('result', r) });
 } else {
   init();
 }
@@ -130,7 +130,7 @@ function render() {
   const myBoard = (s.board || []).find((b) => b.id === me.id);
   switch (s.phase) {
     case 'intro': {
-      const g = GAMES[s.game];
+      const g = gameDef(s.game, s.fast, s.sv);
       $('introTitle').innerHTML = `<span class="nw">${g.emoji} ${g.title}</span>`;
       $('introRules').innerHTML = rulesListHTML(g, esc) + (s.fast && g.id === 'memory' ? '<li>⚡ 빠른 테스트 모드: 관찰 10초 · 찾기 30초</li>' : '');
       show('intro'); sfx.bells(); break;
@@ -151,7 +151,7 @@ function render() {
       show('play');
       runnerRound = s.round;
       runner = runGame({
-        root: $('play'), gameIdx: s.game, seed: s.seed, fast: !!s.fast, storeKey: `mg_start_${me.room_code}_${s.round}`,
+        root: $('play'), gameIdx: s.game, seed: s.seed, fast: !!s.fast, variant: s.sv || 0, storeKey: `mg_start_${me.room_code}_${s.round}`,
         onSubmit: async (res) => {
           localStorage.setItem(doneKey(s.round), JSON.stringify(res));
           const row = { room_code: me.room_code, round: s.round, player_id: me.id, score: res.score, cleared: res.cleared, time_ms: res.time_ms };
@@ -170,7 +170,7 @@ function render() {
 }
 
 function renderResult(s) {
-  const g = GAMES[s.game];
+  const g = gameDef(s.game, s.fast, s.sv);
   $('resTitle').innerHTML = `${g.emoji} ${g.title} 결과`;
   const rr = s.roundResult || [];
   const mine = rr.find((x) => x.id === me.id);
@@ -181,7 +181,7 @@ function renderResult(s) {
   const saved = JSON.parse(localStorage.getItem(doneKey(s.round)) || 'null');
   if (g.id === 'spot' && saved && saved.marks) {
     $('resMine').insertAdjacentHTML('beforeend', '<br><button class="btn small gold" id="myAns" style="margin-top:10px">🔍 내 답 확인하기</button>');
-    $('myAns').onclick = async () => (await import('./games/spot.js')).showAnswers(saved.marks);
+    $('myAns').onclick = async () => (await import('./games/spot.js')).showAnswers(saved.marks, s.sv || 0);
   }
   $('resList').innerHTML = rr.map((x, i) => li(rankCell(g, x), x.name, x.text, '+' + x.pts, x.id === me.id, i)).join('');
   show('result');

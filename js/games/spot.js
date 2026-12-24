@@ -1,9 +1,10 @@
-import { SPOT } from '../puzzles.js';
+import { SPOTS } from '../puzzles.js';
+const pick = (v) => SPOTS[v] || SPOTS[0];
 import { ask } from '../fx.js';
 import { makePic, makeMarker, showAnswerView } from './finder.js';
 
 export default function create(stage, ctx) {
-  const P = SPOT, aspect = P.w / P.h, total = P.zones.length;
+  const P = pick(ctx.def.variant), aspect = P.w / P.h, total = P.zones.length;
   stage.classList.add('g-spot');
   const wrap = document.createElement('div'); wrap.className = 'spot-wrap';
   const A = makePic(P.a, aspect), Bp = makePic(P.b, aspect);
@@ -49,6 +50,6 @@ export function confirmBox(title, msg, yes, opt = {}) {
 }
 
 /** 내 답 확인하기 (결과 화면에서 사용) */
-export function showAnswers(list) { showAnswerView({ P: SPOT, marks: list || [], title: '🔍 내 답 확인' }); }
+export function showAnswers(list, v = 0) { showAnswerView({ P: pick(v), marks: list || [], title: '🔍 내 답 확인' }); }
 /** 정답 공개 (선생님 화면) */
-export function showKey() { showAnswerView({ P: SPOT, title: '🔍 틀린 그림 찾기 정답' }); }
+export function showKey(v = 0) { showAnswerView({ P: pick(v), title: `🔍 틀린 그림 찾기 ${'ABC'[v] || 'A'} 정답` }); }

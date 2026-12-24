@@ -34,8 +34,8 @@ export function runGame(opts) {
   return ctl;
 }
 
-async function start({ root, gameIdx, seed, storeKey, onSubmit, preview = false, fast = false, net = null }, ctl) {
-  const def = gameDef(gameIdx, fast);
+async function start({ root, gameIdx, seed, storeKey, onSubmit, preview = false, fast = false, variant = 0, net = null }, ctl) {
+  const def = gameDef(gameIdx, fast, variant);
   root.innerHTML = `
     <div class="hud"><span class="title">${def.emoji} ${def.title}</span><span class="prog" hidden></span><span class="timer">--:--</span></div>
     <div class="tbar"><i></i></div>

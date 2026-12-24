@@ -84,8 +84,10 @@ GAMES.forEach((g) => (g.rules = g.rules.map((r) => r.replace(/\S*\([^)]{1,24}\)\
 
 // 빠른 테스트 모드: 달라진 곳 찾기 관찰 10초 · 찾기 30초
 export const FAST = { observeMs: 10000, findMs: 30000 };
-export function gameDef(i, fast) {
+export const SPOT_TYPES = ['A', 'B', 'C'];
+export function gameDef(i, fast, variant = 0) {
   const g = GAMES[i];
+  if (g.id === 'spot') { const v = SPOT_TYPES[variant] ? variant : 0; return { ...g, variant: v, title: `${g.title} ${SPOT_TYPES[v]}` }; } // 틀린 그림 찾기 유형 A·B·C
   if (!fast || g.id !== 'memory') return g;
   return { ...g, observeMs: FAST.observeMs, findMs: FAST.findMs, limitMs: FAST.observeMs + g.gapMs + FAST.findMs, fast: true };
 }

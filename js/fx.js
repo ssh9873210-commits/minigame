@@ -167,3 +167,19 @@ export function ask(title, msg = '', { ok = '확인', cancel = '취소', icon = 
   });
 }
 export const notice = (title, msg, opt = {}) => ask(title, msg, { cancel: false, ...opt });
+/** 여러 개 중 하나 고르기 (그림 카드). items: [{label, sub, img}] → 고른 번호, 취소하면 -1 */
+export function choose(title, items, { icon = '🔍', msg = '' } = {}) {
+  return new Promise((done) => {
+    const m = document.createElement('div'); m.className = 'modal gdlg gd-choose';
+    m.innerHTML = `<div class="card" role="dialog" aria-modal="true"><div class="gd-ic">${icon}</div><div class="gd-t">${title}</div>${msg ? `<div class="gd-m">${msg}</div>` : ''}
+      <div class="gd-opts">${items.map((it, i) => `<button class="gd-opt" data-i="${i}">${it.img ? `<img src="${it.img}" alt="">` : ''}<b>${it.label}</b>${it.sub ? `<span>${it.sub}</span>` : ''}</button>`).join('')}</div>
+      <div class="row"><button class="btn gd-no">취소</button></div></div>`;
+    const close = (v) => { removeEventListener('keydown', onKey, true); m.classList.add('out'); setTimeout(() => m.remove(), 160); done(v); };
+    const onKey = (e) => { if (!m.isConnected) { removeEventListener('keydown', onKey, true); return; } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(-1); } };
+    m.querySelectorAll('.gd-opt').forEach((b) => (b.onclick = () => close(Number(b.dataset.i))));
+    m.querySelector('.gd-no').onclick = () => close(-1);
+    m.addEventListener('pointerdown', (e) => { if (e.target === m) close(-1); });
+    addEventListener('keydown', onKey, true);
+    document.body.appendChild(m); sfx.tap?.();
+  });
+}

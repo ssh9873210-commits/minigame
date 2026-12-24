@@ -1,7 +1,8 @@
 import { getBackend } from './backend.js';
-import { startSnow, toggleMute, isMuted, sfx, confetti, esc, ask, notice } from './fx.js';
+import { startSnow, toggleMute, isMuted, sfx, confetti, esc, ask, notice, choose } from './fx.js';
 import { bearDataURL } from './bear.js';
-import { GAMES, gameDef, ruleHTML, rulesListHTML } from './games/index.js';
+import { GAMES, gameDef, ruleHTML, rulesListHTML, SPOT_TYPES } from './games/index.js';
+import { SPOTS, SPOT_NAMES } from './puzzles.js';
 import { rankRound, rankBoard, fmtTime, resultText, rankCell } from './scoring.js';
 import { minority, noWinWhy, safeQ } from './games/vote.js';
 import { mountRoulette, plan as rlPlan } from './games/roulette.js';
@@ -66,7 +67,7 @@ async function open(r) {
   unsubs.push(B.onResults(code, (row) => { if (state.phase === 'playing' && row.round === state.round && !results.has(row.player_id)) { results.set(row.player_id, row); onResult(); } }));
   if (state.phase === 'playing') { // 새로고침 복구
     results = new Map((await B.listResults(code, state.round)).map((x) => [x.player_id, x]));
-    playStart = performance.now() - Math.min(Date.now() - (state.startedAt || Date.now()), gameDef(state.game, state.fast).limitMs);
+    playStart = performance.now() - Math.min(Date.now() - (state.startedAt || Date.now()), gameDef(state.game, state.fast, state.sv).limitMs);
   }
   render();
 }
@@ -94,7 +95,15 @@ function render() {
 // ---------- 로비 ----------
 function renderLobby() {
   $('gameCards').innerHTML = GAMES.map((g, i) => `<button class="gcard ${state.done.includes(i) ? 'done' : ''}" data-i="${i}"><span class="e">${g.emoji}</span>${g.title}</button>`).join('');
-  $('gameCards').querySelectorAll('.gcard').forEach((b) => (b.onclick = () => setState({ phase: 'intro', game: Number(b.dataset.i) })));
+  $('gameCards').querySelectorAll('.gcard').forEach((b) => (b.onclick = async () => {
+    const i = Number(b.dataset.i);
+    if (GAMES[i].id === 'spot') { // 틀린 그림 찾기: 그림 유형 A·B·C 고르기
+      const v = await choose('어떤 그림으로 할까요?', SPOTS.map((P, k) => ({ img: P.a, label: `유형 ${SPOT_TYPES[k]}`, sub: SPOT_NAMES[k] })), { icon: '🔍' });
+      if (v < 0) return;
+      return setState({ phase: 'intro', game: i, sv: v });
+    }
+    setState({ phase: 'intro', game: i });
+  }));
   renderPlayers(false);
   show('lobby');
 }
@@ -117,7 +126,7 @@ $('toFinal').onclick = async () => {
 
 // ---------- 게임 소개 ----------
 function renderIntro() {
-  const g = GAMES[state.game];
+  const g = gameDef(state.game, state.fast, state.sv);
   $('introTitle').innerHTML = `<span class="nw">${g.emoji} ${g.title}</span>`;
   $('introRules').innerHTML = rulesListHTML(g, esc) + (state.fast && g.id === 'memory' ? '<li>⚡ 빠른 테스트 모드: 관찰 10초 · 찾기 30초</li>' : '');
   show('intro');
@@ -141,7 +150,7 @@ $('startGame').onclick = async () => {
 
 // ---------- 진행 중 ----------
 function renderPlaying() {
-  const g = gameDef(state.game, state.fast);
+  const g = gameDef(state.game, state.fast, state.sv);
   $('playTitle').innerHTML = `${g.emoji} ${g.title}`;
   $('statLabel').textContent = g.failZero && !g.hideAnswers ? '성공' : '제출'; // 큐브 세기는 진행 중에 정답 수를 숨김
   const isVote = g.id === 'vote', isRl = g.id === 'roulette';
@@ -342,7 +351,7 @@ function podium(el, top) {
   el.innerHTML = order.map((x, i) => x ? `<div class="p"><div class="nm">${esc(x.name)}</div><b>${x.rank || [2, 1, 3][i]}</b></div>` : '<div class="p"></div>').join('');
 }
 function renderResult() {
-  const g = GAMES[state.game];
+  const g = gameDef(state.game, state.fast, state.sv);
   $('showKey').hidden = !['spot', 'memory', 'cube'].includes(g.id);
   $('resTitle').innerHTML = `${g.emoji} ${g.title} 결과`;
   const rr = state.roundResult || [];
@@ -354,7 +363,7 @@ function renderResult() {
 $('showKey').onclick = async () => {
   const g = GAMES[state.game];
   const mod = g.id === 'spot' ? await import('./games/spot.js') : g.id === 'cube' ? await import('./games/cube.js') : await import('./games/memory.js');
-  mod.showKey();
+  mod.showKey(state.sv || 0);
 };
 $('toBoard').onclick = () => setState({ phase: 'lobby' }); // 누적 순위는 올림픽을 끝낼 때만 발표
 
