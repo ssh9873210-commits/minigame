@@ -776,3 +776,14 @@
 .gr-boom .word { position: absolute; left: 50%; top: 42%; font-size: clamp(90px, 18vw, 220px); color: #FFE14D; -webkit-text-stroke: 8px #B32A1C; paint-order: stroke; text-shadow: 0 10px 0 #6E160C, 0 0 40px rgba(255,160,40,.9); transform: translate(-50%, -50%); animation: grWord 1.3s cubic-bezier(.2,1.6,.4,1) forwards; }
 @keyframes grWord { 0% { transform: translate(-50%, -50%) scale(.2) rotate(-14deg); opacity: 0; } 25% { transform: translate(-50%, -50%) scale(1.25) rotate(4deg); opacity: 1; } 45% { transform: translate(-50%, -50%) scale(1) rotate(-3deg); } 85% { opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1.05) rotate(-3deg); opacity: 0; } }
 .emo.rl-rev { width: 1.75em; height: 1.1em; vertical-align: -0.2em; }
+
+/* 풍선 곰 날기 */
+.g-fly { position: relative; overflow: hidden; border-radius: 22px; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.g-fly .fl-hud { position: absolute; left: 12px; top: 10px; padding: 6px 14px; border: 3px solid #4A3222; border-radius: 999px; background: rgba(255,250,236,.92); color: #4A3222; font-size: clamp(16px, 2.6vw, 24px); pointer-events: none; box-shadow: 0 3px 0 #4A3222; }
+.g-fly .fl-hud b { font-size: 1.15em; color: #C2493E; }
+.g-fly .fl-hud span { margin-left: 8px; font-size: .78em; color: #7A5A44; }
+.g-fly .fl-tip { position: absolute; left: 50%; transform: translateX(-50%); padding: 8px 18px; border-radius: 999px; background: rgba(74,50,34,.82); color: #FFF6DF; font-size: clamp(16px, 2.8vw, 24px); pointer-events: none; white-space: nowrap; transition: opacity .25s; animation: flTip 1s ease-in-out infinite alternate; }
+.g-fly .fl-tip.off { opacity: 0; animation: none; }
+@keyframes flTip { to { transform: translateX(-50%) translateY(-6px); } }
+.g-fly.fl-shake { animation: flShake .3s; }
+@keyframes flShake { 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }

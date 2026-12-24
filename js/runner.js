@@ -25,6 +25,7 @@ const loaders = {
   train: () => import('./games/train.js'),
   roulette: () => import('./games/roulette.js'),
   greed: () => import('./games/greed.js'),
+  fly: () => import('./games/fly.js'),
 };
 
 /** 한 라운드 실행: 카운트다운 → 게임 → (완료/시간종료) → onSubmit({score, cleared, time_ms}) */
@@ -105,6 +106,7 @@ export function recordText(def, r) {
   if (def.hideAnswers) return `표시 <b>${(r.marks || []).length}</b>곳 제출 · ${fmtTime(r.time_ms)}`;
   if (def.rank === 'scoreTime') return `정답 <b>${r.score}</b>개 · ${fmtTime(r.time_ms)}`;
   if (def.id === 'stairs') return `<b>${r.score}</b>계단`;
+  if (def.id === 'fly') return `가장 멀리 <b>${r.score}m</b>`;
   if (def.id === 'fire' || def.id === 'balloon' || def.id === 'toast' || def.id === 'bear') return `<b>${r.score}</b>점`;
   if (def.id === 'vote') return `소수결 <b>${r.score}</b>번 성공`;
   if (def.id === 'train') return `제 역에 도착 <b>${r.score}</b>대`;
