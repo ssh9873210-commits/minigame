@@ -813,3 +813,25 @@
   .g-peng { flex-direction: column; } .pg-side { flex-direction: row; align-items: center; justify-content: center; }
   .pg-side { gap: 8px; } .pg-again { font-size: 16px; padding: 6px 12px; } .pg-box { padding: 4px 10px; } .pg-box b { display: inline; font-size: 1.3em; } .pg-board { width: 100%; height: auto; min-height: 0; }
 }
+
+/* 블록 땅따먹기 */
+.g-blk { display: flex; align-items: center; justify-content: center; gap: clamp(8px, 2vw, 32px); padding: clamp(4px, 1vh, 14px) clamp(8px, 2vw, 28px); overflow: hidden; background: #8DB07A; color: #4A3222; user-select: none; -webkit-user-select: none; touch-action: none; }
+.bk-board { flex: none; height: 100%; aspect-ratio: 1; min-width: 0; }
+.bk-board svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
+.bk-ghost { pointer-events: none; }
+.bk-side { flex: 1 1 0; max-width: 460px; min-width: 0; display: flex; flex-direction: column; gap: clamp(5px, 1.4vh, 14px); max-height: 100%; }
+.bk-info { display: flex; justify-content: center; gap: 10px; font-size: clamp(16px, 2.8vh, 24px); }
+.bk-info span { padding: 2px 16px; border: 3px solid #4A3222; border-radius: 999px; background: #FFFDF6; white-space: nowrap; } .bk-info .best { background: #F6C85F; }
+.bk-info b { font-weight: inherit; font-size: 1.25em; }
+.bk-tray { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; justify-items: center; }
+.bk-pc { width: 100%; max-width: min(100px, 13.5vh); aspect-ratio: 1; padding: 4px; border: 3px solid transparent; border-radius: 14px; background: rgba(255,250,236,.55); cursor: grab; touch-action: none; }
+.bk-pc svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+.bk-pc.sel { border-color: #4A3222; background: #FFF3C4; }
+.bk-pc.used { opacity: .16; cursor: default; } .bk-pc.no { opacity: .4; filter: grayscale(1); cursor: default; }
+.bk-btns { display: flex; justify-content: center; gap: 8px; } .bk-btns .btn { white-space: nowrap; font-size: clamp(15px, 2.4vh, 21px); padding: clamp(5px, 1.2vh, 10px) clamp(8px, 1.2vw, 18px); }
+.bk-tip { align-self: center; padding: 3px 16px; border-radius: 999px; background: rgba(74,50,34,.85); color: #FFF6DF; font-size: clamp(14px, 2.3vh, 20px); text-align: center; word-break: keep-all; } .bk-tip.end { background: #C2493E; }
+@media (orientation: landscape) and (max-height: 460px) { .g-blk { gap: 10px; padding: 3px 8px; } .bk-side { gap: 5px; } .bk-tray { grid-template-columns: repeat(6, 1fr); gap: 3px; } .bk-pc { padding: 2px; border-width: 2px; border-radius: 9px; max-width: 15vh; } }
+@media (orientation: portrait) {
+  .g-blk { flex-direction: column; justify-content: center; } .bk-board { height: auto; width: min(100%, 56vh); }
+  .bk-side { flex: none; max-width: none; width: min(100%, 60vh); } .bk-tray { grid-template-columns: repeat(8, 1fr); gap: 3px; } .bk-pc { padding: 2px; border-width: 2px; border-radius: 9px; max-width: none; }
+}

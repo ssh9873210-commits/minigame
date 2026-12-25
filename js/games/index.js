@@ -38,6 +38,9 @@ const LIAR_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><defs
 // 펭귄 얼음판
 const PENG_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 32l26 12v8L32 63 6 52v-8z" fill="#8FC3DD" stroke="#4A3222" stroke-width="3" stroke-linejoin="round"/><path d="M32 32l26 12-26 12L6 44z" fill="#EAF6FC" stroke="#4A3222" stroke-width="3" stroke-linejoin="round"/><g transform="translate(32 26) scale(.78)"><ellipse cx="0" cy="27" rx="17" ry="4" fill="rgba(74,50,34,.22)"/><g stroke="#4A3222" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">  <path d="M-9 25q-6 4-8 0 1-4 7-4zM9 25q6 4 8 0-1-4-7-4z" fill="#F2A33C"/><path d="M-15 2q-8 6-7 14 6 0 9-7zM15 2q8 6 7 14-6 0-9-7z" fill="#4F6B8C"/>  <path d="M0-26c13 0 17 10 17 25 0 17-5 25-17 25s-17-8-17-25c0-15 4-25 17-25z" fill="#5E7FA6"/><path d="M0-10c4-6 12-5 12 3 0 4-1 6-1 11 0 11-4 17-11 17S-11 15-11 4c0-5-1-7-1-11 0-8 8-9 12-3z" fill="#FFFDF6" stroke-width="1.6"/>  <path d="M-4-4h8L0 1z" fill="#F2A33C" stroke-width="1.8"/><path d="M-13 6q13 7 26 0v5q-13 7-26 0z" fill="#D9584F"/><path d="M6 11l1 10h6l-2-12z" fill="#D9584F"/></g>  <circle cx="-6" cy="-7" r="2" fill="#4A3222"/><circle cx="6" cy="-7" r="2" fill="#4A3222"/><circle cx="-9" cy="-2" r="2.4" fill="#F5A9A0"/><circle cx="9" cy="-2" r="2.4" fill="#F5A9A0"/><path d="M-1-26q-3-6 2-8M1-26q3-4 6-4" fill="none" stroke="#4A3222" stroke-width="2.4" stroke-linecap="round"/></g></svg>';
 
+// 블록 땅따먹기: 모서리만 닿은 조각
+const BLK_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="10" fill="#D9E8C1" stroke="#4A3222" stroke-width="3"/><g stroke="#4A3222" stroke-width="3" stroke-linejoin="round"><path d="M9 9h16v16H9z" fill="#F6C85F"/><path d="M25 25h30v15H40v15H25z" fill="#E9765F"/></g></svg>';
+
 export const GAMES = [
   { id: 'spot', title: '틀린 그림 찾기', emoji: '🔍', limitMs: 120000, rank: 'score',
     countPts: [[10, 5], [9, 4], [7, 3], [5, 2]], noRank: true, // 찾은 개수로 점수 (등수 없이 점수만 표시)
@@ -107,6 +110,8 @@ export const GAMES = [
     rules: ['누군가 꿀을 훔쳤어요! 곰들이 한마디씩 하는데\n딱 한 마리만 거짓말을 해요.', '말을 비교해서 꿀을 훔친 곰을 찾아요.\n거짓말한 곰이 꼭 범인은 아니에요!', '모두 3라운드! 틀리면 그 라운드를\n5초 뒤 새 문제로 다시 해야 해요.', '많이 성공할수록, 같으면 빠를수록 높은 순위!\n제한 시간은 1분 30초예요.'] },
   { id: 'penguin', title: '펭귄 얼음판', emoji: PENG_ICON, limitMs: 90000, rank: 'scoreTime',
     rules: ['펭귄 옆의 노란 얼음 칸을 눌러 한 칸씩 움직이고\n물고기를 모아요.', '펭귄이 떠난 칸은 가라앉아요!\n갈 곳이 없으면 갇혀요.', '물고기가 많은 칸은 막다른 구석에 많아요.\n욕심내면 금방 갇힐 수 있어요!', '1분 30초 동안 몇 번이고 다시 할 수 있어요.\n가장 많이 모은 기록으로 순위를 정해요. 같으면 먼저 낸 사람이 앞서요!'] },
+  { id: 'blocks', title: '블록 땅따먹기', emoji: BLK_ICON, limitMs: 120000, rank: 'scoreTime',
+    rules: ['조각을 끌어다 판에 놓아 땅을 넓혀요.\n첫 조각은 별이 있는 칸을 덮어야 해요.', '다음 조각은 내 땅과 모서리끼리만 닿아야 해요.\n변이 맞닿으면 놓을 수 없어요!', '돌리기·뒤집기로 모양을 바꾸고,\n빼기로 언제든 되돌릴 수 있어요.', '한 칸에 1점, 도토리 칸은 5점을 더 받아요.\n2분 동안 가장 높았던 점수로 순위를 정해요. 같으면 먼저 낸 사람이 앞서요!'] },
 ];
 
 // 괄호 속 짧은 말은 한 줄에 붙여 보여주기 (줄바꿈 방지 공백). 규칙 속 \n = 줄바꿈
