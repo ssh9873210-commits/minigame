@@ -20,6 +20,9 @@ const GREED_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><rec
 const TRAIN_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><path d="M2 54h60" stroke="#7A5232" stroke-width="5" stroke-dasharray="4 5"/><path d="M2 51h60M2 57h60" stroke="#8E8A86" stroke-width="2.5"/><rect x="10" y="22" width="42" height="24" rx="6" fill="#E0604E" stroke="#3A2618" stroke-width="3"/><rect x="10" y="12" width="17" height="34" rx="5" fill="#9E3A2C" stroke="#3A2618" stroke-width="3"/><rect x="14" y="17" width="9" height="10" rx="2" fill="#FFF6DF"/><rect x="38" y="10" width="8" height="13" rx="2" fill="#3A2618"/><circle cx="20" cy="48" r="5.5" fill="#4A3222"/><circle cx="42" cy="48" r="5.5" fill="#4A3222"/><circle cx="52" cy="34" r="3.5" fill="#FFE08A" stroke="#3A2618" stroke-width="1.5"/><circle cx="45" cy="6" r="4" fill="#fff" opacity=".85"/><circle cx="52" cy="3" r="2.8" fill="#fff" opacity=".7"/></svg>';
 const PAIR_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true">' + [[-10, 1, 14], [10, 31, 10]].map(([r, x, y]) => `<g transform="rotate(${r} ${x + 16} ${y + 20})"><rect x="${x}" y="${y}" width="32" height="40" rx="5" fill="#FBF1DE" stroke="#8C5F38" stroke-width="2.5"/><image href="img/pair/b7.webp" x="${x + 2}" y="${y + 3}" width="28" height="34" preserveAspectRatio="xMidYMid meet"/></g>`).join('') + '</svg>';
 
+// 꿀단지 나누기: 꿀이 흐르는 단지
+const HONEY_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><path d="M13 20C4 29 4 51 14 59q18 5 36 0c10-8 10-30 1-39z" fill="#E9A23B" stroke="#4A3222" stroke-width="3"/><path d="M12 20h41v4c-2 0-3 7-6 7s-2-4-5-4-2 10-5 10-3-9-6-9-3 5-6 5-2-6-5-6-2 3-4 3-3-5-4-5z" fill="#FFD562" stroke="#4A3222" stroke-width="2"/><rect x="9" y="9" width="46" height="12" rx="6" fill="#F6C85F" stroke="#4A3222" stroke-width="3"/><path d="M32 54c-5-3.5-8-6-8-9 0-2.2 1.7-3.7 3.7-3.7 1.8 0 3.3 1 4.3 2.8 1-1.8 2.5-2.8 4.3-2.8 2 0 3.7 1.5 3.7 3.7 0 3-3 5.5-8 9z" fill="#FFF6DF" stroke="#4A3222" stroke-width="1.8"/></svg>';
+
 export const GAMES = [
   { id: 'spot', title: '틀린 그림 찾기', emoji: '🔍', limitMs: 120000, rank: 'score',
     countPts: [[10, 5], [9, 4], [7, 3], [5, 2]], noRank: true, // 찾은 개수로 점수 (등수 없이 점수만 표시)
@@ -76,6 +79,9 @@ export const GAMES = [
     rules: ['카드 100장 중 곰 95장, 폭탄 5장이 숨어 있어요.', '곰을 뒤집을 때마다 +1점!\n폭탄을 뒤집으면 그 기회는 바로 끝나고 0점이 돼요. 💣', '\'그만! 점수 지키기\'를 누르면 그때 점수로 그 기회가 끝나요.', '기회는 2번! 2번째는 카드를 새로 섞어요.\n두 기회 중 높은 점수가 내 점수 · 시간은 두 기회 합쳐서 1분 20초!'] },
   { id: 'fly', title: '풍선 곰 날기', emoji: FLY_ICON, limitMs: 80000, rank: 'score',
     rules: ['화면을 누르고 있으면 풍선 곰이 올라가고, 떼면 내려가요.\n(스페이스 키나 ↑ 키도 돼요)', '위의 고드름과 아래의 얼음 가시를 피해 날아가세요!', '부딪히면 잠깐 느려지고, 깜빡이는 동안은 무적이에요.\n땅에 떨어지면 그 자리에서 다시 날아요.', '시간이 끝날 때까지 날아간 거리가 내 점수예요.', '멀리 갈수록 높은 순위, 제한 시간은 1분 20초!'] },
+  // 선생님이 라운드를 넘기며 진행 (limitMs 는 미리보기용: 5라운드 × 14초)
+  { id: 'honey', title: '꿀단지 나누기', emoji: HONEY_ICON, limitMs: 71000, rank: 'score', limText: '5라운드 · 약 2분',
+    rules: ['10점부터 5점까지 꿀단지 6개 중 하나를 몰래 골라요.', '같은 단지를 고른 친구끼리 점수를 똑같이 나눠 가져요.\n(소수는 버리고, 적어도 1점은 받아요)', '15초 안에 못 고르면 그 라운드는 0점!', '5라운드 점수를 모두 더해서 순위를 정해요. 🍯'] },
 ];
 
 // 괄호 속 짧은 말은 한 줄에 붙여 보여주기 (줄바꿈 방지 공백). 규칙 속 \n = 줄바꿈

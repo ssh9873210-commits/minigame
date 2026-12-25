@@ -1,4 +1,5 @@
 import { getBackend } from './backend.js';
+import { JARS, ROUNDS, PICK_MS, jarSVG, settle } from './games/honey.js';
 import { startSnow, toggleMute, isMuted, sfx, confetti, esc, ask, notice, choose } from './fx.js';
 import { bearDataURL } from './bear.js';
 import { GAMES, gameDef, ruleHTML, rulesListHTML, SPOT_TYPES } from './games/index.js';
@@ -149,7 +150,8 @@ $('startGame').onclick = async () => {
     if (players.length < 2) { $('startGame').disabled = false; notice('참가자가 2명 이상 있어야 해요', '학생들이 들어온 뒤에 시작해요.', { icon: '🎯' }); return; }
     extra = { rp: players.map((p) => ({ id: p.id, n: p.nickname })), rlT0: Date.now() + 2000 };
   }
-  await setState({ phase: 'playing', round: (state.round || 0) + 1, seed: Math.floor(Math.random() * 1e9), startedAt: Date.now(), vq: null, vn: 0, vscore: {}, ...extra });
+  if (GAMES[state.game].id === 'honey') extra = { hy: { n: 1, sentAt: Date.now() }, hsc: {} };
+  await setState({ phase: 'playing', round: (state.round || 0) + 1, hy: null, hsc: null, seed: Math.floor(Math.random() * 1e9), startedAt: Date.now(), vq: null, vn: 0, vscore: {}, ...extra });
   $('startGame').disabled = false;
   sfx.go();
 };
@@ -159,11 +161,12 @@ function renderPlaying() {
   const g = gameDef(state.game, state.fast, state.sv);
   $('playTitle').innerHTML = `${g.emoji} ${g.title}`;
   $('statLabel').textContent = g.failZero && !g.hideAnswers ? '성공' : '제출'; // 큐브 세기는 진행 중에 정답 수를 숨김
-  const isVote = g.id === 'vote', isRl = g.id === 'roulette';
-  $('liveList').hidden = isVote || isRl; voteBox().hidden = !isVote; $('endNow').hidden = isVote || isRl;
+  const isVote = g.id === 'vote', isRl = g.id === 'roulette', isHoney = g.id === 'honey';
+  $('liveList').hidden = isVote || isRl || isHoney; voteBox().hidden = !isVote; honeyBox().hidden = !isHoney; $('endNow').hidden = isVote || isRl || isHoney;
   document.querySelector('#playing .play-stats').hidden = isRl; rlBox().hidden = !isRl;
   if (isVote) return renderVoteHost();
   if (isRl) return renderRouletteHost();
+  if (isHoney) return renderHoneyHost();
   renderLive(); show('playing');
   const tick = () => {
     const el = performance.now() - playStart - COUNTDOWN_MS;
@@ -294,6 +297,74 @@ async function endVote() {
   const rr = players.map((p) => ({ id: p.id, name: p.nickname, rank: null, ok: false, pts: vs[p.id] || 0, text: `소수결 ${vs[p.id] || 0}번 / ${nq}문제` }))
     .sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name));
   await setState({ phase: 'round_result', roundResult: rr, board: rankBoard(players), done: [...new Set([...(state.done || []), state.game])], vq: null });
+}
+
+// ---------- 꿀단지 나누기: 라운드마다 시간이 끝나면 선생님 화면이 집계 ----------
+// state.hy = { n, sentAt, res? }, state.hsc = { 학생id: [합계, 이번 라운드 점수] }. 몇 명이 골랐는지는 화면에 보여 주지 않음
+const HONEY_GRACE = 1500;
+let honeyKey = '', honeyBusy = false, honeyRetry = 0;
+function honeyBox() {
+  let el = $('honeyLive');
+  if (!el) { el = document.createElement('div'); el.id = 'honeyLive'; el.className = 'vt-live'; $('liveList').before(el); }
+  return el;
+}
+function renderHoneyHost() {
+  show('playing'); honeyKey = '';
+  const tick = () => {
+    const hy = state.hy;
+    if (hy && !hy.res) {
+      const left = PICK_MS - (Date.now() - hy.sentAt);
+      $('playTimer').textContent = left > 0 ? `${Math.ceil(left / 1000)}초` : '집계 중';
+      if (left < -HONEY_GRACE && Date.now() > honeyRetry) closeHoney();
+    } else $('playTimer').textContent = '결과';
+    drawHoneyBox();
+    timerRaf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+function drawHoneyBox() {
+  const hy = state.hy; if (!hy) return;
+  $('statLabel').textContent = '라운드'; $('playCount').textContent = `${hy.n} / ${ROUNDS}`;
+  const k = `${state.round}:${hy.n}:${hy.res ? 1 : 0}`;
+  if (honeyKey === k) return; honeyKey = k;
+  const box = honeyBox(), last = hy.n >= ROUNDS;
+  if (!hy.res) {
+    box.innerHTML = `<div class="vl-head">라운드 <b>${hy.n}</b> · 꿀단지를 하나 골라요!</div>
+      <div class="hh-row">${JARS.map((v) => `<div class="hh-jar">${jarSVG(v)}${v}점</div>`).join('')}</div>
+      <div class="vl-foot">🤫 같은 단지를 고르면 점수를 나눠 가져요</div>`;
+    return;
+  }
+  const top = players.map((p) => [p.nickname, ((state.hsc || {})[p.id] || [0])[0]]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5);
+  box.innerHTML = `<div class="vl-head">라운드 <b>${hy.n}</b> 끝! 받은 점수는 각자 화면에서 확인해요 🍯</div>
+    <ol class="hh-top">${top.map(([n, t]) => `<li>${top.findIndex((x) => x[1] === t) + 1}등<span>${esc(n)}</span><b>${t}점</b></li>`).join('')}</ol>
+    <div class="row vl-btns"><button class="btn green" id="hNext">${last ? '🏁 최종 결과 보기' : '▶ 다음 라운드'}</button></div>`;
+  sfx.bells();
+  $('hNext').onclick = async () => {
+    $('hNext').disabled = true;
+    if (last) return endHoney();
+    try { await setState({ hy: { n: hy.n + 1, sentAt: Date.now() } }); sfx.go(); }
+    catch (e) { console.error(e); state = { ...state, hy }; honeyKey = ''; notice('다음 라운드로 넘어가지 못했어요', '잠시 뒤 다시 눌러 주세요.', { icon: '😵' }); }
+  };
+}
+async function closeHoney() {
+  const hy = state.hy, before = state.hsc;
+  if (honeyBusy || !hy || hy.res) return;
+  honeyBusy = true;
+  try {
+    const vs = (await B.listVotes(code, state.round)).filter((v) => v.q === hy.n);
+    players = await B.listPlayers(code);
+    const here = new Set(players.map((p) => p.id));
+    const gain = settle(vs.filter((v) => here.has(v.player_id)).map((v) => [v.player_id, v.pick]));
+    const hsc = {};
+    for (const p of players) { const g = gain[p.id] || 0; hsc[p.id] = [((before || {})[p.id] || [0])[0] + g, g]; }
+    await setState({ hy: { ...hy, res: 1 }, hsc });
+  } catch (e) { console.error(e); state = { ...state, hy, hsc: before }; honeyRetry = Date.now() + 2000; } // 통신이 끊기면 2초 뒤 다시 집계
+  finally { honeyBusy = false; }
+}
+async function endHoney() { // 5라운드 합계를 기록으로 바꿔 다른 게임과 똑같이 순위 계산
+  results = new Map(Object.entries(state.hsc || {}).map(([id, [t]]) => [id, { player_id: id, score: t, cleared: t > 0, time_ms: 0 }]));
+  await finalize();
+  if (state.phase === 'playing') render(); // 실패하면 버튼을 다시 살림
 }
 
 // ---------- 러시안 룰렛: 선생님 화면(교실 앞 화면)에 크게 보여 주고, 끝나면 결과를 한 번에 저장 ----------

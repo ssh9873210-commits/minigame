@@ -5,6 +5,7 @@ import { GAMES, gameDef, ruleHTML, rulesListHTML } from './games/index.js';
 import { runGame } from './runner.js';
 import { rankCell } from './scoring.js';
 import { liveVote } from './games/vote.js';
+import { liveHoney } from './games/honey.js';
 import { liveRoulette } from './games/roulette.js';
 
 const $ = (id) => document.getElementById(id);
@@ -122,7 +123,8 @@ function render() {
   // 선생님이 새 방을 만들어 이 방이 닫히면 바로 코드 입력 화면으로
   if (s.closed && s.phase !== 'final') return leave('선생님이 새 게임방을 만들었어요. 새 코드를 입력해요!');
   const isVote = s.phase === 'playing' && GAMES[s.game] && GAMES[s.game].id === 'vote';
-  const key = s.phase + ':' + s.round + (isVote && s.vq ? `:${s.vq.n}:${s.vq.res ? 1 : 0}` : '');
+  const isHoney = s.phase === 'playing' && GAMES[s.game] && GAMES[s.game].id === 'honey';
+  const key = s.phase + ':' + s.round + (isHoney && s.hy ? `:${s.hy.n}:${s.hy.res ? 1 : 0}` : '') + (isVote && s.vq ? `:${s.vq.n}:${s.vq.res ? 1 : 0}` : '');
   if (s.phase !== 'playing' && runner) { runner.destroy(); runner = null; runnerRound = null; }
   if (key === lastPhaseKey && s.phase !== 'lobby') return;
   lastPhaseKey = key;
@@ -138,6 +140,11 @@ function render() {
     case 'playing': {
       if (isVote) { // 소수결 게임: 선생님이 질문을 낼 때마다 방 상태로 받음
         if (!runner || runnerRound !== s.round || !runner.update) { runner && runner.destroy(); show('play'); runnerRound = s.round; runner = liveVote($('play'), { me, round: s.round, B, sfx }); }
+        runner.update(s);
+        break;
+      }
+      if (isHoney) { // 꿀단지 나누기: 라운드 시작·결과를 방 상태로 받음
+        if (!runner || runnerRound !== s.round || !runner.update) { runner && runner.destroy(); show('play'); runnerRound = s.round; runner = liveHoney($('play'), { me, round: s.round, B, sfx }); }
         runner.update(s);
         break;
       }

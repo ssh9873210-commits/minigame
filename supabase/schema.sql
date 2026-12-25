@@ -29,6 +29,22 @@ create table if not exists mg_results (
 );
 create index if not exists mg_results_room_round on mg_results(room_code, round);
 
+-- 소수결 게임(0·1) · 꿀단지 나누기(0~5) 선택 저장
+create table if not exists mg_votes (
+  room_code text not null,
+  round int not null,
+  player_id uuid not null,
+  q int not null,
+  pick int not null,
+  created_at timestamptz not null default now(),
+  primary key (room_code, round, player_id, q)
+);
+alter table mg_votes drop constraint if exists mg_votes_pick_check;
+alter table mg_votes add constraint mg_votes_pick_check check (pick between 0 and 5);
+alter table mg_votes enable row level security;
+drop policy if exists mg_votes_anon on mg_votes;
+create policy mg_votes_anon on mg_votes for all to anon using (true) with check (true);
+
 -- 교실용: 로그인 없이(anon 키) 읽기/쓰기 허용
 alter table mg_rooms enable row level security;
 alter table mg_players enable row level security;
