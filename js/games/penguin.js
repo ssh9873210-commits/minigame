@@ -1,9 +1,9 @@
 // 🐧 펭귄 얼음판: 이웃한 얼음 칸으로 한 칸씩. 떠난 칸은 가라앉음. 갇히기 전에 물고기를 많이 모으기
 // - 제한 시간 동안 같은 판을 몇 번이고 다시 할 수 있고, 가장 많이 모은 기록이 점수 (같으면 그 기록을 먼저 낸 사람이 앞섬)
 // - 막다른 구석일수록 물고기가 많아서, 욕심내면 갇힘. 판은 모두 같고 학생마다 뒤집어 보여 줌(4가지)
-import { rng, shuffle } from '../rng.js';
+import { rng } from '../rng.js';
 
-export const ROWS = 7, COLS = 7, HOLES = 8; // 육각 칸: 짝수 줄 7칸, 홀수 줄 6칸(반 칸 밀림)
+export const ROWS = 7, COLS = 11, HOLES = 24; // 육각 칸: 짝수 줄 11칸, 홀수 줄 10칸(반 칸 밀림) · 빈 바다 수(가운데에 많이)
 const id = (r, c) => r * COLS + c, wide = (r) => COLS - (r % 2);
 const inside = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < wide(r);
 export function around(i) {
@@ -15,14 +15,16 @@ export function makeIce(seed) {
   const r = rng(seed), all = []; for (let a = 0; a < ROWS; a++) for (let b = 0; b < wide(a); b++) all.push(id(a, b));
   for (;;) {
     const fish = Array(ROWS * COLS).fill(-1); all.forEach((i) => { fish[i] = 1; });
-    for (const i of shuffle(r, [...all]).slice(0, HOLES)) fish[i] = -1;
+    const mid = (i) => { const a = i / COLS | 0, b = i % COLS; return a > 0 && a < ROWS - 1 && b > 0 && b < wide(a) - 1; };
+    for (const i of all.map((i) => [r() * (mid(i) ? 1 : 1.9), i]).sort((a, b) => a[0] - b[0]).slice(0, HOLES)) fish[i[1]] = -1;
     const live = all.filter((i) => fish[i] > 0), deg = (i) => around(i).filter((j) => fish[j] >= 0).length;
+    const off = (i) => Math.abs((i / COLS | 0) - 3) + Math.abs(i % COLS - 5);
     const seen = new Set([live[0]]), q = [live[0]]; for (const i of q) for (const j of around(i)) if (fish[j] >= 0 && !seen.has(j)) { seen.add(j); q.push(j); }
     if (seen.size !== live.length) continue; // 모두 이어진 판만
-    const start = live.filter((i) => deg(i) >= 4).sort((a, b) => Math.abs(a - id(3, 3)) - Math.abs(b - id(3, 3)))[0]; if (start == null) continue;
+    const start = live.filter((i) => deg(i) >= 3).sort((a, b) => off(a) - off(b))[0]; if (start == null) continue;
     // 길이 적은 구석일수록 물고기가 많게
     const rank = live.filter((i) => i !== start).map((i) => [deg(i) + r() * 3.4, i]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
-    rank.forEach((i, k) => { fish[i] = k < 10 ? 3 : k < 22 ? 2 : 1; }); fish[start] = 0;
+    rank.forEach((i, k) => { fish[i] = k < 13 ? 3 : k < 29 ? 2 : 1; }); fish[start] = 0;
     return { fish, start, total: fish.reduce((a, b) => a + Math.max(0, b), 0) };
   }
 }
@@ -41,16 +43,23 @@ export default function create(stage, ctx) {
   if (!sv) sv = { flip: Math.floor(Math.random() * 4), best: 0, at: 0, path: [ice.start] };
   const save = () => { try { KEY && localStorage.setItem(KEY, JSON.stringify(sv)); } catch {} };
   const WX = COLS * U, HY = (ROWS - 1) * V + U * 1.155;
-  const pos = (i) => { const r = i / COLS | 0; let x = (i % COLS + 0.5 + (r % 2) * 0.5) * U, y = r * V + U * 0.577; if (sv.flip & 1) x = WX - x; if (sv.flip & 2) y = HY - y; return [x, y]; };
-  const hex = (k) => [...Array(6).keys()].map((q) => { const a = Math.PI / 6 + q * Math.PI / 3; return `${(Math.cos(a) * U * k).toFixed(1)},${(Math.sin(a) * U * k).toFixed(1)}`; }).join(' ');
+  const tall = matchMedia('(orientation: portrait)'); let rot = tall.matches; // 세로 화면에서는 판도 세로로
+  const pos = (i) => { const r = i / COLS | 0; let x = (i % COLS + 0.5 + (r % 2) * 0.5) * U, y = r * V + U * 0.577; if (sv.flip & 1) x = WX - x; if (sv.flip & 2) y = HY - y; return rot ? [y, x] : [x, y]; };
+  const hex = (k) => [...Array(6).keys()].map((q) => { const a = (rot ? 0 : Math.PI / 6) + q * Math.PI / 3; return `${(Math.cos(a) * U * k).toFixed(1)},${(Math.sin(a) * U * k).toFixed(1)}`; }).join(' ');
   let active = false, stuck = false, tid = 0;
 
   stage.classList.add('g-peng');
   stage.innerHTML = `<div class="pg-side"><div class="pg-box now">이번 판 <b>0</b></div><div class="pg-box best">최고 기록 <b>0</b></div><button type="button" class="btn small gold pg-again">↩ 처음부터</button></div>
-    <div class="pg-board"><svg viewBox="-6 -14 ${WX + 12} ${HY + 30}">${ice.fish.map((n, i) => { if (n < 0) return ''; const [x, y] = pos(i);
+    <div class="pg-board"><svg></svg><div class="pg-msg"></div></div>`;
+  const $ = (x) => stage.querySelector(x), msg = $('.pg-msg'); let me, tiles;
+  function build() {
+    const svg = $('svg'), [w, h] = rot ? [HY, WX] : [WX, HY]; svg.setAttribute('viewBox', `-6 -14 ${w + 12} ${h + 30}`);
+    svg.innerHTML = `${ice.fish.map((n, i) => { if (n < 0) return ''; const [x, y] = pos(i);
       const f = n === 1 ? FISH(1, 1, 1.05, '#F6C85F') : n === 2 ? FISH(-1, -8, 0.95, '#F2A33C') + FISH(3, 9, 0.95, '#F2A33C') : n === 3 ? FISH(1, -14, 0.85, '#E9765F') + FISH(-3, 0, 0.85, '#E9765F') + FISH(4, 13, 0.85, '#E9765F') : '';
-      return `<g class="pg-tile" data-i="${i}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g class="pg-in"><polygon points="${hex(0.53)}" transform="translate(0 6)" fill="#8FC3DD" stroke="${LINE}" stroke-width="3" stroke-linejoin="round"/><polygon class="top" points="${hex(0.53)}" stroke="${LINE}" stroke-width="3" stroke-linejoin="round"/><g class="pg-fish">${f}</g></g></g>`; }).join('')}<g class="pg-me"><g class="pg-bob">${PENGUIN}</g></g></svg><div class="pg-msg"></div></div>`;
-  const $ = (x) => stage.querySelector(x), me = $('.pg-me'), msg = $('.pg-msg'), tiles = new Map([...stage.querySelectorAll('.pg-tile')].map((g) => [Number(g.dataset.i), g]));
+      return `<g class="pg-tile" data-i="${i}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g class="pg-in"><polygon points="${hex(0.53)}" transform="translate(0 6)" fill="#8FC3DD" stroke="${LINE}" stroke-width="3" stroke-linejoin="round"/><polygon class="top" points="${hex(0.53)}" stroke="${LINE}" stroke-width="3" stroke-linejoin="round"/><g class="pg-fish">${f}</g></g></g>`; }).join('')}<g class="pg-me"><g class="pg-bob">${PENGUIN}</g></g>`;
+    me = $('.pg-me'); tiles = new Map([...stage.querySelectorAll('.pg-tile')].map((g) => [Number(g.dataset.i), g]));
+  }
+  build();
   const cur = () => sv.path[sv.path.length - 1], sum = () => sv.path.reduce((a, i) => a + ice.fish[i], 0);
   const next = () => around(cur()).filter((i) => ice.fish[i] >= 0 && !sv.path.includes(i));
 
@@ -74,12 +83,13 @@ export default function create(stage, ctx) {
   }
   $('.pg-again').onclick = again;
   $('svg').addEventListener('pointerdown', (e) => { const g = e.target.closest('.pg-tile'); if (g) { e.preventDefault(); go(Number(g.dataset.i)); } });
+  const onTurn = () => { rot = tall.matches; build(); draw(); }; tall.addEventListener('change', onTurn);
   stage.classList.add('reset'); draw(); tid = setTimeout(() => stage.classList.remove('reset'), 60);
   window.__peng = { ice, sv, next, around };
   return {
     start() { active = true; save(); if (sv.best === ice.total) ctx.finish(result()); },
     snapshot: result,
     stop() { active = false; },
-    destroy() { clearTimeout(tid); },
+    destroy() { clearTimeout(tid); tall.removeEventListener('change', onTurn); },
   };
 }
