@@ -808,6 +808,7 @@
 .pg-msg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.8); display: grid; justify-items: center; gap: 8px; padding: 14px 28px; border: 4px solid #4A3222; border-radius: 24px; background: #FFF6DF; box-shadow: 0 6px 0 #4A3222; font-size: clamp(18px, 3.4vh, 28px); white-space: nowrap; opacity: 0; pointer-events: none; }
 .pg-msg b { font-weight: inherit; font-size: 1.25em; color: #C2493E; }
 .pg-msg.on { opacity: 1; transform: translate(-50%, -50%); pointer-events: auto; transition: opacity .25s .35s, transform .25s .35s; }
+@media (orientation: landscape) and (max-height: 460px) { .g-peng { gap: 6px; padding: 2px 8px; } .pg-box { padding: 3px 8px; border-width: 3px; font-size: 14px; } .pg-again { font-size: 14px; padding: 5px 8px; } }
 @media (orientation: portrait) {
   .g-peng { flex-direction: column; } .pg-side { flex-direction: row; align-items: center; justify-content: center; }
   .pg-side { gap: 8px; } .pg-again { font-size: 16px; padding: 6px 12px; } .pg-box { padding: 4px 10px; } .pg-box b { display: inline; font-size: 1.3em; } .pg-board { width: 100%; height: auto; min-height: 0; }

@@ -1,9 +1,9 @@
 // 🐧 펭귄 얼음판: 이웃한 얼음 칸으로 한 칸씩. 떠난 칸은 가라앉음. 갇히기 전에 물고기를 많이 모으기
 // - 제한 시간 동안 같은 판을 몇 번이고 다시 할 수 있고, 가장 많이 모은 기록이 점수 (같으면 그 기록을 먼저 낸 사람이 앞섬)
 // - 막다른 구석일수록 물고기가 많아서, 욕심내면 갇힘. 판은 모두 같고 학생마다 뒤집어 보여 줌(4가지)
-import { rng } from '../rng.js';
+import { rng, shuffle } from '../rng.js';
 
-export const ROWS = 7, COLS = 11, HOLES = 24; // 육각 칸: 짝수 줄 11칸, 홀수 줄 10칸(반 칸 밀림) · 빈 바다 수(가운데에 많이)
+export const ROWS = 9, COLS = 13, HOLES = 34, PAIRS = 6; // 육각 칸: 짝수 줄 13칸, 홀수 줄 12칸(반 칸 밀림) · 빈 바다 칸 수, 그중 두 칸짜리 수
 const id = (r, c) => r * COLS + c, wide = (r) => COLS - (r % 2);
 const inside = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < wide(r);
 export function around(i) {
@@ -15,16 +15,22 @@ export function makeIce(seed) {
   const r = rng(seed), all = []; for (let a = 0; a < ROWS; a++) for (let b = 0; b < wide(a); b++) all.push(id(a, b));
   for (;;) {
     const fish = Array(ROWS * COLS).fill(-1); all.forEach((i) => { fish[i] = 1; });
-    const mid = (i) => { const a = i / COLS | 0, b = i % COLS; return a > 0 && a < ROWS - 1 && b > 0 && b < wide(a) - 1; };
-    for (const i of all.map((i) => [r() * (mid(i) ? 1 : 1.9), i]).sort((a, b) => a[0] - b[0]).slice(0, HOLES)) fish[i[1]] = -1;
+    // 빈 바다: 한 칸씩 띄엄띄엄, 가끔 두 칸짜리. 세 칸 이상 붙지 않게
+    let left = HOLES, pairs = PAIRS;
+    for (const i of shuffle(r, [...all])) {
+      if (!left) break; const near = around(i).filter((j) => fish[j] < 0);
+      if (!near.length) { fish[i] = -1; left--; }
+      else if (near.length === 1 && pairs && r() < 0.25 && !around(near[0]).some((j) => fish[j] < 0)) { fish[i] = -1; left--; pairs--; }
+    }
+    if (left) continue;
     const live = all.filter((i) => fish[i] > 0), deg = (i) => around(i).filter((j) => fish[j] >= 0).length;
-    const off = (i) => Math.abs((i / COLS | 0) - 3) + Math.abs(i % COLS - 5);
+    const off = (i) => Math.abs((i / COLS | 0) - 4) + Math.abs(i % COLS - 6);
     const seen = new Set([live[0]]), q = [live[0]]; for (const i of q) for (const j of around(i)) if (fish[j] >= 0 && !seen.has(j)) { seen.add(j); q.push(j); }
     if (seen.size !== live.length) continue; // 모두 이어진 판만
     const start = live.filter((i) => deg(i) >= 3).sort((a, b) => off(a) - off(b))[0]; if (start == null) continue;
     // 길이 적은 구석일수록 물고기가 많게
     const rank = live.filter((i) => i !== start).map((i) => [deg(i) + r() * 3.4, i]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
-    rank.forEach((i, k) => { fish[i] = k < 13 ? 3 : k < 29 ? 2 : 1; }); fish[start] = 0;
+    rank.forEach((i, k) => { fish[i] = k < 20 ? 3 : k < 46 ? 2 : 1; }); fish[start] = 0;
     return { fish, start, total: fish.reduce((a, b) => a + Math.max(0, b), 0) };
   }
 }
