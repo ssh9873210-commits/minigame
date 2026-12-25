@@ -26,6 +26,9 @@ const HONEY_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><pat
 // 등불 켜기: 불 켜진 등불
 const LAMP_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="35" r="27" fill="#FFE08A" opacity=".65"/><path d="M32 2v8" stroke="#4A3222" stroke-width="3"/><rect x="20" y="9" width="24" height="8" rx="3" fill="#A56B3F" stroke="#4A3222" stroke-width="3"/><path d="M19 17h26q9 16 0 33H19q-9-17 0-33z" fill="#FFB545" stroke="#4A3222" stroke-width="3"/><path d="M32 24c6 7 8 11 8 15a8 8 0 0 1-16 0c0-4 4-7 8-15z" fill="#FFF3B8" stroke="#E07A38" stroke-width="2"/><rect x="18" y="50" width="28" height="7" rx="3" fill="#A56B3F" stroke="#4A3222" stroke-width="3"/></svg>';
 
+// 연못 건너기: 통나무를 밟고 뛰는 곰
+const POND_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="51" rx="30" ry="12" fill="#8CC4E0" stroke="#4A3222" stroke-width="3"/><rect x="9" y="42" width="46" height="13" rx="6.5" fill="#B97F4B" stroke="#4A3222" stroke-width="3"/><ellipse cx="49" cy="48.5" rx="3.5" ry="5" fill="#EBC795" stroke="#4A3222" stroke-width="2"/><image href="img/stair_jr.png" x="9" y="0" width="38" height="46" preserveAspectRatio="xMidYMax meet"/></svg>';
+
 export const GAMES = [
   { id: 'spot', title: '틀린 그림 찾기', emoji: '🔍', limitMs: 120000, rank: 'score',
     countPts: [[10, 5], [9, 4], [7, 3], [5, 2]], noRank: true, // 찾은 개수로 점수 (등수 없이 점수만 표시)
@@ -87,6 +90,8 @@ export const GAMES = [
     rules: ['50점부터 25점까지 꿀단지 6개 중 하나를 몰래 골라요.', '같은 단지를 고른 친구끼리 점수를 똑같이 나눠 가져요.\n(소수는 버려요)', '15초 안에 못 고르면 그 라운드는 0점!', '5라운드 점수를 모두 더해서 순위를 정해요. 🍯'] },
   { id: 'lamp', title: '등불 켜기', emoji: LAMP_ICON, limitMs: 90000, rank: 'clearTime', failZero: true,
     rules: ['스위치 6개는 저마다 정해진 등불 2~3개를 바꿔요.\n켜진 등불은 꺼지고, 꺼진 등불은 켜져요!', '어떤 스위치가 어떤 등불을 바꾸는지\n눌러 보면서 잘 기억하세요.', '같은 스위치를 두 번 누르면 원래대로 돌아와요.', '등불 6개를 모두 밝히면 성공!\n빨리 성공할수록 높은 순위, 제한 시간은 1분 30초!'] },
+  { id: 'pond', title: '연못 건너기', emoji: POND_ICON, limitMs: 90000, rank: 'score',
+    rules: ['▲ 버튼으로 앞으로, ◀ ▶ 버튼으로 옆으로 폴짝!\n(방향키도 돼요)', '떠다니는 통나무와 얼음을 밟고 연못을 건너요.\n금 간 얼음은 오래 서 있으면 가라앉아요!', '물에 빠지면 마지막 눈밭에서 다시 시작해요.\n가장 멀리 간 기록은 그대로 남아요.', '멀리 갈수록 높은 순위, 제한 시간은 1분 30초!'] },
 ];
 
 // 괄호 속 짧은 말은 한 줄에 붙여 보여주기 (줄바꿈 방지 공백). 규칙 속 \n = 줄바꿈

@@ -726,3 +726,16 @@
   .lp-key { --k: 24px; }
   .lp-reset { padding: 2px 14px; }
 }
+
+/* 연못 건너기 */
+.g-pond { position: relative; overflow: hidden; display: flex; flex-direction: column; background: #EEF5F8; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.g-pond canvas.game { display: block; flex: none; touch-action: none; }
+.pd-tip { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); padding: 6px 18px; border-radius: 999px; background: rgba(74,50,34,.85); color: #FFF6DF; font-size: clamp(15px, 2.2vw, 22px); white-space: nowrap; transition: opacity .3s; pointer-events: none; }
+.pd-tip.off { opacity: 0; }
+.pd-btns { flex: none; display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: 10px; padding: 8px 12px 14px; }
+.pd-btns button { font: inherit; font-size: clamp(26px, 5vw, 40px); height: clamp(56px, 11vh, 92px); color: #4A3222; border: 4px solid #4A3222; border-radius: 22px; background: #FFF6DF; box-shadow: 0 6px 0 #4A3222; cursor: pointer; touch-action: manipulation; }
+.pd-btns button[data-d="u"] { background: #F6C85F; }
+.pd-btns button:active { transform: translateY(4px); box-shadow: 0 2px 0 #4A3222; }
+.g-pond.wide .pd-btns { position: absolute; left: 0; right: 0; bottom: 0; display: flex; padding: 0 16px 18px; pointer-events: none; }
+.g-pond.wide .pd-btns button { pointer-events: auto; width: clamp(60px, 8vw, 100px); height: clamp(64px, 16vh, 110px); }
+.g-pond.wide .pd-btns button[data-d="u"] { order: 3; margin-left: auto; width: clamp(110px, 14vw, 180px); }

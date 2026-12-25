@@ -27,6 +27,7 @@ const loaders = {
   fly: () => import('./games/fly.js'),
   honey: () => import('./games/honey.js'),
   lamp: () => import('./games/lamp.js'),
+  pond: () => import('./games/pond.js'),
 };
 
 /** 한 라운드 실행: 카운트다운 → 게임 → (완료/시간종료) → onSubmit({score, cleared, time_ms}) */
@@ -107,6 +108,7 @@ export function recordText(def, r) {
   if (def.hideAnswers) return `표시 <b>${(r.marks || []).length}</b>곳 제출 · ${fmtTime(r.time_ms)}`;
   if (def.rank === 'scoreTime') return `정답 <b>${r.score}</b>개 · ${fmtTime(r.time_ms)}`;
   if (def.id === 'stairs') return `<b>${r.score}</b>계단`;
+  if (def.id === 'pond') return `가장 멀리 <b>${r.score}줄</b>`;
   if (def.id === 'fly') return `<b>${r.score}m</b> 날았어요`;
   if (def.id === 'fire' || def.id === 'balloon' || def.id === 'toast' || def.id === 'bear') return `<b>${r.score}</b>점`;
   if (def.id === 'honey') return `꿀 <b>${r.score}점</b>을 모았어요`;
