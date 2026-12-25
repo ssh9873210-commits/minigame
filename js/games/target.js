@@ -8,7 +8,7 @@ import { GAMES } from './index.js';
 import { pickSender } from './honey.js';
 
 export const TEAMS = [{ n: '빨강 팀', c: 'r', e: '🍓' }, { n: '노랑 팀', c: 'y', e: '🍋' }, { n: '초록 팀', c: 'g', e: '🥝' }, { n: '파랑 팀', c: 'b', e: '🫐' }];
-export const T_ROUNDS = 3, T_PICK_MS = 20000, WIN_PTS = 2;
+export const T_ROUNDS = 3, T_PICK_MS = 15000, WIN_PTS = 2;
 const PER = [[6, 8], [10, 12.5], [14, 17]]; // 라운드마다 한 사람 몫(목표 ÷ 인원)의 범위
 
 /** 학생을 네 팀으로 나눔. 이미 팀이 있는 학생은 그대로, 새 학생은 인원이 가장 적은 팀으로 */
@@ -68,7 +68,7 @@ function board(stage, onPick) {
     team(t, names) {
       stage.classList.remove('shut');
       el(`<div class="tg-big ${TEAMS[t].c}"><span>${TEAMS[t].e}</span>나는 ${TEAMS[t].n}!</div><div class="tg-names">${names.map((n) => `<i>${esc(n)}</i>`).join('')}</div>
-        <div class="tg-foot"><span class="hn-msg">🤫 이제부터 말하거나 신호를 보내면 안 돼요</span></div>`);
+        <div class="tg-foot"><span class="hn-msg">우리 팀 친구들을 확인해요! 곧 시작해요 🤝</span></div>`);
     },
     round(tg, t, size, j) {
       stage.classList.remove('shut');
@@ -135,7 +135,7 @@ export function liveTarget(root, { me, round, B, sfx }) {
 }
 
 // ---------- 미리보기 전용: 가짜 친구 31명 ----------
-const D_TEAM = 4000, D_PICK = 12000, D_SHOW = 6000, D_LEN = D_PICK + D_SHOW;
+const D_TEAM = 4000, D_PICK = T_PICK_MS, D_SHOW = 6000, D_LEN = D_PICK + D_SHOW;
 export const T_DEMO_MS = D_TEAM + T_ROUNDS * D_LEN;
 export default function create(stage, ctx) {
   const r = rng(ctx.seed), names = ['나', ...Array.from({ length: 31 }, (_, i) => `친구${i + 1}`)];

@@ -410,7 +410,7 @@ function drawTargetBox() {
   }
   const names = (t) => Object.values(state.tt || {}).filter((x) => x[0] === t).map((x) => `<i>${esc(x[1])}</i>`).join('');
   box.innerHTML = (tg.n ? `<div class="vl-head">목표 <b>${tg.T}</b> · ${tg.res.win.map((t) => TEAMS[t].n).join(', ')} +${WIN_PTS}점! 🎉</div>${teamsHTML(tg)}`
-    : `<div class="vl-head">우리 팀을 확인해요! 🤫 시작하면 말하거나 신호를 보내면 안 돼요</div><div class="tg-res">${TEAMS.map((x, t) => `<div class="tg-team ${x.c}"><span class="tg-tn">${x.e} ${x.n}</span><span class="tg-chips nm">${names(t)}</span></div>`).join('')}</div>`)
+    : `<div class="vl-head">우리 팀을 확인해요! 🤝</div><div class="tg-res">${TEAMS.map((x, t) => `<div class="tg-team ${x.c}"><span class="tg-tn">${x.e} ${x.n}</span><span class="tg-chips nm">${names(t)}</span></div>`).join('')}</div>`)
     + `<div class="row vl-btns"><button class="btn green" id="tgNext">${last ? '🏁 최종 결과 보기' : `▶ ${tg.n + 1}라운드 시작`}</button></div>`;
   if (tg.n) sfx.bells();
   $('tgNext').onclick = async () => {
