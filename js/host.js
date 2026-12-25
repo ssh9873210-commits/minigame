@@ -334,9 +334,8 @@ function drawHoneyBox() {
       <div class="vl-foot">🤫 같은 단지를 고르면 점수를 나눠 가져요</div>`;
     return;
   }
-  const top = players.map((p) => [p.nickname, ((state.hsc || {})[p.id] || [0])[0]]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5);
-  box.innerHTML = `<div class="vl-head">라운드 <b>${hy.n}</b> 끝! 받은 점수는 각자 화면에서 확인해요 🍯</div>
-    <ol class="hh-top">${top.map(([n, t]) => `<li>${top.findIndex((x) => x[1] === t) + 1}등<span>${esc(n)}</span><b>${t}점</b></li>`).join('')}</ol>
+  // 중간 순위는 보여 주지 않음: 발표는 5라운드가 끝난 뒤 최종 결과에서 한 번에
+  box.innerHTML = `<div class="vt-live-msg">🍯 라운드 ${hy.n} 끝!<br>받은 점수는 각자 화면에서 확인해요<br><small>${last ? '이제 최종 순위를 발표할게요 🥁' : '순위는 마지막에 발표해요 🤫'}</small></div>
     <div class="row vl-btns"><button class="btn green" id="hNext">${last ? '🏁 최종 결과 보기' : '▶ 다음 라운드'}</button></div>`;
   sfx.bells();
   $('hNext').onclick = async () => {

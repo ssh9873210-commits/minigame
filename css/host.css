@@ -91,7 +91,4 @@
 .hh-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .hh-jar { display: flex; flex-direction: column; align-items: center; padding: 14px 4px 8px; border-radius: 22px; border: 4px solid #4A3222; background: #FFF6DF; box-shadow: 0 6px 0 #4A3222; font-size: clamp(18px, 2.2vw, 26px); }
 .hh-jar .hn-svg { width: 90%; }
-.hh-top { list-style: none; margin: 0 auto; padding: 0; width: min(560px, 100%); display: grid; gap: 8px; }
-.hh-top li { display: flex; align-items: center; gap: 14px; padding: 5px 20px; border-radius: 18px; border: 4px solid #4A3222; background: #FFF6DF; box-shadow: 0 4px 0 #4A3222; font-size: clamp(18px, 2.2vw, 26px); }
-.hh-top li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hh-top li b { font-weight: normal; color: #C9604E; }
+.vt-live-msg small { font-size: .75em; color: #C9604E; }
