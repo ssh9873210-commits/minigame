@@ -28,6 +28,7 @@ const loaders = {
   honey: () => import('./games/honey.js'),
   lamp: () => import('./games/lamp.js'),
   pond: () => import('./games/pond.js'),
+  cave: () => import('./games/cave.js'),
 };
 
 /** 한 라운드 실행: 카운트다운 → 게임 → (완료/시간종료) → onSubmit({score, cleared, time_ms}) */
