@@ -1,9 +1,9 @@
-// 🍯 거짓말쟁이 곰: 곰들이 한마디씩 하는데 딱 한 마리만 거짓말. 말을 비교해 꿀을 훔친 곰 찾기 (4라운드)
+// 🍯 거짓말쟁이 곰: 곰들이 한마디씩 하는데 딱 한 마리만 거짓말. 말을 비교해 꿀을 훔친 곰 찾기 (3라운드)
 // - 틀리면 그 라운드를 새 문제로 다시. 정답을 보여 주며 쉬는데, 틀릴수록 더 오래 쉬어서 찍기가 불리함
 // - 문제는 모두 같고, 곰의 색깔과 자리는 학생마다 섞음 (옆 사람 답을 그대로 고를 수 없게)
 import { rng, shuffle } from '../rng.js';
 
-export const COUNT = [3, 4, 4, 5]; // 라운드마다 곰 수
+export const COUNT = [4, 4, 5]; // 라운드마다 곰 수
 export const wrongMs = (k) => Math.min(9000, 1000 + 2000 * k); // k번째 틀렸을 때 쉬는 시간: 3초·5초·7초·9초…
 export const RIGHT = 1300, POP = 380; // 맞힌 뒤 쉬는 시간 · 말풍선이 하나씩 나오는 간격(ms)
 const BEARS = [['빨강곰', 'w20', '#E0584F'], ['노랑곰', 'w19', '#E2A712'], ['파랑곰', 'w23', '#3F7FC4'], ['초록곰', 'w15', '#3E8A52'], ['보라곰', 'w21', '#8A5BC2']];
@@ -24,11 +24,11 @@ export function obvious({ say, thief }) {
   return v.every((x, i) => i === thief || x < v[thief]);
 }
 export function makeCase(r, round) {
-  const tricky = round > 0 && r() < 0.6; // 뻔하지 않은 문제를 섞음
-  const n = COUNT[round], pool = round === 0 ? ['self', 'did', 'not'] : round === 1 ? ['self', 'did', 'not', 'or', 'nor'] : ['did', 'not', 'or', 'nor', 'self'];
+  const tricky = r() < 0.6; // 뻔하지 않은 문제를 섞음
+  const n = COUNT[round], pool = ['self', 'did', 'not', 'or', 'nor'];
   for (;;) {
     const same = r() < 0.4, t = Math.floor(r() * n); let l = t; while (!same && l === t) l = Math.floor(r() * n);
-    const say = [], used = new Set(), cnt = {}, meta = round >= 2 ? Math.floor(r() * n) : -1;
+    const say = [], used = new Set(), cnt = {}, meta = round >= 1 ? Math.floor(r() * n) : -1;
     for (let i = 0; i < n; i++) {
       let ok = null;
       for (let z = 0; z < 40 && !ok; z++) {

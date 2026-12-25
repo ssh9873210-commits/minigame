@@ -108,7 +108,7 @@ async function start({ root, gameIdx, seed, storeKey, onSubmit, preview = false,
 export function recordText(def, r) {
   if (def.id === 'cube') return r.score > 0 ? `내 답 <b>${r.score}</b>개 · ${fmtTime(r.time_ms)}` : '시간 안에 제출하지 못했어요';
   if (def.hideAnswers) return `표시 <b>${(r.marks || []).length}</b>곳 제출 · ${fmtTime(r.time_ms)}`;
-  if (def.id === 'liar') return r.cleared ? `4라운드 모두 성공! <b>${fmtTime(r.time_ms)}</b>` : `<b>${r.score}라운드</b> 성공`;
+  if (def.id === 'liar') return r.cleared ? `3라운드 모두 성공! <b>${fmtTime(r.time_ms)}</b>` : `<b>${r.score}라운드</b> 성공`;
   if (def.rank === 'scoreTime') return `정답 <b>${r.score}</b>개 · ${fmtTime(r.time_ms)}`;
   if (def.id === 'stairs') return `<b>${r.score}</b>계단`;
   if (def.id === 'pond') return `가장 멀리 <b>${r.score}줄</b>`;
