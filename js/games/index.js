@@ -23,9 +23,6 @@ const PAIR_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true">' + [
 // 꿀단지 나누기: 꿀이 흐르는 단지
 const HONEY_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><path d="M13 20C4 29 4 51 14 59q18 5 36 0c10-8 10-30 1-39z" fill="#E9A23B" stroke="#4A3222" stroke-width="3"/><path d="M12 20h41v4c-2 0-3 7-6 7s-2-4-5-4-2 10-5 10-3-9-6-9-3 5-6 5-2-6-5-6-2 3-4 3-3-5-4-5z" fill="#FFD562" stroke="#4A3222" stroke-width="2"/><rect x="9" y="9" width="46" height="12" rx="6" fill="#F6C85F" stroke="#4A3222" stroke-width="3"/><path d="M32 54c-5-3.5-8-6-8-9 0-2.2 1.7-3.7 3.7-3.7 1.8 0 3.3 1 4.3 2.8 1-1.8 2.5-2.8 4.3-2.8 2 0 3.7 1.5 3.7 3.7 0 3-3 5.5-8 9z" fill="#FFF6DF" stroke="#4A3222" stroke-width="1.8"/></svg>';
 
-// 합체! 목표 숫자: 네 팀 색 조각이 모인 과녁
-const TARGET_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><g stroke="#4A3222" stroke-width="3" stroke-linejoin="round"><path d="M32 32V4A28 28 0 0 0 4 32z" fill="#EE8B7E"/><path d="M32 32h28A28 28 0 0 0 32 4z" fill="#F6CF66"/><path d="M32 32v28a28 28 0 0 0 28-28z" fill="#8FBCE0"/><path d="M32 32H4a28 28 0 0 0 28 28z" fill="#A5C878"/><circle cx="32" cy="32" r="14" fill="#FFF6DF"/></g><path d="M32 25v14M25 32h14" stroke="#C9604E" stroke-width="5" stroke-linecap="round"/></svg>';
-
 export const GAMES = [
   { id: 'spot', title: '틀린 그림 찾기', emoji: '🔍', limitMs: 120000, rank: 'score',
     countPts: [[10, 5], [9, 4], [7, 3], [5, 2]], noRank: true, // 찾은 개수로 점수 (등수 없이 점수만 표시)
@@ -85,9 +82,6 @@ export const GAMES = [
   // 선생님이 라운드를 넘기며 진행 (limitMs 는 미리보기용: 5라운드 × 14초)
   { id: 'honey', title: '꿀단지 나누기', emoji: HONEY_ICON, limitMs: 71000, rank: 'score', limText: '5라운드 · 약 2분',
     rules: ['50점부터 25점까지 꿀단지 6개 중 하나를 몰래 골라요.', '같은 단지를 고른 친구끼리 점수를 똑같이 나눠 가져요.\n(소수는 버려요)', '15초 안에 못 고르면 그 라운드는 0점!', '5라운드 점수를 모두 더해서 순위를 정해요. 🍯'] },
-  // 팀 게임: 라운드마다 목표에 가장 가까운 팀 모두 +2점 (순위 없음, limitMs 는 미리보기용)
-  { id: 'target', title: '합체! 목표 숫자', emoji: TARGET_ICON, limitMs: 70000, rank: 'score', noRank: true, limText: '팀 게임 · 3라운드 · 약 2분',
-    rules: ['네 팀으로 자동으로 나뉘어요. 내 팀을 확인하세요!', '목표 숫자가 나오면 숫자 카드 6장 중 하나를 몰래 골라요.\n시간은 15초, 못 고르면 카드가 자동으로 나가요.', '우리 팀이 고른 숫자를 모두 더해서\n목표에 가장 가까운 팀만 +2점!', '라운드는 3번! 이길 때마다 +2점씩 쌓여요.'] },
 ];
 
 // 괄호 속 짧은 말은 한 줄에 붙여 보여주기 (줄바꿈 방지 공백). 규칙 속 \n = 줄바꿈

@@ -1,6 +1,5 @@
 import { getBackend } from './backend.js';
 import { JARS, ROUNDS, PICK_MS, jarSVG, settle } from './games/honey.js';
-import { TEAMS, T_ROUNDS, T_PICK_MS, WIN_PTS, assignTeams, teamSizes, makeRound, settleTeams, teamsHTML } from './games/target.js';
 import { startSnow, toggleMute, isMuted, sfx, confetti, esc, ask, notice, choose } from './fx.js';
 import { bearDataURL } from './bear.js';
 import { GAMES, gameDef, ruleHTML, rulesListHTML, SPOT_TYPES } from './games/index.js';
@@ -151,13 +150,8 @@ $('startGame').onclick = async () => {
     if (players.length < 2) { $('startGame').disabled = false; notice('참가자가 2명 이상 있어야 해요', '학생들이 들어온 뒤에 시작해요.', { icon: '🎯' }); return; }
     extra = { rp: players.map((p) => ({ id: p.id, n: p.nickname })), rlT0: Date.now() + 2000 };
   }
-  if (GAMES[state.game].id === 'target') { // 먼저 팀만 발표하고(n: 0), 선생님이 누르면 1라운드 시작
-    players = await B.listPlayers(code);
-    if (players.length < TEAMS.length) { $('startGame').disabled = false; notice('참가자가 4명 이상 있어야 해요', '네 팀으로 나누어 하는 게임이에요.', { icon: '🤝' }); return; }
-    extra = { tg: { n: 0 }, tt: assignTeams(players), tsc: {} };
-  }
   if (GAMES[state.game].id === 'honey') extra = { hy: { n: 1, sentAt: Date.now() }, hsc: {} };
-  await setState({ phase: 'playing', round: (state.round || 0) + 1, hy: null, hsc: null, tg: null, tt: null, tsc: null, seed: Math.floor(Math.random() * 1e9), startedAt: Date.now(), vq: null, vn: 0, vscore: {}, ...extra });
+  await setState({ phase: 'playing', round: (state.round || 0) + 1, hy: null, hsc: null, seed: Math.floor(Math.random() * 1e9), startedAt: Date.now(), vq: null, vn: 0, vscore: {}, ...extra });
   $('startGame').disabled = false;
   sfx.go();
 };
@@ -167,13 +161,12 @@ function renderPlaying() {
   const g = gameDef(state.game, state.fast, state.sv);
   $('playTitle').innerHTML = `${g.emoji} ${g.title}`;
   $('statLabel').textContent = g.failZero && !g.hideAnswers ? '성공' : '제출'; // 큐브 세기는 진행 중에 정답 수를 숨김
-  const isVote = g.id === 'vote', isRl = g.id === 'roulette', isHoney = g.id === 'honey', isTarget = g.id === 'target';
-  $('liveList').hidden = isVote || isRl || isHoney || isTarget; targetBox().hidden = !isTarget; voteBox().hidden = !isVote; honeyBox().hidden = !isHoney; $('endNow').hidden = isVote || isRl || isHoney || isTarget;
+  const isVote = g.id === 'vote', isRl = g.id === 'roulette', isHoney = g.id === 'honey';
+  $('liveList').hidden = isVote || isRl || isHoney; voteBox().hidden = !isVote; honeyBox().hidden = !isHoney; $('endNow').hidden = isVote || isRl || isHoney;
   document.querySelector('#playing .play-stats').hidden = isRl; rlBox().hidden = !isRl;
   if (isVote) return renderVoteHost();
   if (isRl) return renderRouletteHost();
   if (isHoney) return renderHoneyHost();
-  if (isTarget) return renderTargetHost();
   renderLive(); show('playing');
   const tick = () => {
     const el = performance.now() - playStart - COUNTDOWN_MS;
@@ -371,86 +364,6 @@ async function endHoney() { // 5라운드 합계를 기록으로 바꿔 다른 �
   results = new Map(Object.entries(state.hsc || {}).map(([id, [t]]) => [id, { player_id: id, score: t, cleared: t > 0, time_ms: 0 }]));
   await finalize();
   if (state.phase === 'playing') render(); // 실패하면 버튼을 다시 살림
-}
-
-// ---------- 합체! 목표 숫자: 네 팀 합계가 목표에 가장 가까운 팀 +2점 ----------
-// state.tt = { 학생id: [팀, 이름] }, state.tg = { n, sentAt, T, cards, res? }, state.tsc = { 학생id: 받은 점수 }
-let tgKey = '', tgBusy = false, tgRetry = 0;
-function targetBox() {
-  let el = $('targetLive');
-  if (!el) { el = document.createElement('div'); el.id = 'targetLive'; el.className = 'vt-live tg-host'; $('liveList').before(el); }
-  return el;
-}
-function renderTargetHost() {
-  show('playing'); tgKey = '';
-  const tick = () => {
-    const tg = state.tg;
-    if (tg && tg.n && !tg.res) {
-      const left = T_PICK_MS - (Date.now() - tg.sentAt);
-      $('playTimer').textContent = left > 0 ? `${Math.ceil(left / 1000)}초` : '집계 중';
-      if (left < -HONEY_GRACE && Date.now() > tgRetry) closeTarget();
-    } else $('playTimer').textContent = tg && tg.n ? '결과' : '준비';
-    drawTargetBox();
-    timerRaf = requestAnimationFrame(tick);
-  };
-  tick();
-}
-function drawTargetBox() {
-  const tg = state.tg; if (!tg) return;
-  $('statLabel').textContent = '라운드'; $('playCount').textContent = `${tg.n} / ${T_ROUNDS}`;
-  const k = `${state.round}:${tg.n}:${tg.res ? 1 : 0}`;
-  if (tgKey === k) return; tgKey = k;
-  const box = targetBox(), last = tg.n >= T_ROUNDS;
-  if (tg.n && !tg.res) {
-    const sz = teamSizes(state.tt || {});
-    box.innerHTML = `<div class="tg-goal"><small>팀 합계 목표</small><b>${tg.T}</b></div>
-      <div class="tg-cards">${tg.cards.map((v) => `<div class="tg-card">${v}</div>`).join('')}</div>
-      <div class="tg-sizes">${TEAMS.map((x, t) => (sz[t] ? `<span class="tg-badge ${x.c}">${x.e} ${x.n} · ${sz[t]}명</span>` : '')).join('')}</div>`;
-    return;
-  }
-  const names = (t) => Object.values(state.tt || {}).filter((x) => x[0] === t).map((x) => `<i>${esc(x[1])}</i>`).join('');
-  box.innerHTML = (tg.n ? `<div class="vl-head">목표 <b>${tg.T}</b> · ${tg.res.win.map((t) => TEAMS[t].n).join(', ')} +${WIN_PTS}점! 🎉</div>${teamsHTML(tg)}`
-    : `<div class="vl-head">우리 팀을 확인해요! 🤝</div><div class="tg-res">${TEAMS.map((x, t) => `<div class="tg-team ${x.c}"><span class="tg-tn">${x.e} ${x.n}</span><span class="tg-chips nm">${names(t)}</span></div>`).join('')}</div>`)
-    + `<div class="row vl-btns"><button class="btn green" id="tgNext">${last ? '🏁 최종 결과 보기' : `▶ ${tg.n + 1}라운드 시작`}</button></div>`;
-  if (tg.n) sfx.bells();
-  $('tgNext').onclick = async () => {
-    $('tgNext').disabled = true;
-    if (last) return endTarget();
-    const tt0 = state.tt;
-    try {
-      players = await B.listPlayers(code); // 나간 학생은 빼고, 새로 온 학생은 인원이 적은 팀으로
-      const tt = assignTeams(players, tt0 || {});
-      await setState({ tt, tg: { n: tg.n + 1, sentAt: Date.now(), ...makeRound(tg.n + 1, teamSizes(tt)) } }); sfx.go();
-    } catch (e) { console.error(e); state = { ...state, tg, tt: tt0 }; tgKey = ''; notice('다음 라운드로 넘어가지 못했어요', '잠시 뒤 다시 눌러 주세요.', { icon: '😵' }); }
-  };
-}
-async function closeTarget() {
-  const tg = state.tg, before = state.tsc || {};
-  if (tgBusy || !tg || !tg.n || tg.res) return;
-  tgBusy = true;
-  try {
-    const vs = (await B.listVotes(code, state.round)).filter((v) => v.q === tg.n);
-    const res = settleTeams(tg, state.tt || {}, Object.fromEntries(vs.map((v) => [v.player_id, v.pick])));
-    const tsc = { ...before };
-    for (const [id, [t]] of Object.entries(state.tt || {})) if (res.win.includes(t)) tsc[id] = (tsc[id] || 0) + WIN_PTS;
-    await setState({ tg: { ...tg, res }, tsc });
-  } catch (e) { console.error(e); state = { ...state, tg, tsc: before }; tgRetry = Date.now() + 2000; } // 통신이 끊기면 2초 뒤 다시 집계
-  finally { tgBusy = false; }
-}
-async function endTarget() { // 팀이 얻은 점수를 그대로 올림픽 점수에 더함
-  if (finalizing || state.phase !== 'playing') return;
-  finalizing = true; cancelAnimationFrame(timerRaf);
-  const keep = state;
-  try {
-    const sc = state.tsc || {}, tt = state.tt || {};
-    players = await B.listPlayers(code);
-    const rr = players.map((p) => ({ id: p.id, name: p.nickname, rank: null, ok: (sc[p.id] || 0) > 0, pts: sc[p.id] || 0, text: tt[p.id] ? `${TEAMS[tt[p.id][0]].e} ${TEAMS[tt[p.id][0]].n}` : '참여 안 함' }))
-      .sort((a, b) => b.pts - a.pts || a.text.localeCompare(b.text) || a.name.localeCompare(b.name));
-    for (const p of players) p.total = (p.total || 0) + (sc[p.id] || 0);
-    await B.saveTotals(players);
-    const hist = [...(state.hist || []), { g: state.game, p: Object.fromEntries(rr.filter((x) => tt[x.id]).map((x) => [x.id, x.pts])) }];
-    await setState({ phase: 'round_result', roundResult: rr, board: rankBoard(players), done: [...new Set([...(state.done || []), state.game])], hist });
-  } catch (e) { console.error(e); state = keep; finalizing = false; notice('결과를 저장하지 못했어요', '잠시 뒤 다시 눌러 주세요.', { icon: '😵' }); render(); }
 }
 
 // ---------- 러시안 룰렛: 선생님 화면(교실 앞 화면)에 크게 보여 주고, 끝나면 결과를 한 번에 저장 ----------
