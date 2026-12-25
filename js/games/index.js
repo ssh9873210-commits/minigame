@@ -35,6 +35,9 @@ const CAVE_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><path
 // 거짓말쟁이 곰: 수상한 곰과 말풍선
 const LIAR_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><defs><clipPath id="lrc"><circle cx="25" cy="39" r="21"/></clipPath></defs><circle cx="25" cy="39" r="22" fill="#fff"/><image href="img/who/w20.webp" x="-1" y="15" width="64" height="50" preserveAspectRatio="xMinYMid meet" clip-path="url(#lrc)"/><circle cx="25" cy="39" r="22" fill="none" stroke="#4A3222" stroke-width="3"/><path d="M35 4h20a6 6 0 0 1 6 6v9a6 6 0 0 1-6 6H45l-8 7 1-7h-3a6 6 0 0 1-6-6v-9a6 6 0 0 1 6-6z" fill="#C2493E" stroke="#4A3222" stroke-width="3" stroke-linejoin="round"/><path d="M41 10l8 9M49 10l-8 9" stroke="#FFF6DF" stroke-width="3.5" stroke-linecap="round"/></svg>';
 
+// 펭귄 얼음판
+const PENG_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 32l26 12v8L32 63 6 52v-8z" fill="#8FC3DD" stroke="#4A3222" stroke-width="3" stroke-linejoin="round"/><path d="M32 32l26 12-26 12L6 44z" fill="#EAF6FC" stroke="#4A3222" stroke-width="3" stroke-linejoin="round"/><g transform="translate(32 26) scale(.78)"><ellipse cx="0" cy="27" rx="17" ry="4" fill="rgba(74,50,34,.22)"/><g stroke="#4A3222" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">  <path d="M-9 25q-6 4-8 0 1-4 7-4zM9 25q6 4 8 0-1-4-7-4z" fill="#F2A33C"/><path d="M-15 2q-8 6-7 14 6 0 9-7zM15 2q8 6 7 14-6 0-9-7z" fill="#4F6B8C"/>  <path d="M0-26c13 0 17 10 17 25 0 17-5 25-17 25s-17-8-17-25c0-15 4-25 17-25z" fill="#5E7FA6"/><path d="M0-10c4-6 12-5 12 3 0 4-1 6-1 11 0 11-4 17-11 17S-11 15-11 4c0-5-1-7-1-11 0-8 8-9 12-3z" fill="#FFFDF6" stroke-width="1.6"/>  <path d="M-4-4h8L0 1z" fill="#F2A33C" stroke-width="1.8"/><path d="M-13 6q13 7 26 0v5q-13 7-26 0z" fill="#D9584F"/><path d="M6 11l1 10h6l-2-12z" fill="#D9584F"/></g>  <circle cx="-6" cy="-7" r="2" fill="#4A3222"/><circle cx="6" cy="-7" r="2" fill="#4A3222"/><circle cx="-9" cy="-2" r="2.4" fill="#F5A9A0"/><circle cx="9" cy="-2" r="2.4" fill="#F5A9A0"/><path d="M-1-26q-3-6 2-8M1-26q3-4 6-4" fill="none" stroke="#4A3222" stroke-width="2.4" stroke-linecap="round"/></g></svg>';
+
 export const GAMES = [
   { id: 'spot', title: '틀린 그림 찾기', emoji: '🔍', limitMs: 120000, rank: 'score',
     countPts: [[10, 5], [9, 4], [7, 3], [5, 2]], noRank: true, // 찾은 개수로 점수 (등수 없이 점수만 표시)
@@ -102,6 +105,8 @@ export const GAMES = [
     rules: ['곰 둘레만 보이는 어두운 동굴에서\n빛이 새어 나오는 출구를 찾아요!', '방향 버튼을 꾹 누르면 계속 걸어가요.\n(방향키도 돼요)', '지나온 길에는 발자국이 남아요.\n빛나는 버섯을 표지로 삼아 길을 기억하세요.', '빨리 나갈수록 높은 순위, 제한 시간은 1분 30초!'] },
   { id: 'liar', title: '거짓말쟁이 곰', emoji: LIAR_ICON, limitMs: 90000, rank: 'scoreTime',
     rules: ['누군가 꿀을 훔쳤어요! 곰들이 한마디씩 하는데\n딱 한 마리만 거짓말을 해요.', '말을 비교해서 꿀을 훔친 곰을 찾아요.\n거짓말한 곰이 꼭 범인은 아니에요!', '모두 3라운드! 틀리면 그 라운드를\n5초 뒤 새 문제로 다시 해야 해요.', '많이 성공할수록, 같으면 빠를수록 높은 순위!\n제한 시간은 1분 30초예요.'] },
+  { id: 'penguin', title: '펭귄 얼음판', emoji: PENG_ICON, limitMs: 90000, rank: 'scoreTime',
+    rules: ['펭귄 옆의 노란 얼음 칸을 눌러 한 칸씩 움직이고\n물고기를 모아요.', '펭귄이 떠난 칸은 가라앉아요!\n갈 곳이 없으면 갇혀요.', '물고기가 많은 칸은 막다른 구석에 많아요.\n욕심내면 금방 갇힐 수 있어요!', '1분 30초 동안 몇 번이고 다시 할 수 있어요.\n가장 많이 모은 기록으로 순위를 정해요. 같으면 먼저 낸 사람이 앞서요!'] },
 ];
 
 // 괄호 속 짧은 말은 한 줄에 붙여 보여주기 (줄바꿈 방지 공백). 규칙 속 \n = 줄바꿈

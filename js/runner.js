@@ -30,6 +30,7 @@ const loaders = {
   pond: () => import('./games/pond.js'),
   cave: () => import('./games/cave.js'),
   liar: () => import('./games/liar.js'),
+  penguin: () => import('./games/penguin.js'),
 };
 
 /** 한 라운드 실행: 카운트다운 → 게임 → (완료/시간종료) → onSubmit({score, cleared, time_ms}) */
@@ -89,7 +90,7 @@ async function start({ root, gameIdx, seed, storeKey, onSubmit, preview = false,
   }
   function end(res, timeout) {
     if (done || ctl.dead) return; done = true; cancelAnimationFrame(raf);
-    const time_ms = timeout ? def.limitMs : Math.min(def.limitMs, Math.round(ctx.elapsed()));
+    const time_ms = res.at ? Math.min(def.limitMs, res.at) /* 최고 기록을 낸 시각 */ : timeout ? def.limitMs : Math.min(def.limitMs, Math.round(ctx.elapsed()));
     game.stop && game.stop();
     const out = { score: res.score | 0, cleared: !!res.cleared, time_ms };
     if (res.marks) out.marks = res.marks;
@@ -108,6 +109,7 @@ async function start({ root, gameIdx, seed, storeKey, onSubmit, preview = false,
 export function recordText(def, r) {
   if (def.id === 'cube') return r.score > 0 ? `내 답 <b>${r.score}</b>개 · ${fmtTime(r.time_ms)}` : '시간 안에 제출하지 못했어요';
   if (def.hideAnswers) return `표시 <b>${(r.marks || []).length}</b>곳 제출 · ${fmtTime(r.time_ms)}`;
+  if (def.id === 'penguin') return `물고기 <b>${r.score}마리</b> · ${fmtTime(r.time_ms)}에 달성`;
   if (def.id === 'liar') return r.cleared ? `3라운드 모두 성공! <b>${fmtTime(r.time_ms)}</b>` : `<b>${r.score}라운드</b> 성공`;
   if (def.rank === 'scoreTime') return `정답 <b>${r.score}</b>개 · ${fmtTime(r.time_ms)}`;
   if (def.id === 'stairs') return `<b>${r.score}</b>계단`;
