@@ -1,18 +1,18 @@
-// 🍯 꿀단지 나누기: 10·9·8·7·6·5점 단지 6개 중 하나를 몰래 골라, 같은 단지를 고른 사람끼리 점수를 나눠 가짐 (5라운드 합계)
-// - 한 사람 몫 = 단지 점수 ÷ 고른 사람 수, 소수는 버림, 고르기만 하면 최소 1점. 못 고르면 0점
+// 🍯 꿀단지 나누기: 50·45·40·35·30·25점 단지 6개 중 하나를 몰래 골라, 같은 단지를 고른 사람끼리 점수를 나눠 가짐 (5라운드 합계)
+// - 한 사람 몫 = 단지 점수 ÷ 고른 사람 수, 소수는 버림. 못 고르면 0점
 // - 몇 명이 골랐는지는 학생·선생님 화면 어디에도 보여 주지 않음 (자기가 받은 점수만)
 // - 학생 선택은 mg_votes 에 저장(pick = 단지 번호 0~5), 시간이 끝나면 선생님 화면이 집계해 방 상태(state.hy, state.hsc)로 알림
 // - 미리보기(통신 없음)에서는 가짜 친구 31명과 함께 흐름을 보여 줌
 import { rng } from '../rng.js';
 import { GAMES } from './index.js';
 
-export const JARS = [10, 9, 8, 7, 6, 5];
+export const JARS = [50, 45, 40, 35, 30, 25];
 export const ROUNDS = 5, PICK_MS = 15000;
 const DEMO_PICK = 10000, DEMO_SHOW = 4000;
 export const DEMO_MS = ROUNDS * (DEMO_PICK + DEMO_SHOW);
 
-/** 한 사람 몫: 소수는 버리고 최소 1점 */
-export const share = (jar, n) => Math.max(1, Math.floor(JARS[jar] / Math.max(1, n)));
+/** 한 사람 몫: 소수는 버림 */
+export const share = (jar, n) => Math.floor(JARS[jar] / Math.max(1, n));
 /** 선택 목록 [[학생id, 단지번호], ...] → { 학생id: 이번 라운드 점수 } */
 export function settle(picks) {
   const cnt = JARS.map(() => 0); picks.forEach(([, j]) => cnt[j]++);
@@ -46,9 +46,9 @@ function board(stage, onPick) {
     },
     picked(j) { mark(j); foot.innerHTML = j >= 0 ? `<span class="hn-msg"><b>${JARS[j]}점</b> 단지를 골랐어요 · 시간 안에는 바꿀 수 있어요</span>` : '<span class="hn-msg">꿀단지를 하나 골라요!</span>'; },
     shut() { stage.classList.add('shut'); foot.innerHTML = '<span class="hn-msg wait">꿀을 나누는 중… 🐝</span>'; },
-    reveal(j, gain) {
+    reveal(j, gain) { // gain: 받은 점수, null 이면 못 고름
       stage.classList.add('shut', 'reveal'); mark(j);
-      foot.innerHTML = j < 0 || !gain ? '<span class="hn-msg none">⏰ 고르지 못했어요 · 0점</span>' : `<span class="hn-msg got">🍯 ${JARS[j]}점 단지에서 <b>+${gain}점</b>!</span>`;
+      foot.innerHTML = j < 0 || gain == null ? '<span class="hn-msg none">⏰ 고르지 못했어요 · 0점</span>' : `<span class="hn-msg got">🍯 ${JARS[j]}점 단지에서 <b>+${gain}점</b>!</span>`;
     },
   };
 }
@@ -92,7 +92,7 @@ export function liveHoney(root, { me, round, B, sfx }) {
 
   return {
     update(s) {
-      const [total = 0, gain = 0] = (s.hsc || {})[me.id] || [];
+      const [total = 0, gain = null] = (s.hsc || {})[me.id] || [];
       progEl.textContent = `🍯 ${total}점`;
       hy = s.hy; if (!hy) return;
       if (hy.n !== n) { // 새 라운드
@@ -103,7 +103,7 @@ export function liveHoney(root, { me, round, B, sfx }) {
       if (hy.res && shown !== 'r' + n) { // 결과: 내가 받은 점수만
         shown = 'r' + n; locked = true;
         timerEl.textContent = '결과!'; timerEl.classList.remove('warn'); barEl.style.transform = 'scaleX(0)';
-        ui.reveal(gain ? picks[n] ?? -1 : -1, gain); if (gain) sfx.good(); else sfx.bells();
+        ui.reveal(gain == null ? -1 : picks[n] ?? -1, gain); if (gain) sfx.good(); else sfx.bells();
       }
     },
     destroy() { dead = true; cancelAnimationFrame(raf); root.innerHTML = ''; },
@@ -116,7 +116,7 @@ export default function create(stage, ctx) {
   const LEN = DEMO_PICK + DEMO_SHOW;
   const ui = board(stage, (j) => { if (active && phase === 'pick') { pick = j; ui.picked(j); ctx.sfx.tap(); } });
   function gainOf(i) {
-    if (pick < 0) return 0;
+    if (pick < 0) return null;
     const g = rng(ctx.seed + i * 977), list = [['me', pick]];
     for (let k = 0; k < 31; k++) list.push(['f' + k, Math.floor(g() * JARS.length)]);
     return settle(list).me;
@@ -129,7 +129,7 @@ export default function create(stage, ctx) {
     if (i >= ROUNDS) { active = false; ctx.finish({ score: total, cleared: total > 0 }); return; }
     if (i !== r) { r = i; phase = 'pick'; pick = -1; ui.round(r + 1, -1); ctx.sfx.pop(); }
     if (phase === 'pick' && t - i * LEN >= DEMO_PICK) {
-      phase = 'show'; const g = gainOf(i); total += g; ui.reveal(pick, g); g ? ctx.sfx.good() : ctx.sfx.bells();
+      phase = 'show'; const g = gainOf(i); total += g || 0; ui.reveal(pick, g); g ? ctx.sfx.good() : ctx.sfx.bells();
       ctx.setProgress(`🍯 ${total}점`);
     }
   }

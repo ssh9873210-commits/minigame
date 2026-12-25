@@ -300,7 +300,7 @@ async function endVote() {
 }
 
 // ---------- 꿀단지 나누기: 라운드마다 시간이 끝나면 선생님 화면이 집계 ----------
-// state.hy = { n, sentAt, res? }, state.hsc = { 학생id: [합계, 이번 라운드 점수] }. 몇 명이 골랐는지는 화면에 보여 주지 않음
+// state.hy = { n, sentAt, res? }, state.hsc = { 학생id: [합계, 이번 라운드 점수(못 고르면 null)] }. 몇 명이 골랐는지는 화면에 보여 주지 않음
 const HONEY_GRACE = 1500;
 let honeyKey = '', honeyBusy = false, honeyRetry = 0;
 function honeyBox() {
@@ -355,7 +355,7 @@ async function closeHoney() {
     const here = new Set(players.map((p) => p.id));
     const gain = settle(vs.filter((v) => here.has(v.player_id)).map((v) => [v.player_id, v.pick]));
     const hsc = {};
-    for (const p of players) { const g = gain[p.id] || 0; hsc[p.id] = [((before || {})[p.id] || [0])[0] + g, g]; }
+    for (const p of players) { const g = gain[p.id] ?? null; hsc[p.id] = [((before || {})[p.id] || [0])[0] + (g || 0), g]; }
     await setState({ hy: { ...hy, res: 1 }, hsc });
   } catch (e) { console.error(e); state = { ...state, hy, hsc: before }; honeyRetry = Date.now() + 2000; } // 통신이 끊기면 2초 뒤 다시 집계
   finally { honeyBusy = false; }
