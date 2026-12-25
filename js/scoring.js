@@ -24,7 +24,7 @@ export function resultText(game, r) {
   if (game.id === 'duel' && r.cleared) return '고블린 처치!';
   if (game.id === 'cube') return r.score > 0 ? `${r.cleared ? '정답' : '오답'} ${r.score}개 · ${t}` : '미제출';
   switch (game.rank) {
-    case 'scoreTime': return `${r.score}개 · ${r.time_ms >= game.limitMs ? '시간 종료' : t}`;
+    case 'scoreTime': return `${r.score}${game.id === 'lamp' ? '판' : '개'} · ${r.time_ms >= game.limitMs ? '시간 종료' : t}`;
     case 'score': return game.id === 'stairs' ? `${r.score}계단` : game.id === 'fly' ? `${r.score}m` : game.id === 'vote' ? `소수결 ${r.score}번` : game.id === 'train' ? `${r.score}대` : game.id === 'fire' || game.id === 'balloon' || game.id === 'toast' || game.id === 'bear' || game.id === 'honey' ? `${r.score}점` : `${r.score}개`;
     default: return r.cleared ? `완주 ${t}` : (game.id === 'stairs' ? `최고 ${r.score}칸` : game.id === 'numbers' ? `${r.score}까지` : game.id === 'gems' ? `빨강 ${r.score}개` : game.id === 'link' ? `${r.score}쌍 연결` : game.id === 'duel' ? `반격 ${r.score}번` : game.id === 'davinci' ? `타일 ${r.score}개` : game.id === 'pair' ? `짝 ${r.score}개` : game.id === 'who' ? `${r.score}라운드` : '미완료');
   }
@@ -51,7 +51,7 @@ export function rankRound(gameIdx, players, results) {
     // 많이 찾은 순 → 빨리 제출한 순 (시간 종료면 같은 시간 → 공동순위)
     const key = (x) => [x.r ? x.r.score : -1, x.r ? q(Math.min(x.r.time_ms, game.limitMs)) : 1e12];
     cmp = (a, b) => { const A = key(a), B = key(b); return B[0] - A[0] || A[1] - B[1]; };
-    eligible = () => true;
+    eligible = (x) => game.id !== 'lamp' || !!(x.r && x.r.score > 0); // 등불 켜기: 한 판도 못 풀면 1점
   } else if (game.rank === 'score') {
     cmp = (a, b) => b.r.score - a.r.score;
     // 기록이 없는 사람(미제출)과 계단 0칸은 1점

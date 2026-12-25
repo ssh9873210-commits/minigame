@@ -23,6 +23,9 @@ const PAIR_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true">' + [
 // 꿀단지 나누기: 꿀이 흐르는 단지
 const HONEY_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><path d="M13 20C4 29 4 51 14 59q18 5 36 0c10-8 10-30 1-39z" fill="#E9A23B" stroke="#4A3222" stroke-width="3"/><path d="M12 20h41v4c-2 0-3 7-6 7s-2-4-5-4-2 10-5 10-3-9-6-9-3 5-6 5-2-6-5-6-2 3-4 3-3-5-4-5z" fill="#FFD562" stroke="#4A3222" stroke-width="2"/><rect x="9" y="9" width="46" height="12" rx="6" fill="#F6C85F" stroke="#4A3222" stroke-width="3"/><path d="M32 54c-5-3.5-8-6-8-9 0-2.2 1.7-3.7 3.7-3.7 1.8 0 3.3 1 4.3 2.8 1-1.8 2.5-2.8 4.3-2.8 2 0 3.7 1.5 3.7 3.7 0 3-3 5.5-8 9z" fill="#FFF6DF" stroke="#4A3222" stroke-width="1.8"/></svg>';
 
+// 등불 켜기: 불 켜진 등불
+const LAMP_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="35" r="27" fill="#FFE08A" opacity=".65"/><path d="M32 2v8" stroke="#4A3222" stroke-width="3"/><rect x="20" y="9" width="24" height="8" rx="3" fill="#A56B3F" stroke="#4A3222" stroke-width="3"/><path d="M19 17h26q9 16 0 33H19q-9-17 0-33z" fill="#FFB545" stroke="#4A3222" stroke-width="3"/><path d="M32 24c6 7 8 11 8 15a8 8 0 0 1-16 0c0-4 4-7 8-15z" fill="#FFF3B8" stroke="#E07A38" stroke-width="2"/><rect x="18" y="50" width="28" height="7" rx="3" fill="#A56B3F" stroke="#4A3222" stroke-width="3"/></svg>';
+
 export const GAMES = [
   { id: 'spot', title: '틀린 그림 찾기', emoji: '🔍', limitMs: 120000, rank: 'score',
     countPts: [[10, 5], [9, 4], [7, 3], [5, 2]], noRank: true, // 찾은 개수로 점수 (등수 없이 점수만 표시)
@@ -82,6 +85,9 @@ export const GAMES = [
   // 선생님이 라운드를 넘기며 진행 (limitMs 는 미리보기용: 5라운드 × 14초)
   { id: 'honey', title: '꿀단지 나누기', emoji: HONEY_ICON, limitMs: 71000, rank: 'score', limText: '5라운드 · 약 2분',
     rules: ['50점부터 25점까지 꿀단지 6개 중 하나를 몰래 골라요.', '같은 단지를 고른 친구끼리 점수를 똑같이 나눠 가져요.\n(소수는 버려요)', '15초 안에 못 고르면 그 라운드는 0점!', '5라운드 점수를 모두 더해서 순위를 정해요. 🍯'] },
+  // 많이 푼 순 → 빨리 끝낸 순
+  { id: 'lamp', title: '등불 켜기', emoji: LAMP_ICON, limitMs: 90000, rank: 'scoreTime',
+    rules: ['스위치 6개는 저마다 정해진 등불 여러 개를 켜고 꺼요.\n켜진 등불은 꺼지고, 꺼진 등불은 켜져요!', '한 번 누른 스위치에는 어떤 등불이 바뀌는지 점으로 표시돼요.', '등불 6개를 모두 밝히면 다음 판! 모두 3판이에요.', '많이 풀수록, 빨리 풀수록 높은 순위!\n제한 시간은 1분 30초!'] },
 ];
 
 // 괄호 속 짧은 말은 한 줄에 붙여 보여주기 (줄바꿈 방지 공백). 규칙 속 \n = 줄바꿈
