@@ -4,7 +4,7 @@
 // - 답은 딱 한 가지(스위치 4개). 한 번 누르면 GAP 동안 쉬어서 마구 누르기보다 살펴보는 쪽이 유리함
 import { rng, randInt, shuffle } from '../rng.js';
 
-export const N = 6, FULL = 63, PRESS = 4, GAP = 400; // 눌러야 하는 스위치 수 · 한 번 누른 뒤 쉬는 시간(ms)
+export const N = 6, FULL = 63, PRESS = 4, GAP = 600; // 눌러야 하는 스위치 수 · 한 번 누른 뒤 쉬는 시간(ms)
 const bits = (m) => { let c = 0; for (; m; m &= m - 1) c++; return c; };
 /** 스위치 6개의 연결이 서로 겹치지 않는 조합인지 (답이 딱 하나가 되는 조건) */
 function independent(sw) {
