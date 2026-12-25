@@ -5,6 +5,7 @@ import { GAMES, gameDef, ruleHTML, rulesListHTML } from './games/index.js';
 import { runGame } from './runner.js';
 import { rankCell } from './scoring.js';
 import { liveVote } from './games/vote.js';
+import { liveTarget } from './games/target.js';
 import { liveHoney } from './games/honey.js';
 import { liveRoulette } from './games/roulette.js';
 
@@ -124,7 +125,8 @@ function render() {
   if (s.closed && s.phase !== 'final') return leave('선생님이 새 게임방을 만들었어요. 새 코드를 입력해요!');
   const isVote = s.phase === 'playing' && GAMES[s.game] && GAMES[s.game].id === 'vote';
   const isHoney = s.phase === 'playing' && GAMES[s.game] && GAMES[s.game].id === 'honey';
-  const key = s.phase + ':' + s.round + (isHoney && s.hy ? `:${s.hy.n}:${s.hy.res ? 1 : 0}` : '') + (isVote && s.vq ? `:${s.vq.n}:${s.vq.res ? 1 : 0}` : '');
+  const isTarget = s.phase === 'playing' && GAMES[s.game] && GAMES[s.game].id === 'target';
+  const key = s.phase + ':' + s.round + (isTarget && s.tg ? `:${s.tg.n}:${s.tg.res ? 1 : 0}` : '') + (isHoney && s.hy ? `:${s.hy.n}:${s.hy.res ? 1 : 0}` : '') + (isVote && s.vq ? `:${s.vq.n}:${s.vq.res ? 1 : 0}` : '');
   if (s.phase !== 'playing' && runner) { runner.destroy(); runner = null; runnerRound = null; }
   if (key === lastPhaseKey && s.phase !== 'lobby') return;
   lastPhaseKey = key;
@@ -140,6 +142,11 @@ function render() {
     case 'playing': {
       if (isVote) { // 소수결 게임: 선생님이 질문을 낼 때마다 방 상태로 받음
         if (!runner || runnerRound !== s.round || !runner.update) { runner && runner.destroy(); show('play'); runnerRound = s.round; runner = liveVote($('play'), { me, round: s.round, B, sfx }); }
+        runner.update(s);
+        break;
+      }
+      if (isTarget) { // 합체! 목표 숫자: 팀 발표·라운드·결과를 방 상태로 받음
+        if (!runner || runnerRound !== s.round || !runner.update) { runner && runner.destroy(); show('play'); runnerRound = s.round; runner = liveTarget($('play'), { me, round: s.round, B, sfx }); }
         runner.update(s);
         break;
       }
@@ -182,7 +189,7 @@ function renderResult(s) {
   const rr = s.roundResult || [];
   const mine = rr.find((x) => x.id === me.id);
   $('resMine').innerHTML = mine
-    ? `${g.id === 'roulette' ? (mine.ok ? '<b>🎉 살아남았어요!</b>' : mine.text === '탈락' ? '<b>💥 맞았어요…</b>' : '<b>이번 판은 구경했어요</b>') : g.noRank ? (g.rank === 'clearTime' ? (mine.ok ? '<b>🏆 성공!</b>' : '<b>아쉬워요!</b>') : mine.pts >= 4 ? '<b>🎉 잘했어요!</b>' : '<b>수고했어요!</b>') : mine.rank ? `<b>${mine.rank}등</b>` : g.id === 'cube' || g.rank === 'score' ? '<b>아쉬워요!</b>' : '<b>완주 실패</b>'} · ${esc(mine.text)}<br>${mine.pts > 0 ? `<span style="color:var(--green)">+${mine.pts}점 획득!</span>` : `<span style="color:#8B5A3C">${g.id === 'cube' ? '정답을 맞히지 못해' : '시간 안에 끝내지 못해'} 이번엔 0점이에요</span>`}`
+    ? `${g.id === 'roulette' ? (mine.ok ? '<b>🎉 살아남았어요!</b>' : mine.text === '탈락' ? '<b>💥 맞았어요…</b>' : '<b>이번 판은 구경했어요</b>') : g.noRank ? (g.rank === 'clearTime' ? (mine.ok ? '<b>🏆 성공!</b>' : '<b>아쉬워요!</b>') : mine.pts >= (g.id === 'target' ? 2 : 4) ? '<b>🎉 잘했어요!</b>' : '<b>수고했어요!</b>') : mine.rank ? `<b>${mine.rank}등</b>` : g.id === 'cube' || g.rank === 'score' ? '<b>아쉬워요!</b>' : '<b>완주 실패</b>'} · ${esc(mine.text)}<br>${mine.pts > 0 ? `<span style="color:var(--green)">+${mine.pts}점 획득!</span>` : `<span style="color:#8B5A3C">${g.id === 'cube' ? '정답을 맞히지 못해' : g.id === 'target' || g.id === 'vote' ? '아쉽지만' : '시간 안에 끝내지 못해'} 이번엔 0점이에요</span>`}`
     : '이번 게임에는 참여하지 않았어요';
   // 틀린 그림 찾기: 내 답 확인 (정답은 게임이 끝난 뒤에만 공개)
   const saved = JSON.parse(localStorage.getItem(doneKey(s.round)) || 'null');
@@ -192,7 +199,7 @@ function renderResult(s) {
   }
   $('resList').innerHTML = rr.map((x, i) => li(rankCell(g, x), x.name, x.text, '+' + x.pts, x.id === me.id, i)).join('');
   show('result');
-  if (mine && ((mine.rank && mine.rank <= 3) || (g.noRank && (g.rank === 'clearTime' || g.id === 'roulette' ? mine.ok : mine.pts >= 4)))) { confetti(160); sfx.win(); } else sfx.bells();
+  if (mine && ((mine.rank && mine.rank <= 3) || (g.noRank && (g.rank === 'clearTime' || g.id === 'roulette' || g.id === 'target' ? mine.ok : mine.pts >= 4)))) { confetti(160); sfx.win(); } else sfx.bells();
   scrollMe('resList');
 }
 function renderBoard(s) {

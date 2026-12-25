@@ -23,6 +23,9 @@ const PAIR_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true">' + [
 // 꿀단지 나누기: 꿀이 흐르는 단지
 const HONEY_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><path d="M13 20C4 29 4 51 14 59q18 5 36 0c10-8 10-30 1-39z" fill="#E9A23B" stroke="#4A3222" stroke-width="3"/><path d="M12 20h41v4c-2 0-3 7-6 7s-2-4-5-4-2 10-5 10-3-9-6-9-3 5-6 5-2-6-5-6-2 3-4 3-3-5-4-5z" fill="#FFD562" stroke="#4A3222" stroke-width="2"/><rect x="9" y="9" width="46" height="12" rx="6" fill="#F6C85F" stroke="#4A3222" stroke-width="3"/><path d="M32 54c-5-3.5-8-6-8-9 0-2.2 1.7-3.7 3.7-3.7 1.8 0 3.3 1 4.3 2.8 1-1.8 2.5-2.8 4.3-2.8 2 0 3.7 1.5 3.7 3.7 0 3-3 5.5-8 9z" fill="#FFF6DF" stroke="#4A3222" stroke-width="1.8"/></svg>';
 
+// 합체! 목표 숫자: 네 팀 색 조각이 모인 과녁
+const TARGET_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><g stroke="#4A3222" stroke-width="3" stroke-linejoin="round"><path d="M32 32V4A28 28 0 0 0 4 32z" fill="#EE8B7E"/><path d="M32 32h28A28 28 0 0 0 32 4z" fill="#F6CF66"/><path d="M32 32v28a28 28 0 0 0 28-28z" fill="#8FBCE0"/><path d="M32 32H4a28 28 0 0 0 28 28z" fill="#A5C878"/><circle cx="32" cy="32" r="14" fill="#FFF6DF"/></g><path d="M32 25v14M25 32h14" stroke="#C9604E" stroke-width="5" stroke-linecap="round"/></svg>';
+
 export const GAMES = [
   { id: 'spot', title: '틀린 그림 찾기', emoji: '🔍', limitMs: 120000, rank: 'score',
     countPts: [[10, 5], [9, 4], [7, 3], [5, 2]], noRank: true, // 찾은 개수로 점수 (등수 없이 점수만 표시)
@@ -49,10 +52,10 @@ export const GAMES = [
   { id: 'balloon', title: '풍선 터트리기', emoji: '🎈', limitMs: 70000, rank: 'score', limText: '5라운드 × 10초',
     countPts: [[25, 5], [23, 4], [20, 3], [16, 2]], noRank: true, // 점수(맞힌 수-틀린 수)로 점수: 25→5 · 24~23→4 · 22~20→3 · 19~16→2 · 나머지 1
     rules: ['풍선 색, 쓰인 글자, 글자 색이 모두 달라요.', '문제를 잘 읽고 맞는 풍선만 터트리세요!', '맞게 터트리면 +1점, 틀리면 -1점!', '라운드는 5번, 제한 시간은 10초!'] },
-  { id: 'knight', title: '기사의 여정', emoji: '🛡️', limitMs: 140000, rank: 'clearTime', failZero: true,
-    rules: ['카드를 골라 기사를 움직이세요.', '몬스터 5마리를 잡고 오른쪽 아래 🏰 성으로 가세요!', '강은 다리로만 건너고, 바위·나무는 못 지나가요.', '체력 40 이하로 싸우면 쓰러져요. 🧪 물약으로 회복!', '빨리 도착할수록 높은 순위, 제한 시간은 2분 20초!'] },
+  // 삭제한 게임(기사의 여정): 예전 방의 점수 기록이 순서 번호로 저장돼 있어 자리만 남김 (gone: 목록에 안 나옴)
+  { id: 'knight', title: '기사의 여정', emoji: '🛡️', gone: true, limitMs: 1000, rank: 'clearTime', rules: [] },
   { id: 'duel', title: '기사의 대결', emoji: '⚔️', limitMs: 90000, rank: 'clearTime',
-    countPts: [[5, 4]], noRank: true, // 시간 안에 고블린을 잡으면 4점, 못 잡으면 1점 (순위 없이 성공·실패만 표시)
+    countPts: [[5, 3]], noRank: true, // 시간 안에 고블린을 잡으면 3점, 못 잡으면 1점 (순위 없이 성공·실패만 표시)
     rules: ['고블린이 공격할 곳(상단·중단·하단)을 순서대로 알려 줘요.', '순서를 기억해 제한 시간 안에 차례로 방어하세요.', '틀리거나 시간 안에 못 고르면 맞고, 처음부터 다시!', '모두 막으면 반격! 5번 반격하면 승리.'] },
   { id: 'toast', title: '토스트집', emoji: '🍞', limitMs: 120000, rank: 'score',
     rules: ['주문표와 같은 토스트를 도마에 쌓아요.\n빵은 맨 아래·맨 위, 속재료는 순서 상관없어요.', '🔥 식빵·달걀·베이컨은 철판으로 끌어다 놓아 구워요.\n식빵이 구워지는 동안 버터를 올리면 버터 식빵! 오래 두면 타요.', '다 만들면 그 주문 번호로 제출!'] },
@@ -82,6 +85,9 @@ export const GAMES = [
   // 선생님이 라운드를 넘기며 진행 (limitMs 는 미리보기용: 5라운드 × 14초)
   { id: 'honey', title: '꿀단지 나누기', emoji: HONEY_ICON, limitMs: 71000, rank: 'score', limText: '5라운드 · 약 2분',
     rules: ['50점부터 25점까지 꿀단지 6개 중 하나를 몰래 골라요.', '같은 단지를 고른 친구끼리 점수를 똑같이 나눠 가져요.\n(소수는 버려요)', '15초 안에 못 고르면 그 라운드는 0점!', '5라운드 점수를 모두 더해서 순위를 정해요. 🍯'] },
+  // 팀 게임: 라운드마다 목표에 가장 가까운 팀 모두 +2점 (순위 없음, limitMs 는 미리보기용)
+  { id: 'target', title: '합체! 목표 숫자', emoji: TARGET_ICON, limitMs: 60000, rank: 'score', noRank: true, limText: '팀 게임 · 3라운드 · 약 2분',
+    rules: ['네 팀으로 자동으로 나뉘어요. 내 팀을 확인하세요!', '목표 숫자가 나오면 숫자 카드 6장 중 하나를 몰래 골라요.\n시간은 20초, 못 고르면 카드가 자동으로 나가요.', '우리 팀이 고른 숫자를 모두 더해서\n목표에 가장 가까운 팀만 +2점!', '3라운드 동안 말하거나 신호를 보내면 안 돼요. 🤫'] },
 ];
 
 // 괄호 속 짧은 말은 한 줄에 붙여 보여주기 (줄바꿈 방지 공백). 규칙 속 \n = 줄바꿈

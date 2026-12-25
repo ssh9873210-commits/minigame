@@ -53,6 +53,21 @@ function board(stage, onPick) {
   };
 }
 
+/** 선택 저장: 한 번에 하나씩 보내고 항상 마지막 선택이 남게 함 (실패하면 다시 보냄) */
+export function pickSender(B, isDead) {
+  let sending = false, want = null;
+  return async (row) => {
+    want = row; if (sending) return; sending = true;
+    let fail = 0;
+    while (want && !isDead() && fail < 6) {
+      const w = want;
+      try { await B.vote(w); fail = 0; if (want === w) want = null; }
+      catch (e) { console.warn(e); fail++; await new Promise((r) => setTimeout(r, 500)); }
+    }
+    sending = false;
+  };
+}
+
 /** 실제 게임(학생): 방 상태가 바뀔 때마다 update(state) 를 불러 줌 */
 export function liveHoney(root, { me, round, B, sfx }) {
   root.innerHTML = `<div class="hud"><span class="title">${GAMES.find((g) => g.id === 'honey').emoji} 꿀단지 나누기</span><span class="prog"></span><span class="timer"></span></div>
@@ -60,23 +75,13 @@ export function liveHoney(root, { me, round, B, sfx }) {
   const timerEl = root.querySelector('.timer'), progEl = root.querySelector('.prog'), barEl = root.querySelector('.tbar i');
   const base = `mg_hn_${me.room_code}_${round}`;
   let picks = {}; try { picks = JSON.parse(localStorage.getItem(base) || '{}'); } catch {}
-  let hy = null, n = 0, t0 = 0, locked = true, shown = '', raf = 0, dead = false, sending = false, want = null;
+  let hy = null, n = 0, t0 = 0, locked = true, shown = '', raf = 0, dead = false;
 
-  // 선택 저장: 한 번에 하나씩 보내고 항상 마지막 선택이 남게 함 (실패하면 다시 보냄)
-  async function flush() {
-    if (sending) return; sending = true;
-    let fail = 0;
-    while (want && !dead && fail < 6) {
-      const w = want;
-      try { await B.vote({ room_code: me.room_code, round, player_id: me.id, q: w.q, pick: w.pick }); fail = 0; if (want === w) want = null; }
-      catch (e) { console.warn(e); fail++; await new Promise((r) => setTimeout(r, 500)); }
-    }
-    sending = false;
-  }
+  const send = pickSender(B, () => dead);
   const ui = board(root.querySelector('.stage'), (j) => {
     if (!hy || locked || picks[n] === j) return;
     picks[n] = j; localStorage.setItem(base, JSON.stringify(picks));
-    ui.picked(j); sfx.tap(); want = { q: n, pick: j }; flush();
+    ui.picked(j); sfx.tap(); send({ room_code: me.room_code, round, player_id: me.id, q: n, pick: j });
   });
   function loop() {
     if (dead) return;

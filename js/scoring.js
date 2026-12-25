@@ -25,8 +25,8 @@ export function resultText(game, r) {
   if (game.id === 'cube') return r.score > 0 ? `${r.cleared ? '정답' : '오답'} ${r.score}개 · ${t}` : '미제출';
   switch (game.rank) {
     case 'scoreTime': return `${r.score}개 · ${r.time_ms >= game.limitMs ? '시간 종료' : t}`;
-    case 'score': return game.id === 'stairs' ? `${r.score}계단` : game.id === 'fly' ? `${r.score}m` : game.id === 'vote' ? `소수결 ${r.score}번` : game.id === 'train' ? `${r.score}대` : game.id === 'fire' || game.id === 'balloon' || game.id === 'toast' || game.id === 'bear' || game.id === 'honey' ? `${r.score}점` : `${r.score}개`;
-    default: return r.cleared ? `완주 ${t}` : (game.id === 'stairs' ? `최고 ${r.score}칸` : game.id === 'numbers' ? `${r.score}까지` : game.id === 'gems' ? `빨강 ${r.score}개` : game.id === 'link' ? `${r.score}쌍 연결` : game.id === 'knight' ? `몬스터 ${r.score}마리` : game.id === 'duel' ? `반격 ${r.score}번` : game.id === 'davinci' ? `타일 ${r.score}개` : game.id === 'pair' ? `짝 ${r.score}개` : game.id === 'who' ? `${r.score}라운드` : '미완료');
+    case 'score': return game.id === 'stairs' ? `${r.score}계단` : game.id === 'fly' ? `${r.score}m` : game.id === 'vote' ? `소수결 ${r.score}번` : game.id === 'train' ? `${r.score}대` : game.id === 'fire' || game.id === 'balloon' || game.id === 'toast' || game.id === 'bear' || game.id === 'honey' || game.id === 'target' ? `${r.score}점` : `${r.score}개`;
+    default: return r.cleared ? `완주 ${t}` : (game.id === 'stairs' ? `최고 ${r.score}칸` : game.id === 'numbers' ? `${r.score}까지` : game.id === 'gems' ? `빨강 ${r.score}개` : game.id === 'link' ? `${r.score}쌍 연결` : game.id === 'duel' ? `반격 ${r.score}번` : game.id === 'davinci' ? `타일 ${r.score}개` : game.id === 'pair' ? `짝 ${r.score}개` : game.id === 'who' ? `${r.score}라운드` : '미완료');
   }
 }
 

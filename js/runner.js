@@ -14,7 +14,6 @@ const loaders = {
   fire: () => import('./games/fire.js'),
   link: () => import('./games/colorlink.js'),
   balloon: () => import('./games/balloon.js'),
-  knight: () => import('./games/knight.js'),
   duel: () => import('./games/duel.js'),
   toast: () => import('./games/toast.js'),
   davinci: () => import('./games/davinci.js'),
@@ -27,6 +26,7 @@ const loaders = {
   greed: () => import('./games/greed.js'),
   fly: () => import('./games/fly.js'),
   honey: () => import('./games/honey.js'),
+  target: () => import('./games/target.js'),
 };
 
 /** 한 라운드 실행: 카운트다운 → 게임 → (완료/시간종료) → onSubmit({score, cleared, time_ms}) */
@@ -94,7 +94,7 @@ async function start({ root, gameIdx, seed, storeKey, onSubmit, preview = false,
     const celebrate = res.cleared && !res.revealLater;
     if (celebrate) { sfx.win(); confetti(140); } else if (timeout && !res.reviewMs) sfx.bells();
     const ov = document.createElement('div'); ov.className = 'overlay-msg';
-    ov.innerHTML = `<div class="big-msg">${timeout ? '⏰ 시간 종료!' : celebrate ? '🎉 완료!' : def.id === 'balloon' ? '🎈 게임 끝!' : def.id === 'vote' ? '🗳️ 게임 끝!' : def.id === 'honey' ? '🍯 게임 끝!' : '📮 제출 완료!'}</div>
+    ov.innerHTML = `<div class="big-msg">${timeout ? '⏰ 시간 종료!' : celebrate ? '🎉 완료!' : def.id === 'balloon' ? '🎈 게임 끝!' : def.id === 'vote' ? '🗳️ 게임 끝!' : def.id === 'honey' ? '🍯 게임 끝!' : def.id === 'target' ? '🤝 게임 끝!' : '📮 제출 완료!'}</div>
       <div class="card center" style="font-size:24px">${recordText(def, out)}${res.revealLater ? '<div style="font-size:19px;margin-top:6px;color:var(--green)">🤫 정답은 게임이 모두 끝나면 공개돼요!</div>' : ''}<div class="muted" style="font-size:18px;margin-top:8px">${preview ? '미리보기 모드' : '다른 친구들을 기다리는 중... 🎄'}</div>${preview && res.revealLater ? '<button class="btn small gold" style="margin-top:12px">(미리보기) 정답 확인하기</button>' : ''}</div>`;
     const rb = ov.querySelector('button'); if (rb) rb.onclick = () => game.reveal && game.reveal();
     setTimeout(() => stage.appendChild(ov), res.reviewMs || (celebrate ? 900 : 200));
@@ -109,6 +109,7 @@ export function recordText(def, r) {
   if (def.id === 'stairs') return `<b>${r.score}</b>계단`;
   if (def.id === 'fly') return `<b>${r.score}m</b> 날았어요`;
   if (def.id === 'fire' || def.id === 'balloon' || def.id === 'toast' || def.id === 'bear') return `<b>${r.score}</b>점`;
+  if (def.id === 'target') return `우리 팀이 <b>${r.score}점</b>을 얻었어요`;
   if (def.id === 'honey') return `꿀 <b>${r.score}점</b>을 모았어요`;
   if (def.id === 'vote') return `소수결 <b>${r.score}</b>번 성공`;
   if (def.id === 'train') return `제 역에 도착 <b>${r.score}</b>대`;
@@ -116,7 +117,7 @@ export function recordText(def, r) {
   if (def.id === 'roulette') return r.cleared ? '🎉 <b>살아남았어요!</b> (+2점)' : '💥 <b>맞았어요…</b> (0점)';
   if (def.rank === 'score') return `정답 <b>${r.score}</b>개`;
   if (def.id === 'duel') return r.cleared ? '🏆 <b>고블린 처치!</b>' : `아쉽게 실패 (반격 ${r.score}번)`;
-  return r.cleared ? `기록 <b>${fmtTime(r.time_ms)}</b>` : `아쉽게 미완료 (${def.id === 'stairs' ? '최고 ' + r.score + '칸' : def.id === 'numbers' ? r.score + '까지' : def.id === 'gems' ? '빨간 보석 ' + r.score + '개' : def.id === 'link' ? r.score + '쌍 연결' : def.id === 'knight' ? '몬스터 ' + r.score + '마리' : def.id === 'duel' ? '반격 ' + r.score + '번' : def.id === 'davinci' ? '타일 ' + r.score + '개' : def.id === 'pair' ? '짝 ' + r.score + '개' : def.id === 'who' ? r.score + '라운드 성공' : '다음엔 꼭!'})`;
+  return r.cleared ? `기록 <b>${fmtTime(r.time_ms)}</b>` : `아쉽게 미완료 (${def.id === 'stairs' ? '최고 ' + r.score + '칸' : def.id === 'numbers' ? r.score + '까지' : def.id === 'gems' ? '빨간 보석 ' + r.score + '개' : def.id === 'link' ? r.score + '쌍 연결' : def.id === 'duel' ? '반격 ' + r.score + '번' : def.id === 'davinci' ? '타일 ' + r.score + '개' : def.id === 'pair' ? '짝 ' + r.score + '개' : def.id === 'who' ? r.score + '라운드 성공' : '다음엔 꼭!'})`;
 }
 
 function countdown(stage) {

@@ -70,7 +70,7 @@ import { fmtTime } from './js/scoring.js';
   $('bear').src = bearDataURL(220, { arm: 0.7, mood: 'yay' });
   $('muteBtn').textContent = isMuted() ? '🔇' : '🔊';
   $('muteBtn').onclick = () => ($('muteBtn').textContent = toggleMute() ? '🔇' : '🔊');
-  $('grid').innerHTML = GAMES.map((g, i) => `<button class="pv-card" data-i="${i}"><span class="e">${g.emoji}</span><span class="t">${g.title}</span><span class="d">${g.rules.slice(0, 2).join(' ').replace(/\n/g, ' ')}</span><span class="lim">${g.limText ? '<span class="nw">' + g.limText + '</span>' : g.id === 'memory' ? '<span class="nw">관찰 1:30</span> · <span class="nw">찾기 1:30</span>' : '<span class="nw">제한 ' + fmtTime(g.limitMs).slice(0, -3) + '</span>' + (g.endAfter ? ' · <span class="nw">15명 성공 시 종료</span>' : '')}</span></button>`).join('');
+  $('grid').innerHTML = GAMES.map((g, i) => g.gone ? '' : `<button class="pv-card" data-i="${i}"><span class="e">${g.emoji}</span><span class="t">${g.title}</span><span class="d">${g.rules.slice(0, 2).join(' ').replace(/\n/g, ' ')}</span><span class="lim">${g.limText ? '<span class="nw">' + g.limText + '</span>' : g.id === 'memory' ? '<span class="nw">관찰 1:30</span> · <span class="nw">찾기 1:30</span>' : '<span class="nw">제한 ' + fmtTime(g.limitMs).slice(0, -3) + '</span>' + (g.endAfter ? ' · <span class="nw">15명 성공 시 종료</span>' : '')}</span></button>`).join('');
   let run = null;
   let cur = 0, sv = 0;
   async function intro(i) {
