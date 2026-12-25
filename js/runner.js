@@ -29,6 +29,7 @@ const loaders = {
   lamp: () => import('./games/lamp.js'),
   pond: () => import('./games/pond.js'),
   cave: () => import('./games/cave.js'),
+  liar: () => import('./games/liar.js'),
 };
 
 /** 한 라운드 실행: 카운트다운 → 게임 → (완료/시간종료) → onSubmit({score, cleared, time_ms}) */
@@ -107,6 +108,7 @@ async function start({ root, gameIdx, seed, storeKey, onSubmit, preview = false,
 export function recordText(def, r) {
   if (def.id === 'cube') return r.score > 0 ? `내 답 <b>${r.score}</b>개 · ${fmtTime(r.time_ms)}` : '시간 안에 제출하지 못했어요';
   if (def.hideAnswers) return `표시 <b>${(r.marks || []).length}</b>곳 제출 · ${fmtTime(r.time_ms)}`;
+  if (def.id === 'liar') return r.cleared ? `4라운드 모두 성공! <b>${fmtTime(r.time_ms)}</b>` : `<b>${r.score}라운드</b> 성공`;
   if (def.rank === 'scoreTime') return `정답 <b>${r.score}</b>개 · ${fmtTime(r.time_ms)}`;
   if (def.id === 'stairs') return `<b>${r.score}</b>계단`;
   if (def.id === 'pond') return `가장 멀리 <b>${r.score}줄</b>`;

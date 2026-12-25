@@ -32,6 +32,9 @@ const POND_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><elli
 // 어두운 동굴 미로: 등불을 든 곰
 const CAVE_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><path d="M4 60V32a28 28 0 0 1 56 0v28z" fill="#7A6558" stroke="#4A3222" stroke-width="3" stroke-linejoin="round"/><path d="M13 60V34a19 19 0 0 1 38 0v26z" fill="#241A33" stroke="#4A3222" stroke-width="3"/><circle cx="32" cy="42" r="16" fill="#FFD979" opacity=".55"/><image href="img/stair_r.png" x="18" y="25" width="28" height="35" preserveAspectRatio="xMidYMax meet"/></svg>';
 
+// 거짓말쟁이 곰: 수상한 곰과 말풍선
+const LIAR_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><defs><clipPath id="lrc"><circle cx="25" cy="39" r="21"/></clipPath></defs><circle cx="25" cy="39" r="22" fill="#fff"/><image href="img/who/w20.webp" x="-1" y="15" width="64" height="50" preserveAspectRatio="xMinYMid meet" clip-path="url(#lrc)"/><circle cx="25" cy="39" r="22" fill="none" stroke="#4A3222" stroke-width="3"/><path d="M35 4h20a6 6 0 0 1 6 6v9a6 6 0 0 1-6 6H45l-8 7 1-7h-3a6 6 0 0 1-6-6v-9a6 6 0 0 1 6-6z" fill="#C2493E" stroke="#4A3222" stroke-width="3" stroke-linejoin="round"/><path d="M41 10l8 9M49 10l-8 9" stroke="#FFF6DF" stroke-width="3.5" stroke-linecap="round"/></svg>';
+
 export const GAMES = [
   { id: 'spot', title: '틀린 그림 찾기', emoji: '🔍', limitMs: 120000, rank: 'score',
     countPts: [[10, 5], [9, 4], [7, 3], [5, 2]], noRank: true, // 찾은 개수로 점수 (등수 없이 점수만 표시)
@@ -97,6 +100,8 @@ export const GAMES = [
     rules: ['▲ 버튼으로 앞으로, ◀ ▶ 버튼으로 옆으로 폴짝!\n(방향키도 돼요)', '떠다니는 통나무와 얼음을 밟고 연못을 건너요.\n금 간 얼음은 오래 서 있으면 가라앉아요!', '물에 빠지면 마지막 눈밭에서 다시 시작해요.\n가장 멀리 간 기록은 그대로 남아요.', '멀리 갈수록 높은 순위, 제한 시간은 1분 30초!'] },
   { id: 'cave', title: '어두운 동굴 미로', emoji: CAVE_ICON, limitMs: 90000, rank: 'clearTime', failZero: true,
     rules: ['곰 둘레만 보이는 어두운 동굴에서\n빛이 새어 나오는 출구를 찾아요!', '방향 버튼을 꾹 누르면 계속 걸어가요.\n(방향키도 돼요)', '지나온 길에는 발자국이 남아요.\n빛나는 버섯을 표지로 삼아 길을 기억하세요.', '빨리 나갈수록 높은 순위, 제한 시간은 1분 30초!'] },
+  { id: 'liar', title: '거짓말쟁이 곰', emoji: LIAR_ICON, limitMs: 90000, rank: 'scoreTime',
+    rules: ['누군가 꿀을 훔쳤어요! 곰들이 한마디씩 하는데\n딱 한 마리만 거짓말을 해요.', '말을 비교해서 꿀을 훔친 곰을 찾아요.\n거짓말한 곰이 꼭 범인은 아니에요!', '모두 4라운드! 틀리면 그 라운드를\n새 문제로 다시 해야 하고, 틀릴수록 오래 쉬어요.', '많이 성공할수록, 같으면 빠를수록 높은 순위!\n제한 시간은 1분 30초예요.'] },
 ];
 
 // 괄호 속 짧은 말은 한 줄에 붙여 보여주기 (줄바꿈 방지 공백). 규칙 속 \n = 줄바꿈
