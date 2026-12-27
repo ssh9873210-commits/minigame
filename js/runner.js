@@ -31,10 +31,8 @@ const loaders = {
   cave: () => import('./games/cave.js'),
   liar: () => import('./games/liar.js'),
   penguin: () => import('./games/penguin.js'),
-  blocks: () => import('./games/blocks.js'),
   hidden: () => import('./games/hidden.js'),
   snake: () => import('./games/snake.js'),
-  tower: () => import('./games/tower.js'),
   bubble: () => import('./games/bubble.js'),
 };
 
@@ -116,10 +114,8 @@ export function recordText(def, r) {
   if (def.hideAnswers) return `표시 <b>${(r.marks || []).length}</b>곳 제출 · ${fmtTime(r.time_ms)}`;
   if (def.id === 'penguin') return `물고기 <b>${r.score}마리</b> · ${fmtTime(r.time_ms)}에 달성`;
   if (def.id === 'bubble') return `버블 슈터 <b>${r.score}점</b>`;
-  if (def.id === 'tower') return `탑 높이 <b>${r.score}층</b>`;
   if (def.id === 'snake') return `마지막 길이 <b>${r.score}칸</b>`;
   if (def.id === 'hidden') return `숨은 그림 <b>${r.score}개</b> 찾음${r.score ? ' · ' + fmtTime(r.time_ms) : ''}`;
-  if (def.id === 'blocks') return `최고 <b>${r.score}점</b> · ${fmtTime(r.time_ms)}에 달성`;
   if (def.id === 'liar') return r.cleared ? `3라운드 모두 성공! <b>${fmtTime(r.time_ms)}</b>` : `<b>${r.score}라운드</b> 성공`;
   if (def.rank === 'scoreTime') return `정답 <b>${r.score}</b>개 · ${fmtTime(r.time_ms)}`;
   if (def.id === 'stairs') return `<b>${r.score}</b>계단`;
