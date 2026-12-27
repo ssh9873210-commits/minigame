@@ -862,7 +862,7 @@
 .sn-box { position: relative; flex: none; border: 4px solid #4A3222; border-radius: 14px; overflow: hidden; } .sn-box canvas { display: block; }
 .sn-tip { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); padding: 5px 16px; border-radius: 999px; background: rgba(74,50,34,.85); color: #FFF6DF; font-size: clamp(14px, 2.4vh, 21px); white-space: nowrap; transition: opacity .3s; pointer-events: none; } .sn-tip.off { opacity: 0; }
 .sn-side { flex: none; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.sn-info { display: flex; flex-direction: column; gap: 6px; font-size: clamp(16px, 2.8vh, 25px); } .sn-info span { padding: 2px 16px; border: 3px solid #4A3222; border-radius: 999px; background: #FFFDF6; text-align: center; white-space: nowrap; } .sn-info .best { background: #F6C85F; }
+.sn-info { display: flex; flex-direction: column; gap: 6px; font-size: clamp(16px, 2.8vh, 25px); } .sn-info span { padding: 2px 16px; border: 3px solid #4A3222; border-radius: 999px; background: #FFFDF6; text-align: center; white-space: nowrap; }
 .sn-info b { display: inline-block; min-width: 1.3em; font-weight: inherit; font-size: 1.2em; }
 .sn-pad { margin: 0; --s: clamp(140px, 27vh, 220px); } .g-snk.tall .sn-info { flex-direction: row; }
 .g-snk.tall .sn-pad { --s: clamp(140px, 23vh, 220px); }

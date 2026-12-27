@@ -1,6 +1,6 @@
 // 🐍 스네이크: 먹이를 먹으면 길어지고, 내 몸을 가로지르면 닿은 곳부터 꼬리가 모두 잘림 (죽지 않고 계속)
 // - 벽을 지나면 반대편으로 나옴. 길어질수록 조금씩 빨라짐
-// - 점수 = 가장 길었던 길이 (같으면 먼저 달성한 사람이 앞섬). 먹이 자리는 같은 시드로 정함
+// - 점수 = 시간이 끝난 순간의 길이 (같으면 먼저 그 길이가 된 사람이 앞섬). 먹이 자리는 같은 시드로 정함
 import { rng } from '../rng.js';
 
 export const GW = 20, GH = 14, START = 4;
@@ -27,15 +27,15 @@ const LINE = '#4A3222';
 export default function create(stage, ctx) {
   const KEY = ctx.storeKey ? ctx.storeKey + '_snk' : null; let sv = null;
   try { sv = JSON.parse((KEY && localStorage.getItem(KEY)) || 'null'); } catch {}
-  if (!sv) sv = { s: newSnake(ctx.seed), best: START, at: 0 };
+  if (!sv) sv = { s: newSnake(ctx.seed), at: 0 };
   const s = sv.s, save = () => { try { KEY && localStorage.setItem(KEY, JSON.stringify(sv)); } catch {} };
   let active = false, dead = false, raf = 0, last = 0, q = 0, tail = null, turns = [], rot = false, C = 20, W = 0, H = 0, wait = 0, chunks = [], pops = [], shake = 0;
 
   stage.classList.add('g-snk');
   stage.innerHTML = `<div class="sn-box"><canvas class="game"></canvas><div class="sn-tip">화면을 밀거나 방향 버튼을 눌러요</div></div>
-    <div class="sn-side"><div class="sn-info"><span>길이 <b class="now"></b></span><span class="best">최고 <b></b></span></div><div class="cv-pad sn-pad">${['▲', '▶', '▼', '◀'].map((t) => `<i>${t}</i>`).join('')}</div></div>`;
+    <div class="sn-side"><div class="sn-info"><span>길이 <b class="now"></b></span></div><div class="cv-pad sn-pad">${['▲', '▶', '▼', '◀'].map((t) => `<i>${t}</i>`).join('')}</div></div>`;
   const $ = (x) => stage.querySelector(x), cv = $('canvas'), g = cv.getContext('2d'), pad = $('.sn-pad'), tip = $('.sn-tip');
-  const info = () => { $('.now').textContent = s.body.length; $('.best b').textContent = sv.best; ctx.setProgress(`🐍 ${sv.best}`); };
+  const info = () => { $('.now').textContent = s.body.length; ctx.setProgress(`🐍 ${s.body.length}`); };
 
   // ---------- 조작: 화면 방향(0~3) → 판 방향 (세로 화면에서는 판을 눕혀 그림) ----------
   const flip = [3, 2, 1, 0]; // 가로·세로를 맞바꿀 때: 위↔왼쪽, 오른쪽↔아래
@@ -59,7 +59,8 @@ export default function create(stage, ctx) {
 
   function advance() {
     const r = step(s, turns.length ? turns.shift() : s.dir, ctx.seed); tail = r.tail;
-    if (r.ate) { ctx.sfx.pop(); pops.push({ p: s.body[0], t: 0 }); if (s.body.length > sv.best) { sv.best = s.body.length; sv.at = Math.round(ctx.elapsed()); } save(); }
+    if (r.ate || r.cut.length) sv.at = Math.round(ctx.elapsed()); // 지금 길이가 된 시각
+    if (r.ate) { ctx.sfx.pop(); pops.push({ p: s.body[0], t: 0 }); save(); }
     if (r.cut.length) { ctx.sfx.bad(); shake = 0.35; r.cut.forEach((p, i) => chunks.push({ p, t: -i * 0.012 })); pops.push({ p: s.body[0], t: 0, txt: `-${r.cut.length}` }); save(); }
     if (r.ate || r.cut.length) info();
   }
@@ -114,7 +115,7 @@ export default function create(stage, ctx) {
     shake = Math.max(0, shake - dt); chunks = chunks.filter((c) => (c.t += dt) < 0.7); pops = pops.filter((c) => (c.t += dt) < 0.9); draw(ts);
   }
   const ro = new ResizeObserver(layout); ro.observe(stage); info(); layout(); q = 1; raf = requestAnimationFrame(loop);
-  const result = () => ({ score: sv.best, cleared: false, at: sv.at });
+  const result = () => ({ score: s.body.length, cleared: false, at: sv.at });
   window.__snk = { s, sv, turn, get rot() { return rot; }, flip };
   return {
     start(resumed) { active = true; if (resumed) wait = 1; save(); }, // 새로고침하면 1초 뒤 그 자리에서 이어짐
