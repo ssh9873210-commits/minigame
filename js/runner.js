@@ -32,6 +32,7 @@ const loaders = {
   liar: () => import('./games/liar.js'),
   penguin: () => import('./games/penguin.js'),
   blocks: () => import('./games/blocks.js'),
+  hidden: () => import('./games/hidden.js'),
 };
 
 /** 한 라운드 실행: 카운트다운 → 게임 → (완료/시간종료) → onSubmit({score, cleared, time_ms}) */
@@ -111,6 +112,7 @@ export function recordText(def, r) {
   if (def.id === 'cube') return r.score > 0 ? `내 답 <b>${r.score}</b>개 · ${fmtTime(r.time_ms)}` : '시간 안에 제출하지 못했어요';
   if (def.hideAnswers) return `표시 <b>${(r.marks || []).length}</b>곳 제출 · ${fmtTime(r.time_ms)}`;
   if (def.id === 'penguin') return `물고기 <b>${r.score}마리</b> · ${fmtTime(r.time_ms)}에 달성`;
+  if (def.id === 'hidden') return `숨은 그림 <b>${r.score}개</b> 찾음${r.score ? ' · ' + fmtTime(r.time_ms) : ''}`;
   if (def.id === 'blocks') return `최고 <b>${r.score}점</b> · ${fmtTime(r.time_ms)}에 달성`;
   if (def.id === 'liar') return r.cleared ? `3라운드 모두 성공! <b>${fmtTime(r.time_ms)}</b>` : `<b>${r.score}라운드</b> 성공`;
   if (def.rank === 'scoreTime') return `정답 <b>${r.score}</b>개 · ${fmtTime(r.time_ms)}`;

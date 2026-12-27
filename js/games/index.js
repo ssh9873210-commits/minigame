@@ -112,6 +112,8 @@ export const GAMES = [
     rules: ['펭귄 옆의 노란 얼음 칸을 눌러 한 칸씩 움직이고\n물고기를 모아요.', '펭귄이 떠난 칸은 가라앉아요!\n갈 곳이 없으면 갇혀요.', '물고기가 많은 칸은 막다른 구석에 많아요.\n욕심내면 금방 갇힐 수 있어요!', '1분 30초 동안 몇 번이고 다시 할 수 있어요.\n가장 많이 모은 기록으로 순위를 정해요. 같으면 먼저 낸 사람이 앞서요!'] },
   { id: 'blocks', title: '블록 땅따먹기', emoji: BLK_ICON, limitMs: 120000, rank: 'scoreTime',
     rules: ['조각을 끌어다 판에 놓아 땅을 넓혀요.\n첫 조각은 별이 있는 칸을 덮어야 해요.', '다음 조각은 내 땅과 모서리끼리만 닿아야 해요.\n변이 맞닿으면 놓을 수 없어요!', '돌리기·뒤집기로 모양을 바꾸고,\n빼기로 언제든 되돌릴 수 있어요.', '한 칸에 1점, 도토리 칸은 5점을 더 받아요.\n2분 동안 가장 높았던 점수로 순위를 정해요. 같으면 먼저 낸 사람이 앞서요!'] },
+  { id: 'hidden', title: '숨은 그림 찾기', emoji: '🔎', limitMs: 120000, rank: 'scoreTime',
+    rules: ['겨울 그림 속에 숨은 물건 10개를 찾아 누르세요.', '끌어서 움직이고, 두 손가락이나 ＋ 버튼으로\n크게 볼 수 있어요.', '엉뚱한 곳을 누르면 2초 동안 쉬어야 해요!', '많이 찾을수록, 같으면 빠를수록 높은 순위!\n제한 시간은 2분이에요.'] },
 ];
 
 // 괄호 속 짧은 말은 한 줄에 붙여 보여주기 (줄바꿈 방지 공백). 규칙 속 \n = 줄바꿈
@@ -124,7 +126,7 @@ GAMES.forEach((g) => (g.rules = g.rules.map((r) => r.replace(/\S*\([^)]{1,24}\)\
 // 빠른 테스트 모드: 달라진 곳 찾기 관찰 10초 · 찾기 30초
 export const FAST = { observeMs: 10000, findMs: 30000 };
 export const SPOT_TYPES = ['A', 'B', 'C'];
-export const VARIANTS = { spot: 3, cube: 2 }; // 유형을 고르는 게임: 틀린 그림 찾기 A·B·C, 큐브 세기 A·B
+export const VARIANTS = { spot: 2, cube: 2 }; // 유형을 고르는 게임: 틀린 그림 찾기 A·B, 큐브 세기 A·B
 export function gameDef(i, fast, variant = 0) {
   const g = GAMES[i];
   if (VARIANTS[g.id]) { const v = variant >= 0 && variant < VARIANTS[g.id] ? variant : 0; return { ...g, variant: v, title: `${g.title} ${SPOT_TYPES[v]}` }; }

@@ -52,4 +52,4 @@ export function confirmBox(title, msg, yes, opt = {}) {
 /** 내 답 확인하기 (결과 화면에서 사용) */
 export function showAnswers(list, v = 0) { showAnswerView({ P: pick(v), marks: list || [], title: '🔍 내 답 확인' }); }
 /** 정답 공개 (선생님 화면) */
-export function showKey(v = 0) { showAnswerView({ P: pick(v), title: `🔍 틀린 그림 찾기 ${'ABC'[v] || 'A'} 정답` }); }
+export function showKey(v = 0) { showAnswerView({ P: pick(v), title: `🔍 틀린 그림 찾기 ${'AB'[v] || 'A'} 정답` }); }

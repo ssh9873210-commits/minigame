@@ -99,7 +99,7 @@ function renderLobby() {
   $('gameCards').innerHTML = GAMES.map((g, i) => g.gone ? '' : `<button class="gcard ${state.done.includes(i) ? 'done' : ''}" data-i="${i}"><span class="e">${g.emoji}</span>${g.title}</button>`).join('');
   $('gameCards').querySelectorAll('.gcard').forEach((b) => (b.onclick = async () => {
     const i = Number(b.dataset.i);
-    if (GAMES[i].id === 'spot') { // 틀린 그림 찾기: 그림 유형 A·B·C 고르기
+    if (GAMES[i].id === 'spot') { // 틀린 그림 찾기: 그림 유형 A·B 고르기
       const v = await choose('어떤 그림으로 할까요?', SPOTS.map((P, k) => ({ label: `유형 ${SPOT_TYPES[k]}` })), { icon: '🔍' });
       if (v < 0) return;
       return setState({ phase: 'intro', game: i, sv: v });
@@ -428,7 +428,7 @@ function podium(el, top) {
 }
 function renderResult() {
   const g = gameDef(state.game, state.fast, state.sv);
-  $('showKey').hidden = !['spot', 'memory', 'cube'].includes(g.id);
+  $('showKey').hidden = !['spot', 'memory', 'cube', 'hidden'].includes(g.id);
   $('resTitle').innerHTML = `${g.emoji} ${g.title} 결과`;
   const rr = state.roundResult || [];
   podium($('podium'), rr.filter((x) => x.rank));
@@ -438,7 +438,7 @@ function renderResult() {
 }
 $('showKey').onclick = async () => {
   const g = GAMES[state.game];
-  const mod = g.id === 'spot' ? await import('./games/spot.js') : g.id === 'cube' ? await import('./games/cube.js') : await import('./games/memory.js');
+  const mod = g.id === 'spot' ? await import('./games/spot.js') : g.id === 'cube' ? await import('./games/cube.js') : g.id === 'hidden' ? await import('./games/hidden.js') : await import('./games/memory.js');
   mod.showKey(state.sv || 0);
 };
 $('toBoard').onclick = () => setState({ phase: 'lobby' }); // 누적 순위는 올림픽을 끝낼 때만 발표
