@@ -3,7 +3,7 @@
 // - 막다른 구석일수록 물고기가 많아서, 욕심내면 갇힘. 판은 모두 같고 학생마다 뒤집어 보여 줌(4가지)
 import { rng, shuffle } from '../rng.js';
 
-export const ROWS = 9, COLS = 13, HOLES = 34, PAIRS = 6; // 육각 칸: 짝수 줄 13칸, 홀수 줄 12칸(반 칸 밀림) · 빈 바다 칸 수, 그중 두 칸짜리 수
+export const ROWS = 11, COLS = 17, HOLES = 55, PAIRS = 10; // 육각 칸: 짝수 줄 17칸, 홀수 줄 16칸(반 칸 밀림) · 빈 바다 칸 수, 그중 두 칸짜리 수
 const id = (r, c) => r * COLS + c, wide = (r) => COLS - (r % 2);
 const inside = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < wide(r);
 export function around(i) {
@@ -24,13 +24,13 @@ export function makeIce(seed) {
     }
     if (left) continue;
     const live = all.filter((i) => fish[i] > 0), deg = (i) => around(i).filter((j) => fish[j] >= 0).length;
-    const off = (i) => Math.abs((i / COLS | 0) - 4) + Math.abs(i % COLS - 6);
+    const off = (i) => Math.abs((i / COLS | 0) - 5) + Math.abs(i % COLS - 8);
     const seen = new Set([live[0]]), q = [live[0]]; for (const i of q) for (const j of around(i)) if (fish[j] >= 0 && !seen.has(j)) { seen.add(j); q.push(j); }
     if (seen.size !== live.length) continue; // 모두 이어진 판만
     const start = live.filter((i) => deg(i) >= 3).sort((a, b) => off(a) - off(b))[0]; if (start == null) continue;
     // 길이 적은 구석일수록 물고기가 많게
     const rank = live.filter((i) => i !== start).map((i) => [deg(i) + r() * 3.4, i]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
-    rank.forEach((i, k) => { fish[i] = k < 20 ? 3 : k < 46 ? 2 : 1; }); fish[start] = 0;
+    rank.forEach((i, k) => { fish[i] = k < 32 ? 3 : k < 74 ? 2 : 1; }); fish[start] = 0;
     return { fish, start, total: fish.reduce((a, b) => a + Math.max(0, b), 0) };
   }
 }
@@ -46,7 +46,7 @@ const PENGUIN = `<ellipse cx="0" cy="27" rx="17" ry="4" fill="rgba(74,50,34,.22)
 export default function create(stage, ctx) {
   const ice = makeIce(ctx.seed), KEY = ctx.storeKey ? ctx.storeKey + '_peng' : null, U = 60, V = U * 0.866; // U: 칸 폭, V: 줄 간격
   let sv = null; try { sv = JSON.parse((KEY && localStorage.getItem(KEY)) || 'null'); } catch {}
-  if (!sv) sv = { flip: Math.floor(Math.random() * 4), best: 0, at: 0, path: [ice.start] };
+  if (!sv || sv.path[0] !== ice.start) sv = { flip: Math.floor(Math.random() * 4), best: 0, at: 0, path: [ice.start] };
   const save = () => { try { KEY && localStorage.setItem(KEY, JSON.stringify(sv)); } catch {} };
   const WX = COLS * U, HY = (ROWS - 1) * V + U * 1.155;
   const tall = matchMedia('(orientation: portrait)'); let rot = tall.matches; // 세로 화면에서는 판도 세로로
@@ -88,7 +88,10 @@ export default function create(stage, ctx) {
     clearTimeout(tid); tid = setTimeout(() => stage.classList.remove('reset'), 60);
   }
   $('.pg-again').onclick = again;
-  $('svg').addEventListener('pointerdown', (e) => { const g = e.target.closest('.pg-tile'); if (g) { e.preventDefault(); go(Number(g.dataset.i)); } });
+  $('svg').addEventListener('pointerdown', (e) => { // 누른 곳에서 가장 가까운 갈 수 있는 칸 (작은 화면에서 조금 빗나가도 되게)
+    e.preventDefault(); const m = $('svg').getScreenCTM(); if (!m) return; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    const [d, i] = next().map((j) => { const [x, y] = pos(j); return [Math.hypot(x - p.x, y - p.y), j]; }).sort((a, b) => a[0] - b[0])[0] || [1e9]; if (d < U * 0.8) go(i);
+  });
   const onTurn = () => { rot = tall.matches; build(); draw(); }; tall.addEventListener('change', onTurn);
   stage.classList.add('reset'); draw(); tid = setTimeout(() => stage.classList.remove('reset'), 60);
   window.__peng = { ice, sv, next, around };
