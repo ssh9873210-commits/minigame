@@ -287,8 +287,8 @@ export default function create(stage, ctx) {
   }
 
   btns.forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); choose(+b.dataset.h); }));
-  const KEYS = { ArrowUp: 0, w: 0, W: 0, 1: 0, ArrowRight: 1, ArrowLeft: 1, d: 1, D: 1, 2: 1, ArrowDown: 2, s: 2, S: 2, 3: 2, Backspace: -1 };
-  const onKey = (e) => { if (e.key in KEYS && active) { e.preventDefault(); if (!e.repeat) choose(KEYS[e.key]); } };
+  const KEYS = { ArrowUp: 0, w: 0, W: 0, 1: 0, ArrowRight: 1, ArrowLeft: 1, d: 1, D: 1, 2: 1, ArrowDown: 2, s: 2, S: 2, 3: 2, KeyW: 0, KeyD: 1, KeyS: 2, Backspace: -1 };
+  const onKey = (e) => { const k = KEYS[e.key] ?? KEYS[e.code]; if (k != null && active) { e.preventDefault(); if (!e.repeat) choose(k); } };
   window.addEventListener('keydown', onKey);
 
   hud(); slots(); say('준비…'); raf = requestAnimationFrame(frame);

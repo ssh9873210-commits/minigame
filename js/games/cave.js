@@ -86,9 +86,9 @@ export default function create(stage, ctx) {
   };
   hold(pad, (e) => { const b = pad.getBoundingClientRect(); return aim(e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2, b.width * 0.06); });
   hold(cv, (e) => { const b = cv.getBoundingClientRect(); return aim(e.clientX - b.left - W / 2 - (px() - camX) * C, e.clientY - b.top - H / 2 - (py() - camY) * C, C * 0.3); });
-  const KD = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3 };
-  const onDown = (e) => { const k = KD[e.key]; if (k == null) return; e.preventDefault(); if (!e.repeat && !keys.includes(k)) { keys.push(k); tap = true; tapDir = k; if (active) tip.classList.add('off'); } };
-  const onUp = (e) => { const i = keys.indexOf(KD[e.key]); if (i >= 0) keys.splice(i, 1); };
+  const KD = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, KeyW: 0, KeyD: 1, KeyS: 2, KeyA: 3, Numpad8: 0, Numpad6: 1, Numpad2: 2, Numpad4: 3 }; // e.code: 한글 상태에서도 자판 위치 그대로
+  const onDown = (e) => { const k = KD[e.key] ?? KD[e.code]; if (k == null) return; e.preventDefault(); if (!e.repeat && !keys.includes(k)) { keys.push(k); tap = true; tapDir = k; if (active) tip.classList.add('off'); } };
+  const onUp = (e) => { const i = keys.indexOf(KD[e.key] ?? KD[e.code]); if (i >= 0) keys.splice(i, 1); };
   const clear = () => { keys.length = 0; setWant([]); };
   window.addEventListener('keydown', onDown); window.addEventListener('keyup', onUp); window.addEventListener('blur', clear);
 

@@ -71,6 +71,7 @@ async function start({ root, gameIdx, seed, storeKey, onSubmit, preview = false,
   if (ctl.dead) return;
   startAt = performance.now() - resumeElapsed;
   if (storeKey && !saved) localStorage.setItem(storeKey, String(Date.now()));
+  try { window.focus(); } catch {} // 키보드가 바로 먹도록
   game.start(resumeElapsed);
   let lastTxt = '', lastFrac = -1, lastWarn = null;
   tick();

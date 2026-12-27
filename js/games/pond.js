@@ -42,7 +42,7 @@ export default function create(stage, ctx) {
   const save = () => { try { KEY && localStorage.setItem(KEY, JSON.stringify({ best, home })); } catch {} };
 
   stage.classList.add('g-pond');
-  stage.innerHTML = `<canvas class="game"></canvas><div class="pd-tip">앞으로 버튼을 눌러 폴짝! 통나무와 얼음을 밟아요</div>
+  stage.innerHTML = `<canvas class="game"></canvas><div class="pd-tip">앞으로 버튼(↑ 키)을 눌러 폴짝! 통나무와 얼음을 밟아요</div>
     <div class="pd-btns"><button type="button" data-d="l" aria-label="왼쪽">◀</button><button type="button" data-d="u" aria-label="앞으로">▲</button><button type="button" data-d="r" aria-label="오른쪽">▶</button></div>`;
   const cv = stage.querySelector('canvas'), g = cv.getContext('2d'), tip = stage.querySelector('.pd-tip'), btns = stage.querySelector('.pd-btns');
 
@@ -196,8 +196,8 @@ export default function create(stage, ctx) {
     if (active) step(dt, now());
     draw(now());
   }
-  const DIR = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', a: 'l', d: 'r', w: 'u', ' ': 'u' };
-  const onKey = (e) => { const d = DIR[e.key]; if (!d) return; e.preventDefault(); if (!e.repeat) press(d); };
+  const DIR = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', KeyA: 'l', KeyD: 'r', KeyW: 'u', Space: 'u', Numpad4: 'l', Numpad6: 'r', Numpad8: 'u' }; // e.code: 한글 상태에서도 자판 위치 그대로
+  const onKey = (e) => { const d = DIR[e.key] || DIR[e.code]; if (!d) return; e.preventDefault(); if (!e.repeat) press(d); };
   btns.querySelectorAll('button').forEach((b) => { b.addEventListener('pointerdown', (e) => { e.preventDefault(); press(b.dataset.d); }); b.addEventListener('click', (e) => { if (e.detail === 0) press(b.dataset.d); }); });
   cv.addEventListener('pointerdown', (e) => { e.preventDefault(); press('u'); }); // 화면을 눌러도 앞으로
   window.addEventListener('keydown', onKey);

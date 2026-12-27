@@ -44,8 +44,8 @@ export default function create(stage, ctx) {
     tip.classList.add('off'); [...pad.children].forEach((a, i) => a.classList.toggle('on', i === k));
     if (d === prev || d === (prev + 2) % 4 || turns.length >= 2) return; turns.push(d);
   }
-  const KD = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3 };
-  const onKey = (e) => { const k = KD[e.key]; if (k == null) return; e.preventDefault(); if (!e.repeat) turn(k); };
+  const KD = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, KeyW: 0, KeyD: 1, KeyS: 2, KeyA: 3, Numpad8: 0, Numpad6: 1, Numpad2: 2, Numpad4: 3 }; // e.code: 한글 상태에서도 자판 위치 그대로
+  const onKey = (e) => { const k = KD[e.key] ?? KD[e.code]; if (k == null) return; e.preventDefault(); if (!e.repeat) turn(k); };
   window.addEventListener('keydown', onKey);
   const main = (dx, dy) => Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : dy > 0 ? 2 : 0;
   const aim = (e) => { const b = pad.getBoundingClientRect(), dx = e.clientX - b.left - b.width / 2, dy = e.clientY - b.top - b.height / 2; if (Math.hypot(dx, dy) > b.width * 0.08) turn(main(dx, dy)); };
