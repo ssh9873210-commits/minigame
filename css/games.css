@@ -850,9 +850,8 @@
 .hd-zoom button { width: 44px; height: 44px; font: inherit; font-size: 24px; line-height: 1; color: #4A3222; border: 3px solid #4A3222; border-radius: 14px; background: rgba(255,246,223,.92); cursor: pointer; touch-action: manipulation; }
 .hd-toast { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); padding: 5px 18px; border-radius: 999px; background: rgba(194,73,62,.94); color: #fff; font-size: clamp(15px, 2.4vh, 22px); white-space: nowrap; opacity: 0; pointer-events: none; } .hd-toast.on { opacity: 1; }
 .hd-list { flex: none; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; }
-.hd-list li { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 0; padding: 3px 2px; border: 3px solid #4A3222; border-radius: 12px; background: #A9C6D6; font-size: clamp(13px, 2.1vh, 19px); line-height: 1.15; white-space: nowrap; }
-.hd-list svg { flex: 0 1 auto; min-height: 0; width: clamp(24px, 6.5vh, 56px); height: clamp(24px, 6.5vh, 56px); }
-.hd-list li.ok { background: #F6C85F; } .hd-list li.ok::after { content: '✔'; position: absolute; right: -2px; top: -7px; font-size: 1.3em; color: #C2493E; text-shadow: 0 0 3px #fff, 0 0 3px #fff; } .hd-list li.ok svg { opacity: .45; }
-.g-hid.side .hd-list { width: clamp(168px, 17vw, 230px); grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, minmax(0, 1fr)); }
+.hd-list li { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; padding: 7px 2px; border: 3px solid #4A3222; border-radius: 12px; background: #FFFDF6; font-size: clamp(15px, 2.6vh, 23px); line-height: 1.15; white-space: nowrap; }
+.hd-list li.ok { background: #F6C85F; } .hd-list li.ok::after { content: '✔'; position: absolute; right: -2px; top: -7px; font-size: 1.3em; color: #C2493E; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+.g-hid.side .hd-list { width: clamp(96px, 12vw, 150px); grid-template-columns: 1fr; grid-template-rows: repeat(10, minmax(0, 1fr)); gap: 3px; }
 @media (orientation: portrait) { .hd-list { grid-template-columns: repeat(5, 1fr); } }
-@media (orientation: landscape) and (max-height: 460px) { .hd-list li { flex-direction: row; gap: 3px; border-width: 2px; } .hd-list svg { width: 24px; height: 24px; } }
+@media (orientation: landscape) and (max-height: 460px) { .hd-list li { padding: 0 2px; border-width: 2px; border-radius: 8px; } }

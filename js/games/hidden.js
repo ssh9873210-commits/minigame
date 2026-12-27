@@ -5,7 +5,6 @@ import { HIDDEN, W, H, PIC } from './hiddendata.js';
 import { showAnswerView } from './finder.js';
 
 const WAIT = 2000, MAX = 5, T = HIDDEN.length;
-const icon = (h) => `<svg viewBox="${-h.box - 2} ${-h.box - 2} ${h.box * 2 + 4} ${h.box * 2 + 4}" aria-hidden="true">${h.art}</svg>`;
 
 export default function create(stage, ctx) {
   const KEY = ctx.storeKey ? ctx.storeKey + '_hid' : null; let sv = null;
@@ -17,7 +16,7 @@ export default function create(stage, ctx) {
 
   stage.classList.add('g-hid');
   stage.innerHTML = `<div class="hd-view"><div class="hd-pic"><img src="${PIC}" alt="" draggable="false"${sv.flip ? ' style="transform:scaleX(-1)"' : ''}></div><div class="hd-zoom"><button type="button" data-z="1.5" aria-label="확대">＋</button><button type="button" data-z=".667" aria-label="축소">－</button></div><div class="hd-toast"></div></div>
-    <ul class="hd-list">${HIDDEN.map((h) => `<li>${icon(h)}<span>${h.name}</span></li>`).join('')}</ul>`;
+    <ul class="hd-list">${HIDDEN.map((h) => `<li><span>${h.name}</span></li>`).join('')}</ul>`;
   const $ = (x) => stage.querySelector(x), view = $('.hd-view'), pic = $('.hd-pic'), toast = $('.hd-toast'), chips = [...stage.querySelectorAll('li')];
 
   // z: 그림 1px 이 화면 몇 px 인지, px·py: 그림 왼쪽 위의 화면 위치
@@ -28,7 +27,7 @@ export default function create(stage, ctx) {
   function zoom(k, cx = vw / 2, cy = vh / 2) { const n = Math.max(fit, Math.min(fit * MAX, z * k)), q = n / z; px = cx - (cx - px) * q; py = cy - (cy - py) * q; z = n; apply(); }
   function layout() {
     const a = stage.clientWidth, b = stage.clientHeight; // 목록을 옆에 둘지 아래에 둘지: 그림이 더 커지는 쪽
-    const tall = a < b, side = !tall && Math.min((a - 190) / W, (b - 12) / H) > Math.min((a - 16) / W, (b - 70) / H); stage.classList.toggle('side', side);
+    const tall = a < b, side = !tall && Math.min((a - 130) / W, (b - 12) / H) > Math.min((a - 16) / W, (b - 52) / H); stage.classList.toggle('side', side);
     const mx = first ? 0.5 : (vw / 2 - px) / (W * z), my = first ? 0.5 : (vh / 2 - py) / (H * z), rel = z / fit;
     vw = view.clientWidth; vh = view.clientHeight; fit = Math.min(vw / W, vh / H);
     z = first ? Math.min(Math.max(vw / W, vh / H), fit * (tall ? 2.2 : 1)) : fit * rel; px = vw / 2 - mx * W * z; py = vh / 2 - my * H * z; first = false; apply();
