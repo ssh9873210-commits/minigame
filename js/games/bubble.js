@@ -5,7 +5,7 @@
 import { rng } from '../rng.js';
 
 export const COLS = 10, ROWS = 11, RH = 0.866, SX = 5, SY = 11.15; // 구슬 지름 = 1
-const HUES = 5, MISS = 4, KEEP = 6, CLEAR = 5, LOSE = 15, REST = 2000, SPEED = 27;
+const HUES = 6, MISS = 4, KEEP = 6, CLEAR = 5, LOSE = 15, REST = 2000, SPEED = 27;
 const at = (seed, i) => rng((seed ^ Math.imul(i + 1, 0x9E3779B1)) >>> 0);
 const wide = (s, r) => (r + s.par) % 2 ? COLS - 1 : COLS;
 export const cx = (s, r, c) => c + 0.5 + ((r + s.par) % 2 ? 0.5 : 0), cy = (r) => 0.5 + r * RH;
@@ -50,23 +50,24 @@ export function land(s, cell, seed) {
   s.cur = s.next; s.next = pick(s, seed); return { pop, fall, row, over };
 }
 
-const LINE = '#4A3222', COL = [['#EE8577', '#C95A4E'], ['#F8D06B', '#D9A034'], ['#8CC97F', '#5C9A54'], ['#85BDE4', '#4F8CBB'], ['#C6A1DC', '#936DB0']];
-const img = (n) => { const im = new Image(); im.src = new URL(`../../img/${n}.png`, import.meta.url).href; return im; };
+const LINE = '#4A3222', GUIDE = 20000; // 점선 안내를 보여 주는 시간
+// 그림: 선생님이 준 화면 그림에서 오려 만듦 (tools/make_bubble_art.py)
+const img = (n) => { const im = new Image(); im.src = new URL(`../../img/bubble/${n}.webp`, import.meta.url).href; return im; };
+const ART = { bg: img('bg'), arrow: img('arrow'), sign: img('sign') }, BALL = [0, 1, 2, 3, 4, 5].map((i) => img('b' + i));
 const LO = 0.17, HI = Math.PI - 0.17;
 
 export default function create(stage, ctx) {
   const KEY = ctx.storeKey ? ctx.storeKey + '_bub' : null; let sv = null;
   try { sv = JSON.parse((KEY && localStorage.getItem(KEY)) || 'null'); } catch {}
-  if (!sv) { const h = [0, 1, 2, 3, 4]; for (let i = 4; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [h[i], h[j]] = [h[j], h[i]]; } sv = { s: newBoard(ctx.seed), hue: h, at: 0, until: 0 }; }
-  const s = sv.s, save = () => { try { KEY && localStorage.setItem(KEY, JSON.stringify(sv)); } catch {} }, bear = img('stair_r');
-  let active = false, dead = false, raf = 0, last = 0, U = 20, OX = 0, OY = 0, W = 1, V = 1, aim = Math.PI / 2, show = false, fly = null, slide = 0, bits = [], pops = [], balls = [], pid = null, keys = {}, shake = 0;
+  if (!sv || sv.hue.length !== HUES) { const h = [0, 1, 2, 3, 4, 5]; for (let i = HUES - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [h[i], h[j]] = [h[j], h[i]]; } sv = { s: newBoard(ctx.seed), hue: h, at: 0, until: 0 }; }
+  const s = sv.s, save = () => { try { KEY && localStorage.setItem(KEY, JSON.stringify(sv)); } catch {} };
+  let active = false, dead = false, raf = 0, last = 0, U = 20, OX = 0, OY = 0, W = 1, V = 1, aim = Math.PI / 2, show = false, fly = null, slide = 0, bits = [], pops = [], sign = { x: 0, y: 0, w: 1 }, pid = null, keys = {}, shake = 0;
 
   stage.classList.add('g-bub'); stage.innerHTML = '<canvas class="game"></canvas>';
   const cv = stage.firstChild, g = cv.getContext('2d'), info = () => ctx.setProgress(`🫧 ${s.score}점`), rest = () => ctx.elapsed() < sv.until;
 
   // ---------- 쏘기 ----------
   function shoot() { if (!active || fly || rest()) return; const t = trace(s, aim); if (!t.cell) return; fly = { ...t, d: 0, v: s.cur }; ctx.sfx.tap(); }
-  function swap() { if (!active || fly) return; [s.cur, s.next] = [s.next, s.cur]; ctx.sfx.tap(); save(); }
   function arrive() {
     const r = land(s, fly.cell, ctx.seed); fly = null; const before = r.row; // 새 줄이 생기기 전 자리에서 터지게
     const P = (y, x) => { const p = (s.par + before) % 2; return [x + 0.5 + ((y + p) % 2 ? 0.5 : 0), cy(y)]; };
@@ -80,55 +81,47 @@ export default function create(stage, ctx) {
   const pos = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left - OX) / U, (e.clientY - r.top - OY) / U]; };
   /** 조준 — 발사대보다 아래를 가리키면 false */
   function look(e) { const [x, y] = pos(e); if (y > SY - 0.35) return false; aim = Math.max(LO, Math.min(HI, Math.atan2(SY - y, x - SX))); return true; }
-  stage.addEventListener('pointerdown', (e) => { e.preventDefault(); if (pid != null) return; const [x, y] = pos(e); if (y > SY - 0.75 && Math.abs(x - SX) < 4) { swap(); return; } pid = e.pointerId; try { stage.setPointerCapture(pid); } catch {} show = look(e); });
+  stage.addEventListener('pointerdown', (e) => { e.preventDefault(); if (pid != null) return; pid = e.pointerId; try { stage.setPointerCapture(pid); } catch {} show = look(e); });
   stage.addEventListener('pointermove', (e) => { if (pid != null ? e.pointerId === pid : e.pointerType === 'mouse') show = look(e); });
   stage.addEventListener('pointerup', (e) => { if (e.pointerId !== pid) return; pid = null; if (look(e)) shoot(); if (e.pointerType !== 'mouse') show = false; }); // 아래로 끌어 놓으면 취소
   stage.addEventListener('pointercancel', () => { pid = null; show = false; });
-  const onKey = (e) => { const d = e.type === 'keydown'; if (['ArrowLeft', 'ArrowRight'].includes(e.key)) { keys[e.key] = d; show = true; } else if (d && !e.repeat && (e.code === 'Space' || e.key === 'ArrowUp')) { show = true; shoot(); } else if (d && !e.repeat && e.key === 'ArrowDown') swap(); else return; e.preventDefault(); };
+  const onKey = (e) => { const d = e.type === 'keydown'; if (['ArrowLeft', 'ArrowRight'].includes(e.key)) { keys[e.key] = d; show = true; } else if (d && !e.repeat && (e.code === 'Space' || e.key === 'ArrowUp')) { show = true; shoot(); } else return; e.preventDefault(); };
   window.addEventListener('keydown', onKey); window.addEventListener('keyup', onKey);
 
   // ---------- 그리기 ----------
-  function sprite([a, b], k) { // 색마다 다른 무늬 (색을 구별하기 어려운 학생도 알 수 있게)
-    const c = document.createElement('canvas'), n = c.width = c.height = 96, x = c.getContext('2d'), R = 44; x.translate(n / 2, n / 2);
-    const gr = x.createRadialGradient(-13, -16, 4, 0, 0, R); gr.addColorStop(0, '#fff'); gr.addColorStop(0.28, a); gr.addColorStop(1, b); x.fillStyle = gr; x.strokeStyle = LINE; x.lineWidth = 5; x.beginPath(); x.arc(0, 0, R, 0, 7); x.fill(); x.stroke();
-    x.fillStyle = 'rgba(255,253,246,.92)'; x.beginPath();
-    if (k === 0) { x.moveTo(0, 20); x.bezierCurveTo(-34, -2, -18, -24, 0, -8); x.bezierCurveTo(18, -24, 34, -2, 0, 20); }
-    else if (k === 1) for (let i = 0; i < 10; i++) { const r = i % 2 ? 9 : 21, t = i * Math.PI / 5 - Math.PI / 2; x.lineTo(Math.cos(t) * r, Math.sin(t) * r); }
-    else if (k === 2) { x.moveTo(0, -21); x.lineTo(19, 15); x.lineTo(-19, 15); }
-    else if (k === 3) { x.moveTo(0, -23); x.bezierCurveTo(6, -10, 17, 0, 17, 8); x.arc(0, 8, 17, 0, Math.PI); x.bezierCurveTo(-17, 0, -6, -10, 0, -23); }
-    else { x.arc(0, 0, 19, 0.6, 5.3); x.arc(9, -1, 14, 5.0, 1.0, true); }
-    x.closePath(); x.fill(); x.fillStyle = 'rgba(255,255,255,.75)'; x.beginPath(); x.ellipse(-19, -26, 10, 5, -0.6, 0, 7); x.fill(); return c;
-  }
-  balls = COL.map(sprite);
   function layout() {
     W = stage.clientWidth; V = stage.clientHeight; const d = Math.min(2, window.devicePixelRatio || 1); cv.width = W * d; cv.height = V * d; cv.style.width = W + 'px'; cv.style.height = V + 'px'; g.setTransform(d, 0, 0, d, 0, 0);
-    U = Math.min((W - 14) / COLS, (V - 14) / 12.1); OX = (W - U * COLS) / 2; OY = (V - U * 12.1) / 2;
+    // 점수판: 위에 자리가 있으면 판 위에, 넓은 화면이면 판 왼쪽 위에 매달아서
+    const a = (W - 8) / 10.27, top = Math.min(a, (V - 8) / 13.3), side = Math.min(a, (V - 8) / 12.24), over = top > side * 0.97 || W - side * 10.27 < 220;
+    U = over ? top : side; OX = (W - U * COLS) / 2; OY = (V - U * (over ? 13.3 : 12.24)) / 2 + U * (over ? 1.2 : 0.14);
+    const gap = OX - U * 0.14; sign = over ? { x: W / 2, y: OY - U * 1.24, w: U * 3.1 } : { x: gap / 2, y: 0, w: Math.min(gap - 20, U * 4.4) };
   }
   const X = (x) => OX + x * U, Y = (y) => OY + y * U;
-  const ball = (v, x, y, k = 1) => { const n = U * 1.02 * k; g.drawImage(balls[sv.hue[v]], X(x) - n / 2, Y(y) - n / 2, n, n); };
+  const ball = (v, x, y, k = 1) => { const n = U * 1.0 * k, im = BALL[sv.hue[v]]; if (im.naturalWidth) g.drawImage(im, X(x) - n / 2, Y(y) - n / 2, n, n); };
   function text(t, x, y, n, c = LINE, o = 0) { g.font = `${n}px Jua, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; if (o) { g.lineWidth = o; g.strokeStyle = '#fff'; g.strokeText(t, x, y); } g.fillStyle = c; g.fillText(t, x, y); }
   function draw(ts) {
-    g.fillStyle = '#6E9A72'; g.fillRect(0, 0, W, V); g.fillStyle = 'rgba(255,255,255,.1)'; for (let i = 0; i < 60; i++) { g.beginPath(); g.arc((i * 137.5) % W, (i * 91.7) % V, 2 + i % 3, 0, 7); g.fill(); }
+    g.fillStyle = '#A9C79B'; g.fillRect(0, 0, W, V); g.fillStyle = 'rgba(255,255,255,.16)'; for (let i = 0; i < 60; i++) { g.beginPath(); g.arc((i * 137.5) % W, (i * 91.7) % V, 2 + i % 3, 0, 7); g.fill(); }
     g.save(); if (shake > 0) g.translate(Math.sin(ts / 17) * shake * 14, 0);
-    const lw = Math.max(3, U * 0.12), L = cy(ROWS - 1) + 0.58; g.fillStyle = '#FFF6DF'; g.strokeStyle = LINE; g.lineWidth = lw; g.beginPath(); g.roundRect(OX - 3, OY - 3, U * COLS + 6, U * 12.1 + 6, 12); g.fill(); g.save(); g.clip();
-    g.fillStyle = '#DDEBF2'; g.fillRect(OX - 3, OY - 3, U * COLS + 6, U * L + 3); const hot = s.g.length >= ROWS - 1; g.strokeStyle = hot ? (Math.floor(ts / 250) % 2 ? '#D9483B' : '#F0A79E') : '#C9A98A'; g.lineWidth = hot ? 4 : 2.5; g.setLineDash([U * 0.3, U * 0.22]); g.beginPath(); g.moveTo(OX, Y(L)); g.lineTo(OX + U * COLS, Y(L)); g.stroke(); g.setLineDash([]);
+    const bx = X(-0.135), by = Y(-0.14), bw = U * 10.27, bh = U * 12.24, L = cy(ROWS - 1) + 0.5;
+    g.save(); g.beginPath(); g.roundRect(bx, by, bw, bh, U * 0.2); g.clip(); g.fillStyle = '#CDE5EE'; g.fillRect(bx, by, bw, bh); if (ART.bg.naturalWidth) g.drawImage(ART.bg, bx, by, bw, bh);
+    if (s.g.length >= ROWS - 1) { g.strokeStyle = Math.floor(ts / 250) % 2 ? '#D9483B' : '#F0A79E'; g.lineWidth = Math.max(3, U * 0.09); g.setLineDash([U * 0.3, U * 0.22]); g.beginPath(); g.moveTo(X(0), Y(L)); g.lineTo(X(COLS), Y(L)); g.stroke(); g.setLineDash([]); } // 넘치기 직전 경고
     s.g.forEach((row, r) => row.forEach((v, c) => { if (v != null) ball(v, cx(s, r, c), cy(r) - slide); }));
     const pause = active && rest();
-    if (show && active && !fly && !pause) { // 점선 안내: 벽에 한 번 튕긴 조금 뒤까지만
-      const p = trace(s, aim).path; let left = 8.5, off = (ts / 1000 * 1.6) % 0.55; g.fillStyle = 'rgba(74,50,34,.6)';
-      for (let i = 1; i < p.length && left > 0; i++) { const [ax, ay] = p[i - 1], [bx, by] = p[i], n = Math.hypot(bx - ax, by - ay); let d = off; for (; d < n && d < left; d += 0.55) { const k = d / n, m = i === 1 && d < 0.6; if (!m) { g.beginPath(); g.arc(X(ax + (bx - ax) * k), Y(ay + (by - ay) * k), U * 0.085, 0, 7); g.fill(); } } off = d - n; left -= n; }
+    const gl = Math.min(1, (GUIDE - ctx.elapsed()) / 1200);
+    if (show && active && !fly && !pause && gl > 0) { // 점선 안내: 처음 20초만, 벽에 한 번 튕긴 조금 뒤까지
+      const p = trace(s, aim).path; let left = 8.5, off = (ts / 1000 * 1.6) % 0.55; g.globalAlpha = gl; g.fillStyle = '#EDBE78'; g.strokeStyle = '#8A5F3C'; g.lineWidth = Math.max(1.2, U * 0.035);
+      for (let i = 1; i < p.length && left > 0; i++) { const [ax, ay] = p[i - 1], [bx, by] = p[i], n = Math.hypot(bx - ax, by - ay); let d = off; for (; d < n && d < left; d += 0.55) { const k = d / n, m = i === 1 && d < 0.6; if (!m) { g.beginPath(); g.arc(X(ax + (bx - ax) * k), Y(ay + (by - ay) * k), U * 0.088, 0, 7); g.fill(); g.stroke(); } } off = d - n; left -= n; } g.globalAlpha = 1;
     }
-    // 발사대 · 다음 구슬 · 새 줄까지
-    g.save(); g.translate(X(SX), Y(SY)); g.rotate(Math.PI / 2 - aim); g.fillStyle = '#B98A62'; g.strokeStyle = LINE; g.lineWidth = lw * 0.8; g.beginPath(); g.moveTo(-U * 0.3, -U * 1.02); g.lineTo(0, -U * 1.3); g.lineTo(U * 0.3, -U * 1.02); g.closePath(); g.fill(); g.stroke(); g.restore();
-    g.fillStyle = '#F6C85F'; g.beginPath(); g.arc(X(SX), Y(SY), U * 0.72, 0, 7); g.fill(); g.stroke(); if (!fly) ball(s.cur, SX, SY); else ball(s.next, SX, SY, 0.8);
-    if (!fly) ball(s.next, 3.1, SY + 0.12, 0.74); text('바꾸기 ⇄', X(3.1), Y(SY + 0.74), Math.max(11, U * 0.36));
-    if (bear.naturalWidth) { const h = U * 1.75, w = h * bear.naturalWidth / bear.naturalHeight; g.drawImage(bear, X(1.15) - w / 2, Y(12.05) - h, w, h); }
-    text('새 줄까지', X(8.1), Y(SY - 0.2), Math.max(12, U * 0.42)); for (let i = 0; i < MISS; i++) { g.beginPath(); g.arc(X(7.2 + i * 0.6), Y(SY + 0.38), U * 0.2, 0, 7); g.fillStyle = i < MISS - s.miss ? '#8CC97F' : '#E3D6BF'; g.fill(); g.lineWidth = Math.max(1.5, U * 0.06); g.strokeStyle = LINE; g.stroke(); }
+    // 발사대 · 다음 구슬
+    if (ART.arrow.naturalWidth) { const n = U * 280 / 89; g.save(); g.translate(X(SX - 0.02), Y(SY)); g.rotate(Math.PI / 2 - aim); g.drawImage(ART.arrow, -n / 2, -n / 2, n, n); g.restore(); }
+    if (!fly) { ball(s.cur, SX - 0.02, SY); ball(s.next, 3.055, SY + 0.12, 0.72); } else ball(s.next, SX - 0.02, SY, 0.86);
+    text('다음', X(3.055), Y(SY + 0.69), Math.max(11, U * 0.44), LINE, 0);
     if (fly) { let d = fly.d, i = 1; for (; i < fly.path.length - 1; i++) { const n = Math.hypot(fly.path[i][0] - fly.path[i - 1][0], fly.path[i][1] - fly.path[i - 1][1]); if (d < n) break; d -= n; } const [ax, ay] = fly.path[i - 1], [bx, by] = fly.path[i], k = Math.min(1, d / (Math.hypot(bx - ax, by - ay) || 1)); ball(fly.v, ax + (bx - ax) * k, ay + (by - ay) * k); }
     for (const b of bits) { if (b.pop) { const t = Math.max(0, b.t) / 0.22; g.globalAlpha = Math.max(0, 1 - t); ball(b.v, b.x, b.y, 1 + t * 0.6); g.globalAlpha = 1; } else ball(b.v, b.x, b.y); }
-    if (pause) { g.fillStyle = 'rgba(74,50,34,.35)'; g.fillRect(OX - 3, OY - 3, U * COLS + 6, U * 12.1 + 6); }
+    if (pause) { g.fillStyle = 'rgba(74,50,34,.35)'; g.fillRect(bx, by, bw, bh); }
     for (const p of pops) if (p.t >= 0) { g.globalAlpha = Math.min(1, Math.max(0, (p.bad ? 1.6 : 1) - p.t) * 2); text(p.txt, Math.max(X(1), Math.min(X(9), X(p.x))), Y(Math.max(1, p.y - p.t)), Math.max(p.big ? 26 : 20, U * (p.big ? 1.15 : 0.8)), p.bad ? '#C2493E' : '#3F7A45', 6); } g.globalAlpha = 1;
-    g.restore(); g.strokeStyle = LINE; g.lineWidth = lw; g.beginPath(); g.roundRect(OX - 3, OY - 3, U * COLS + 6, U * 12.1 + 6, 12); g.stroke(); g.restore();
+    g.restore(); g.restore();
+    if (ART.sign.naturalWidth) { const n = sign.w, h = n * 72 / 196; g.drawImage(ART.sign, sign.x - n / 2, sign.y, n, h); text(s.score.toLocaleString(), sign.x, sign.y + h * 0.47, h * 0.46); }
   }
   function loop(ts) {
     if (dead) return; raf = requestAnimationFrame(loop); const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
@@ -136,7 +129,7 @@ export default function create(stage, ctx) {
     slide = Math.max(0, slide - dt * 6); shake = Math.max(0, shake - dt); for (const b of bits) { b.t += dt; if (!b.pop && b.t > 0) { b.vy += 34 * dt; b.x += b.vx * dt; b.y += b.vy * dt; } } bits = bits.filter((b) => b.pop ? b.t < 0.22 : b.y < 14); for (const p of pops) p.t += dt; pops = pops.filter((p) => p.t < (p.bad ? 1.6 : 1)); draw(ts);
   }
   const ro = new ResizeObserver(layout); ro.observe(stage); info(); layout(); raf = requestAnimationFrame(loop);
-  window.__bub = { s, sv, trace: (a) => trace(s, a), busy: () => !!fly || rest(), at: (a, d = 5) => { const r = cv.getBoundingClientRect(); return [r.left + X(SX + Math.cos(a) * d), r.top + Y(SY - Math.sin(a) * d)]; }, box: () => [X(0), Y(0), X(COLS), Y(12.1)] };
+  window.__bub = { s, sv, trace: (a) => trace(s, a), busy: () => !!fly || rest(), at: (a, d = 5) => { const r = cv.getBoundingClientRect(); return [r.left + X(SX + Math.cos(a) * d), r.top + Y(SY - Math.sin(a) * d)]; }, box: () => [X(-0.13), Math.min(Y(-0.14), sign.y), X(10.13), Y(12.1)] };
   return {
     start() { active = true; save(); },
     snapshot: () => ({ score: s.score, cleared: false, at: sv.at }),

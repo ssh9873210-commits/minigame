@@ -105,7 +105,7 @@ export default function create(stage, ctx) {
     else if (tap && (tapDir + 2) % 4 === lastDir) { const c = cell; cell = to; to = c; prog = 1 - prog; lastDir = tapDir; if (DX[tapDir]) face = DX[tapDir]; tap = false; } // 가던 길 바로 돌아서기
     prog += dt * SPEED;
     while (prog >= 1) {
-      cell = to; prog -= 1; seen.add(cell); save(); ctx.setProgress(`🐾 ${seen.size}칸`);
+      cell = to; prog -= 1; seen.add(cell); save();
       if (cell === m.exit) { to = -1; prog = 0; active = false; won = performance.now(); clear(); ctx.sfx.good(); ctx.finish(result()); return; }
       next(); if (to < 0) { prog = 0; return; }
     }
@@ -170,7 +170,7 @@ export default function create(stage, ctx) {
     draw(ts);
   }
   const ro = new ResizeObserver(layout); ro.observe(stage); layout();
-  ctx.setProgress(`🐾 ${seen.size}칸`); raf = requestAnimationFrame(loop);
+  raf = requestAnimationFrame(loop);
   window.__cave = { m, spin, seen, dist, N, get cell() { return cell; }, get to() { return to; } };
   return {
     start() { if (cell === m.exit) { ctx.finish(result()); return; } tap = false; active = true; save(); },
