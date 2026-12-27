@@ -50,7 +50,7 @@ export function land(s, cell, seed) {
   s.cur = s.next; s.next = pick(s, seed); return { pop, fall, row, over };
 }
 
-const LINE = '#4A3222', GUIDE = 20000; // 점선 안내를 보여 주는 시간
+const LINE = '#4A3222', GUIDE = 6; // 점선 안내를 보여 주는 발사 횟수
 // 그림: 선생님이 준 화면 그림에서 오려 만듦 (tools/make_bubble_art.py)
 const img = (n) => { const im = new Image(); im.src = new URL(`../../img/bubble/${n}.webp`, import.meta.url).href; return im; };
 const ART = { bg: img('bg'), arrow: img('arrow'), sign: img('sign') }, BALL = [0, 1, 2, 3, 4, 5].map((i) => img('b' + i));
@@ -59,7 +59,7 @@ const LO = 0.17, HI = Math.PI - 0.17;
 export default function create(stage, ctx) {
   const KEY = ctx.storeKey ? ctx.storeKey + '_bub' : null; let sv = null;
   try { sv = JSON.parse((KEY && localStorage.getItem(KEY)) || 'null'); } catch {}
-  if (!sv || sv.hue.length !== HUES) { const h = [0, 1, 2, 3, 4, 5]; for (let i = HUES - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [h[i], h[j]] = [h[j], h[i]]; } sv = { s: newBoard(ctx.seed), hue: h, at: 0, until: 0 }; }
+  if (!sv || sv.hue.length !== HUES) { const h = [0, 1, 2, 3, 4, 5]; for (let i = HUES - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [h[i], h[j]] = [h[j], h[i]]; } sv = { s: newBoard(ctx.seed), hue: h, at: 0, until: 0, shots: 0 }; }
   const s = sv.s, save = () => { try { KEY && localStorage.setItem(KEY, JSON.stringify(sv)); } catch {} };
   let active = false, dead = false, raf = 0, last = 0, U = 20, OX = 0, OY = 0, W = 1, V = 1, aim = Math.PI / 2, show = false, fly = null, slide = 0, bits = [], pops = [], sign = { x: 0, y: 0, w: 1 }, pid = null, keys = {}, shake = 0;
 
@@ -69,7 +69,7 @@ export default function create(stage, ctx) {
   // ---------- 쏘기 ----------
   function shoot() { if (!active || fly || rest()) return; const t = trace(s, aim); if (!t.cell) return; fly = { ...t, d: 0, v: s.cur }; ctx.sfx.tap(); }
   function arrive() {
-    const r = land(s, fly.cell, ctx.seed); fly = null; const before = r.row; // 새 줄이 생기기 전 자리에서 터지게
+    const r = land(s, fly.cell, ctx.seed); fly = null; sv.shots = (sv.shots || 0) + 1; const before = r.row; // 새 줄이 생기기 전 자리에서 터지게
     const P = (y, x) => { const p = (s.par + before) % 2; return [x + 0.5 + ((y + p) % 2 ? 0.5 : 0), cy(y)]; };
     r.pop.forEach(([y, x, b], i) => { const [a, c] = P(y, x); bits.push({ x: a, y: c, v: b, t: -i * 0.025, pop: true }); });
     r.fall.forEach(([y, x, b], i) => { const [a, c] = P(y, x); bits.push({ x: a, y: c, v: b, t: -0.12, vx: (i % 3 - 1) * 1.6, vy: -2 }); });
@@ -107,10 +107,9 @@ export default function create(stage, ctx) {
     if (s.g.length >= ROWS - 1) { g.strokeStyle = Math.floor(ts / 250) % 2 ? '#D9483B' : '#F0A79E'; g.lineWidth = Math.max(3, U * 0.09); g.setLineDash([U * 0.3, U * 0.22]); g.beginPath(); g.moveTo(X(0), Y(L)); g.lineTo(X(COLS), Y(L)); g.stroke(); g.setLineDash([]); } // 넘치기 직전 경고
     s.g.forEach((row, r) => row.forEach((v, c) => { if (v != null) ball(v, cx(s, r, c), cy(r) - slide); }));
     const pause = active && rest();
-    const gl = Math.min(1, (GUIDE - ctx.elapsed()) / 1200);
-    if (show && active && !fly && !pause && gl > 0) { // 점선 안내: 처음 20초만, 벽에 한 번 튕긴 조금 뒤까지
-      const p = trace(s, aim).path; let left = 8.5, off = (ts / 1000 * 1.6) % 0.55; g.globalAlpha = gl; g.fillStyle = '#EDBE78'; g.strokeStyle = '#8A5F3C'; g.lineWidth = Math.max(1.2, U * 0.035);
-      for (let i = 1; i < p.length && left > 0; i++) { const [ax, ay] = p[i - 1], [bx, by] = p[i], n = Math.hypot(bx - ax, by - ay); let d = off; for (; d < n && d < left; d += 0.55) { const k = d / n, m = i === 1 && d < 0.6; if (!m) { g.beginPath(); g.arc(X(ax + (bx - ax) * k), Y(ay + (by - ay) * k), U * 0.088, 0, 7); g.fill(); g.stroke(); } } off = d - n; left -= n; } g.globalAlpha = 1;
+    if (show && active && !fly && !pause && (sv.shots || 0) < GUIDE) { // 점선 안내: 처음 GUIDE 번 쏠 때까지만, 벽에 한 번 튕긴 조금 뒤까지
+      const p = trace(s, aim).path; let left = 8.5, off = (ts / 1000 * 1.6) % 0.55; g.fillStyle = '#EDBE78'; g.strokeStyle = '#8A5F3C'; g.lineWidth = Math.max(1.2, U * 0.035);
+      for (let i = 1; i < p.length && left > 0; i++) { const [ax, ay] = p[i - 1], [bx, by] = p[i], n = Math.hypot(bx - ax, by - ay); let d = off; for (; d < n && d < left; d += 0.55) { const k = d / n, m = i === 1 && d < 0.6; if (!m) { g.beginPath(); g.arc(X(ax + (bx - ax) * k), Y(ay + (by - ay) * k), U * 0.088, 0, 7); g.fill(); g.stroke(); } } off = d - n; left -= n; }
     }
     // 발사대 · 다음 구슬
     if (ART.arrow.naturalWidth) { const n = U * 280 / 89; g.save(); g.translate(X(SX - 0.02), Y(SY)); g.rotate(Math.PI / 2 - aim); g.drawImage(ART.arrow, -n / 2, -n / 2, n, n); g.restore(); }
