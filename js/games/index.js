@@ -35,6 +35,9 @@ const CAVE_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><path
 // 거짓말쟁이 곰: 수상한 곰과 말풍선
 const LIAR_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><defs><clipPath id="lrc"><circle cx="25" cy="39" r="21"/></clipPath></defs><circle cx="25" cy="39" r="22" fill="#fff"/><image href="img/who/w20.webp" x="-1" y="15" width="64" height="50" preserveAspectRatio="xMinYMid meet" clip-path="url(#lrc)"/><circle cx="25" cy="39" r="22" fill="none" stroke="#4A3222" stroke-width="3"/><path d="M35 4h20a6 6 0 0 1 6 6v9a6 6 0 0 1-6 6H45l-8 7 1-7h-3a6 6 0 0 1-6-6v-9a6 6 0 0 1 6-6z" fill="#C2493E" stroke="#4A3222" stroke-width="3" stroke-linejoin="round"/><path d="M41 10l8 9M49 10l-8 9" stroke="#FFF6DF" stroke-width="3.5" stroke-linecap="round"/></svg>';
 
+// 사천성: 같은 타일 두 장을 잇는 길
+const SAC_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><path d="M15 32V8h34v24" fill="none" stroke="#4A3222" stroke-width="8" stroke-linejoin="round"/><path d="M15 32V8h34v24" fill="none" stroke="#FFD94A" stroke-width="3.600" stroke-linejoin="round"/><rect x="3" y="29" width="24" height="28" rx="5" fill="#FFFBEF" stroke="#4A3222" stroke-width="2.8"/><path d="M15 34l3 6.500 7 .8-5.200 4.800 1.400 7-6.200-3.500-6.200 3.500 1.400-7-5.200-4.800 7-.8z" fill="#F9CE46" stroke="#4A3222" stroke-width="1.800" stroke-linejoin="round"/><rect x="37" y="29" width="24" height="28" rx="5" fill="#FFFBEF" stroke="#4A3222" stroke-width="2.8"/><path d="M49 34l3 6.500 7 .8-5.200 4.800 1.400 7-6.200-3.500-6.200 3.500 1.400-7-5.200-4.800 7-.8z" fill="#F9CE46" stroke="#4A3222" stroke-width="1.800" stroke-linejoin="round"/></svg>';
+
 // 니편내편: 곰과 다람쥐, 양쪽 화살표
 const SIDE_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><image href="img/side/c0.webp" x="1" y="1" width="31" height="42" preserveAspectRatio="xMidYMax meet"/><image href="img/side/c2.webp" x="31" y="5" width="33" height="38" preserveAspectRatio="xMidYMax meet"/><g stroke="#4A3222" stroke-width="2.6" stroke-linejoin="round"><path d="M3 54l11-8v5h14v6H14v5z" fill="#A9C77E"/><path d="M61 54l-11-8v5H36v6h14v5z" fill="#F6B25F"/></g></svg>';
 
@@ -120,6 +123,8 @@ export const GAMES = [
     rules: ['화면을 누른 채 방향을 정하고, 손을 떼면 발사!\n날아갈 길을 알려 주는 점선은 처음 6번만 나와요.', '벽에 튕겨서 쏠 수도 있어요.', '같은 색 3개 이상이 붙으면 터져요.\n터지면 1점, 매달려 있다 떨어지면 2점!', '4번 못 터뜨리면 위에서 새 줄이 내려와요.\n선을 넘으면 15점을 잃고 2초 쉬어요!'] },
   { id: 'side', title: '니편내편', emoji: SIDE_ICON, limitMs: 90000, rank: 'scoreTime',
     rules: ['줄 맨 앞에 선 동물을 제 편으로 보내요!\n왼쪽·오른쪽 버튼(방향키)이나 화면 양쪽을 눌러요.', '옳게 보내면 1점을 얻고,\n틀리면 1점을 잃어요.', '처음에는 왼쪽 1마리, 오른쪽 1마리!\n120점을 넘으면 2마리씩으로 늘어나요.', '제한 시간은 1분 30초예요.\n점수가 높을수록, 같으면 먼저 낸 사람이 앞서요!'] },
+  { id: 'sacheon', title: '사천성', emoji: SAC_ICON, limitMs: 150000, rank: 'clearTime', failZero: true,
+    rules: ['같은 그림 타일 2개를 차례로 누르면\n길로 이어져 사라져요!', '길은 빈 곳으로만 지나고 2번까지만 꺾여요.\n판의 바깥쪽으로 돌아가도 돼요.', '이을 짝이 하나도 없으면\n남은 타일이 저절로 섞여요.', '모두 3라운드! 라운드마다 타일이 늘어나요.\n먼저 다 끝낼수록 높은 순위, 제한 시간은 2분 30초!'] },
 ];
 
 // 괄호 속 짧은 말은 한 줄에 붙여 보여주기 (줄바꿈 방지 공백). 규칙 속 \n = 줄바꿈
