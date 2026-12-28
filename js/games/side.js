@@ -1,11 +1,11 @@
 // 🐻 니편내편: 줄 맨 앞 동물을 제 편(왼쪽·오른쪽)으로 보내기. 맞으면 +1점, 틀리면 -1점
-// - 40초까지는 왼쪽 1마리·오른쪽 1마리, 그 뒤로는 2마리씩
+// - 처음에는 왼쪽 1마리·오른쪽 1마리, 120점을 넘으면 2마리씩 (그 뒤 점수가 떨어져도 그대로)
 // - 줄 순서는 모두 같은 규칙으로 만들되, 어느 동물이 어느 편인지와 좌우는 학생마다 다름 (옆 화면을 보고 따라 할 수 없게)
 // - 그림은 선생님이 준 그림에서 오려 씀 (tools/make_side_art.py)
 import { rng } from '../rng.js';
 import { pixelRatio, watchSize } from '../perf.js';
 
-export const SWITCH = 40000, MAX = 3000;
+export const SWITCH = 120, MAX = 3000;
 /** 줄 순서: [편(0 왼쪽·1 오른쪽), 그 편의 몇 번째 동물(0·1)] — 같은 편은 4번까지만 이어짐 */
 export function makeLine(seed, n = MAX) {
   const r = rng(seed), out = []; let run = 0, prev = -1;
@@ -40,6 +40,7 @@ export default function create(stage, ctx) {
     const i = sv.i, ok = side(i) === d, c = who(i); sv.i++; sv.score += ok ? 1 : -1; sv.at = Math.round(ctx.elapsed());
     outs.push({ c, d, ok, t: 0, y: sv.p.indexOf(c) >= 2 ? 1 : 0 }); slide = 1;
     pops = pops.filter((p) => p.d !== d); pops.push({ d, ok, t: 0 }); if (ok) { hit[sv.p.indexOf(c)] = 1; ctx.sfx.tap(); } else { shake = 0.25; ctx.sfx.bad(); }
+    if (sv.sw == null && sv.score > SWITCH) { sv.sw = sv.i + 2; tip = 2.2; ctx.sfx.good(); } // 바로 앞 2마리는 그대로 두고 그 뒤부터 섞임. 한 번 정해지면 안 바뀜
     info(); save();
   }
   stage.addEventListener('pointerdown', (e) => { e.preventDefault(); if (e.button > 0) return; const b = cv.getBoundingClientRect(); send(e.clientX - b.left < b.width / 2 ? 0 : 1); });
@@ -121,7 +122,6 @@ export default function create(stage, ctx) {
   const pics = [...C, ...F, ...Object.values(ART)]; let fonts = false; document.fonts && document.fonts.load('20px Jua', '점수0').then(() => { fonts = dirty = true; }).catch(() => {});
   function loop(ts) {
     if (dead) return; raf = requestAnimationFrame(loop); const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
-    if (active && sv.sw == null && ctx.elapsed() >= SWITCH) { sv.sw = sv.i + 2; tip = 2.2; ctx.sfx.good(); save(); } // 바로 앞 2마리는 그대로 두고 그 뒤부터 섞임
     const n = pics.filter((im) => im.complete).length; if (n !== seen) { seen = n; dirty = true; }
     const move = slide > 0 || shake > 0 || tip > 0 || outs.length || pops.length || (sv.sw != null && join < 1) || hit.some((v) => v > 0) || push.some((v) => v > 0);
     if (!move && !dirty) return; // 움직이는 것이 없으면 다시 그리지 않음
