@@ -5,11 +5,12 @@
 // - 판은 모두 같고, 그림 종류와 좌우는 학생마다 다름 (옆 화면을 보고 따라 할 수 없게)
 import { rng, shuffle } from '../rng.js';
 
-// 숫자 = 쌓인 층수, 점 = 빈 곳. 타일 수는 4의 배수 (같은 그림은 4장씩), 층마다 타일 수는 짝수
+// 숫자 = 쌓인 층수, 점 = 빈 곳. 층마다 타일 수는 짝수. KINDS: 라운드마다 그림 종류 수 (한 그림이 4장 또는 2장)
+export const KINDS = [7, 10, 14];
 export const MAPS = [
-  ['11..11', '111111', '.1111.', '..11..'], // 하트 16장
-  ['..11..', '..22..', '.1221.', '122221', '..11..'], // 트리 24장
-  ['..1..1..', '11233211', '11233211', '..1..1..'], // 눈 덮인 산 32장
+  ['.11..11.', '11111111', '.111111.', '..1111..', '...11...'], // 하트 24장
+  ['...11...', '..1221..', '.112211.', '11222211', '...22...'], // 트리 32장
+  ['.1221.', '123321', '123321', '.1331.', '..11..'], // 보석 산 40장
 ].map((m) => ({ C: m[0].length, R: m.length, h: [...m.join('')].map((c) => +c || 0) }));
 export const NEXT = 900, MIX = 1000; // 라운드 사이 · 섞을 때 쉬는 시간(ms)
 
@@ -46,7 +47,7 @@ export function fill(r, C, R, h, kinds, tries = 400) {
   return null;
 }
 export function board(seed, round) {
-  const { C, R, h } = MAPS[round], n = h.reduce((a, b) => a + b, 0); return fill(rng((seed ^ Math.imul(round + 1, 0x9E3779B1)) >>> 0), C, R, h, [...Array(n / 2).keys()].map((i) => i >> 1), 1e6);
+  const { C, R, h } = MAPS[round], n = h.reduce((a, b) => a + b, 0); return fill(rng((seed ^ Math.imul(round + 1, 0x9E3779B1)) >>> 0), C, R, h, [...Array(n / 2).keys()].map((i) => i % KINDS[round]), 1e6);
 }
 /** 남은 타일 섞기. 한 자리에만 높이 쌓여 풀 수 없으면 판에 납작하게 다시 폄 */
 export function remix(r, round, st) {
@@ -68,10 +69,18 @@ export const PICS = [
   S('<path d="M24 5c6 0 9 4 9 8 0 3-1 4-2 6h8c5 0 5 7 0 7h-7l5 12c2 5-5 7-7 3l-6-9-6 9c-2 4-9 2-7-3l5-12H9c-5 0-5-7 0-7h8c-1-2-2-3-2-6 0-4 3-8 9-8z" fill="#C98548"/><path d="M20.500 12v.5M27.500 12v.5" stroke-width="3"/><path d="M21 16q3 2 6 0M10 22.500h4M34 22.500h4" fill="none" stroke="#fff" stroke-width="2.200"/><path d="M24 23.500v.1M24 29v.1" stroke="#E5604F" stroke-width="4"/>'), // 진저브레드
   S('<g fill="none"><path d="M24 5v38M7.500 14.500l33 19M7.500 33.500l33-19M19 8l5 5 5-5M19 40l5-5 5 5M8 21l6.500-2.500L13.500 11M40 27l-6.500 2.500 1 7.500M8 27l6.500 2.500-1 7.500M40 21l-6.500-2.500 1-7.500" stroke-width="7.500"/><path d="M24 5v38M7.500 14.500l33 19M7.500 33.500l33-19M19 8l5 5 5-5M19 40l5-5 5 5M8 21l6.500-2.500L13.500 11M40 27l-6.500 2.500 1 7.500M8 27l6.500 2.500-1 7.500M40 21l-6.500-2.500 1-7.500" stroke="#7CCBEE" stroke-width="3.400"/></g>'), // 눈송이
   S('<path d="M34 21h4c7 0 7 14-1 14h-3" fill="none" stroke-width="7"/><path d="M34 21h4c7 0 7 14-1 14h-3" fill="none" stroke="#F291A8" stroke-width="2.600"/><path d="M8 16h27v20c0 5-3 7-7 7H15c-4 0-7-2-7-7z" fill="#F291A8"/><path d="M8 17c0-4 27-4 27 0s-27 4-27 0z" fill="#7A4A2B"/><circle cx="18" cy="15" r="3.500" fill="#fff" stroke-width="1.800"/><circle cx="25" cy="15.500" r="3.500" fill="#fff" stroke-width="1.800"/><path d="M21.500 36c-9-5-5-10 0-6.500 5-3.500 9 1.500 0 6.500z" fill="#fff" stroke="none"/><path d="M15 9q-2-2 0-5M23 9q-2-2 0-5" fill="none" stroke-width="2"/>'), // 코코아
+  S('<path d="M9 35C10 18 20 7 33 9c6 1 8 7 8 14l-5 1c0-4-2-6-4-6 3 5 4 11 4 17z" fill="#E5604F"/><rect x="5" y="33" width="35" height="10" rx="5" fill="#fff"/><circle cx="39" cy="26" r="5" fill="#fff"/>'), // 산타 모자
+  S('<path d="M24 4c5 6 6 8 6 11a6 6 0 0 1-12 0c0-3 1-5 6-11z" fill="#FFB02E"/><path d="M24 12v10" fill="none"/><rect x="16" y="21" width="16" height="20" rx="2" fill="#FFF3C9"/><path d="M16 24q3 7 5 1 2 10 5 1 3 5 6-2v-3H16z" fill="#fff"/><path d="M8 39h32c0 5-4 6-8 6H16c-4 0-8-1-8-6z" fill="#8E6BBF"/>'), // 촛불
+  S('<path d="M24 14c12 0 18 6 18 14s-7 16-18 16S6 36 6 28s6-14 18-14z" fill="#FF9A3C"/><path d="M24 15c0-7 6-11 13-10-1 7-6 11-13 10z" fill="#5FA35F"/><path d="M24 15v-5M14 27v.1M20 35v.1M31 33v.1" stroke-width="3"/><path d="M13 22q3-3 6-3" fill="none" stroke="#FFE0B8" stroke-width="3"/>'), // 귤
+  S('<path d="M24 5c10 0 14 8 14 18 0 12-4 20-14 20S10 35 10 23C10 13 14 5 24 5z" fill="#4C5B78"/><path d="M24 14c4-5 10-2 9 5-1 4 1 6 1 11 0 7-4 11-10 11s-10-4-10-11c0-5 2-7 1-11-1-7 5-10 9-5z" fill="#fff" stroke="none"/><path d="M19 18v.6M29 18v.6" stroke-width="3.400"/><path d="M20.500 22h7L24 27zM14 43h7M27 43h7" fill="#FFB02E"/>'), // 펭귄
+  S('<circle cx="24" cy="25" r="18" fill="#D99A55"/><path d="M24 8c10 0 17 7 17 16 0 6-4 5-6 9s-6 1-10 4-7-2-11-2-7-5-7-11C7 15 14 8 24 8z" fill="#F58FB0"/><circle cx="24" cy="24" r="5.500" fill="#FFFBEF"/><g stroke-width="3"><path d="M14 18l2 2" stroke="#fff"/><path d="M24 12h3" stroke="#FBE08A"/><path d="M34 19l-1 3" stroke="#7CCBEE"/><path d="M14 28l2-2" stroke="#7CCBEE"/><path d="M32 30l2-1" stroke="#fff"/><path d="M23 33h3" stroke="#FBE08A"/></g>'), // 도넛
+  S('<path d="M23 25C20 13 11 8 4 9c2 3 1 5 0 8 3 0 4 2 4 5 3-1 5 1 6 4 3-2 6-2 9-1z" fill="#4E9A57"/><path d="M25 25c3-12 12-17 19-16-2 3-1 5 0 8-3 0-4 2-4 5-3-1-5 1-6 4-3-2-6-2-9-1z" fill="#6BB36B"/><circle cx="17" cy="32" r="6.500" fill="#E5604F"/><circle cx="31" cy="32" r="6.500" fill="#E5604F"/><circle cx="24" cy="38" r="6.500" fill="#F07B6B"/>'), // 호랑가시
+  S('<path d="M10 37h28l4 7H6z" fill="#A8703F"/><circle cx="24" cy="22" r="17" fill="#BFE6FA"/><path d="M9 29c8-4 22-4 30 0-4 7-9 10-15 10S13 36 9 29z" fill="#fff"/><path d="M18 30V20l6-6 6 6v10z" fill="#F6B73C"/><path d="M15 21l9-9 9 9" fill="none" stroke="#C2493E" stroke-width="4"/><path d="M14 14v.1M34 14v.1M30 9v.1" stroke="#fff" stroke-width="4"/>'), // 스노볼
+  S('<path d="M5 25L30 12c8 1 13 6 13 13z" fill="#fff"/><path d="M5 25h38v17H5z" fill="#F7D79A"/><path d="M5 31h38v5H5z" fill="#E5604F"/><path d="M5 25h38v17H5z" fill="none"/><path d="M25 15c-6-5-4-11 1-10 6-1 9 5 2 11z" fill="#E5604F"/><path d="M23 5l3 2 3-3" fill="none" stroke="#4E9A57" stroke-width="3"/>'), // 케이크
 ];
 
 export default function create(stage, ctx) {
-  const KEY = ctx.storeKey ? ctx.storeKey + '_sac3' : null, N = MAPS.length;
+  const KEY = ctx.storeKey ? ctx.storeKey + '_sac4' : null, N = MAPS.length;
   let sv = null; try { sv = JSON.parse((KEY && localStorage.getItem(KEY)) || 'null'); } catch {}
   if (!sv) sv = { round: 0, g: null, mixes: 0, me: Math.floor(Math.random() * 1e9) };
   const save = () => { try { KEY && localStorage.setItem(KEY, JSON.stringify(sv)); } catch {} };
