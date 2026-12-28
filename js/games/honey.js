@@ -7,7 +7,7 @@ import { rng } from '../rng.js';
 import { GAMES } from './index.js';
 
 export const JARS = [50, 45, 40, 35, 30, 25];
-export const ROUNDS = 5, PICK_MS = 15000;
+export const ROUNDS = 5, PICK_MS = 10000;
 const DEMO_PICK = 10000, DEMO_SHOW = 4000;
 export const DEMO_MS = ROUNDS * (DEMO_PICK + DEMO_SHOW);
 

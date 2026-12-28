@@ -101,8 +101,8 @@ export const GAMES = [
   { id: 'fly', title: '풍선 곰 날기', emoji: FLY_ICON, limitMs: 80000, rank: 'score',
     rules: ['누르면 올라가고, 떼면 내려가요.', '고드름과 가시를 피해요!\n부딪히면 느려져요.'], goal: '멀리 갈수록 높은 순위' },
   // 선생님이 라운드를 넘기며 진행 (limitMs 는 미리보기용: 5라운드 × 14초)
-  { id: 'honey', title: '꿀단지 나누기', emoji: HONEY_ICON, limitMs: 71000, rank: 'score', limText: '5라운드 · 약 2분',
-    rules: ['꿀단지 6개 중 하나를 몰래 골라요.', '같은 단지를 고른 친구끼리\n점수를 나눠 가져요!', '15초 안에 못 고르면 0점이에요.'], goal: '점수 합이 클수록 높은 순위' },
+  { id: 'honey', title: '꿀단지 나누기', emoji: HONEY_ICON, limitMs: 71000, rank: 'score', limText: '5라운드 · 약 1분 30초',
+    rules: ['꿀단지 6개 중 하나를 몰래 골라요.', '같은 단지를 고른 친구끼리\n점수를 나눠 가져요!', '10초 안에 못 고르면 0점이에요.'], goal: '점수 합이 클수록 높은 순위' },
   { id: 'lamp', title: '등불 켜기', emoji: LAMP_ICON, limitMs: 90000, rank: 'clearTime', failZero: true,
     rules: ['스위치마다 등불 2~3개가 바뀌어요.\n켜진 것은 꺼지고, 꺼진 것은 켜져요!', '등불 6개를 모두 켜면 성공!'] },
   { id: 'pond', title: '연못 건너기', emoji: POND_ICON, limitMs: 90000, rank: 'score',
