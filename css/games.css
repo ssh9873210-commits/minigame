@@ -853,17 +853,19 @@
 
 /* 사천성 */
 .g-sac { display: flex; flex-direction: column; background: #6E9A72; color: #4A3222; user-select: none; -webkit-user-select: none; touch-action: none; }
-.sc-head { display: flex; justify-content: center; gap: 10px; padding: clamp(5px, 1.2vh, 12px) 10px 0; font-size: clamp(16px, 2.6vh, 24px); }
-.sc-head span { background: #FFF6DF; border: 3px solid #4A3222; border-radius: 999px; padding: 2px 16px; min-width: 6em; text-align: center; } .sc-head span:empty { visibility: hidden; }
+.sc-head { display: flex; justify-content: center; gap: min(10px, 1.6vw); padding: clamp(5px, 1.2vh, 12px) 10px 0; font-size: min(clamp(16px, 2.6vh, 24px), 3.8vw); white-space: nowrap; }
+.sc-head span { background: #FFF6DF; border: 3px solid #4A3222; border-radius: 999px; padding: 2px .7em; min-width: 5.4em; text-align: center; } .sc-head span:empty { visibility: hidden; }
 .sc-area { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
 .sc-board { position: relative; flex: none; }
-.sc-tile { position: absolute; width: var(--s); height: var(--s); padding: calc(var(--s) * .035); border: 0; background: none; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
-.sc-tile svg { display: block; width: 100%; height: 100%; box-sizing: border-box; padding: 5% 8% 9%; background: #FFFBEF; border: 2.5px solid #4A3222; border-radius: 16%; box-shadow: inset 0 calc(var(--s) * -.075) 0 #E3CFA4; }
-.sc-tile.f1 svg { background: #DFF0FC; box-shadow: inset 0 calc(var(--s) * -.075) 0 #9CC7E6; } .sc-tile.f2 svg { background: #FFE2E4; box-shadow: inset 0 calc(var(--s) * -.075) 0 #F0A3AB; } /* 층마다 다른 색 */
-.sc-tile.under { pointer-events: none; } .sc-tile.under svg > * { visibility: hidden; } .sc-tile.open svg > * { animation: scIn .22s ease-out; transform-origin: 50% 50%; }
-.sc-spot { position: absolute; width: var(--s); height: var(--s); } .sc-spot::after { content: ''; position: absolute; inset: 9%; border-radius: 16%; background: rgba(47, 82, 53, .22); }
- .sc-tile.sel svg { background: #FFE58A; border-color: #D2542F; border-width: 4px; transform: scale(1.08); box-shadow: inset 0 calc(var(--s) * -.075) 0 #F2B94A; }
+.sc-key { display: flex; gap: 6px; } .sc-key b { font-weight: 400; min-width: 2.7em; text-align: center; padding: 2px 0; border: 3px solid #4A3222; border-radius: 9px; background: var(--c); box-shadow: inset 0 -5px 0 var(--w); }
+.g-sac .f0 { --c: #FFF9E9; --w: #D8B985; } .g-sac .f1 { --c: #A9D6F5; --w: #3F86BD; } .g-sac .f2 { --c: #FFB3C4; --w: #CF4F73; } /* 층마다 다른 색: 윗면 · 옆면 */
+.sc-tile { position: absolute; width: var(--s); height: calc(var(--s) * 1.12); padding: 0 calc(var(--s) * .02); border: 0; background: none; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.sc-tile svg { display: block; width: 100%; height: 100%; box-sizing: border-box; padding: calc(var(--s) * .05) calc(var(--s) * .07) calc(var(--s) * .2); background: var(--c); border: 2.5px solid #4A3222; border-radius: calc(var(--s) * .15); box-shadow: inset 0 calc(var(--s) * -.17 + 2px) 0 var(--w), inset 0 calc(var(--s) * -.17) 0 #4A3222; }
+.sc-tile.f1::before, .sc-tile.f2::before { content: ''; position: absolute; z-index: -1; left: 10%; top: 14%; width: 104%; height: 86%; border-radius: calc(var(--s) * .15); background: rgba(40, 30, 20, .28); } /* 높은 타일이 옆에 드리우는 그림자 */
+.sc-tile.sel svg { outline: calc(var(--s) * .07) solid #FFE14A; border-color: #D23A1C; border-width: 4px; transform: translateY(-5%); }
 .sc-tile.in { animation: scDrop .3s ease-out backwards; } .sc-tile.out { pointer-events: none; animation: scOut .3s ease-in forwards; } .sc-tile.no { animation: scNo .35s; }
+.sc-tile.under { pointer-events: none; } .sc-tile.under svg > * { visibility: hidden; } .sc-tile.open svg > * { animation: scIn .22s ease-out; transform-origin: 50% 50%; }
+.sc-spot { position: absolute; width: var(--s); height: calc(var(--s) * 1.12); } .sc-spot::after { content: ''; position: absolute; inset: 9%; border-radius: 16%; background: rgba(47, 82, 53, .22); }
 .sc-line { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 50; pointer-events: none; } .sc-line polyline { fill: none; stroke: #FFD94A; stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; } .sc-line .o { stroke: #4A3222; stroke-width: 13; }
 .sc-msg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 60; white-space: nowrap; background: #FFF6DF; border: 4px solid #4A3222; border-radius: 999px; padding: 8px 26px; font-size: clamp(19px, 3.4vh, 32px); pointer-events: none; } .sc-msg[hidden] { display: none; }
 @keyframes scDrop { from { transform: translateY(-60%); opacity: 0; } } @keyframes scIn { from { transform: scale(.3); opacity: 0; } } @keyframes scOut { 40% { transform: scale(1.12); opacity: 1; } to { transform: scale(.2); opacity: 0; } } @keyframes scNo { 20%, 60% { transform: translateX(-6%); } 40%, 80% { transform: translateX(6%); } }

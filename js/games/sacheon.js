@@ -1,14 +1,15 @@
 // 🀄 사천성: 같은 그림 2개를 꺾이는 곳 2번 안의 길로 이으면 사라짐. 3라운드를 먼저 끝내는 순서로 순위
 // - 판마다 모양과 층이 다름: 1층 하트 → 2층 트리 → 3층 눈꽃. 위 타일을 없애야 아래 타일이 나타나고, 다 없어져야 길이 뚫림
+// - 같은 그림이라도 같은 층에 있는 타일끼리만 이을 수 있음
 // - 판은 끝까지 풀 수 있게 만듦. 하다가 이을 짝이 없어지면 남은 타일을 저절로 섞음
 // - 판은 모두 같고, 그림 종류와 좌우는 학생마다 다름 (옆 화면을 보고 따라 할 수 없게)
 import { rng, shuffle } from '../rng.js';
 
-// 숫자 = 쌓인 층수, 점 = 빈 곳. 타일 수는 4의 배수 (같은 그림은 4장씩)
+// 숫자 = 쌓인 층수, 점 = 빈 곳. 타일 수는 4의 배수 (같은 그림은 4장씩), 층마다 타일 수는 짝수
 export const MAPS = [
   ['11..11', '111111', '.1111.', '..11..'], // 하트 16장
-  ['...1...', '..121..', '.11211.', '..121..', '.12221.', '...1...'], // 트리 24장
-  ['1..11..1', '.1.22.1.', '.123321.', '.1.22.1.', '1..11..1'], // 눈꽃 32장
+  ['..11..', '..22..', '.1221.', '122221', '..11..'], // 트리 24장
+  ['..1..1..', '11233211', '11233211', '..1..1..'], // 눈 덮인 산 32장
 ].map((m) => ({ C: m[0].length, R: m.length, h: [...m.join('')].map((c) => +c || 0) }));
 export const NEXT = 900, MIX = 1000; // 라운드 사이 · 섞을 때 쉬는 시간(ms)
 
@@ -29,14 +30,14 @@ export function anyMove(g, C, R) {
   for (let a = 0; a < g.length; a++) if (g[a] >= 0) for (let b = a + 1; b < g.length; b++) if (g[b] === g[a] && link(g, C, R, a, b)) return [a, b];
   return null;
 }
-export const tops = (st) => st.map((q) => (q.length ? q[q.length - 1] : -1)); // 칸마다 맨 위 타일
-/** 층수 h 대로 kinds(한 짝에 하나씩)를 쌓음: 이을 수 있는 맨 위 두 장을 차례로 비워 가며 정해서 끝까지 풀 수 있음. 못 만들면 null */
+export const tops = (st) => st.map((q) => (q.length ? q[q.length - 1] * 4 + q.length : -1)); // 칸마다 맨 위 타일: 그림 × 4 + 층 (그림과 층이 모두 같아야 같은 수)
+/** 층수 h 대로 kinds(한 짝에 하나씩)를 쌓음: 이을 수 있는 같은 층 두 장을 차례로 비워 가며 정해서 끝까지 풀 수 있음. 못 만들면 null */
 export function fill(r, C, R, h, kinds, tries = 400) {
   for (let z = 0; z < tries; z++) {
     const n = h.slice(), out = h.map(() => []), ks = shuffle(r, kinds.slice());
     while (ks.length) {
       const g = n.map((v) => (v ? 0 : -1)), w = n.map((v) => v * 0.45 + r()), on = [...n.keys()].filter((i) => n[i]).sort((a, b) => w[b] - w[a]); let hit = null; // 높은 곳부터 비워야 한 자리에만 쌓여 남지 않음
-      for (let i = 0; i < on.length && !hit; i++) for (let j = i + 1; j < on.length; j++) if (link(g, C, R, on[i], on[j])) { hit = [on[i], on[j]]; break; }
+      for (let i = 0; i < on.length && !hit; i++) for (let j = i + 1; j < on.length; j++) if (n[on[i]] === n[on[j]] && link(g, C, R, on[i], on[j])) { hit = [on[i], on[j]]; break; }
       if (!hit) break;
       const k = ks.pop(); for (const c of hit) { n[c]--; out[c].unshift(k); }
     }
@@ -70,14 +71,14 @@ export const PICS = [
 ];
 
 export default function create(stage, ctx) {
-  const KEY = ctx.storeKey ? ctx.storeKey + '_sac2' : null, N = MAPS.length;
+  const KEY = ctx.storeKey ? ctx.storeKey + '_sac3' : null, N = MAPS.length;
   let sv = null; try { sv = JSON.parse((KEY && localStorage.getItem(KEY)) || 'null'); } catch {}
   if (!sv) sv = { round: 0, g: null, mixes: 0, me: Math.floor(Math.random() * 1e9) };
   const save = () => { try { KEY && localStorage.setItem(KEY, JSON.stringify(sv)); } catch {} };
-  const mr = rng(sv.me), art = shuffle(mr, [...PICS.keys()]), fx = mr() < 0.5, UP = 0.16; // UP: 한 층 높이(칸 단위)
+  const mr = rng(sv.me), art = shuffle(mr, [...PICS.keys()]), fx = mr() < 0.5, UP = 0.17, A = 1.12; // UP: 한 층 높이 · A: 칸의 세로 길이 (가로 = 1)
 
   stage.classList.add('g-sac');
-  stage.innerHTML = '<div class="sc-head"><span class="sc-round"></span><span class="sc-left"></span></div><div class="sc-area"><div class="sc-board"></div><div class="sc-msg" hidden></div></div>';
+  stage.innerHTML = '<div class="sc-head"><span class="sc-round"></span><span class="sc-left"></span><div class="sc-key"></div></div><div class="sc-area"><div class="sc-board"></div><div class="sc-msg" hidden></div></div>';
   const $ = (x) => stage.querySelector(x), area = $('.sc-area'), bd = $('.sc-board'), msg = $('.sc-msg');
   let active = false, dead = false, busy = false, sel = -1, C = 0, R = 0, s = 40, tiles = [], timers = [];
   const later = (f, ms) => timers.push(setTimeout(() => { if (!dead) f(); }, ms));
@@ -89,11 +90,11 @@ export default function create(stage, ctx) {
   function at(x, y) {
     const e = (v, n) => v < 0 ? -0.22 : v >= n ? n + 0.22 : v + 0.5; return [e(fx ? C - 1 - x : x, C), e(y, R)];
   }
-  const put = (el, i, l) => { const [X, Y] = at(i % C, Math.floor(i / C)); el.style.left = (X - 0.5) * s + 'px'; el.style.top = (Y - 0.5 - l * UP) * s + 'px'; };
+  const put = (el, i, l) => { const [X, Y] = at(i % C, Math.floor(i / C)); el.style.left = (X - 0.5) * s + 'px'; el.style.top = ((Y - 0.5) * A - l * UP) * s + 'px'; };
   function layout() {
     if (!C) return; const W = area.clientWidth, H = area.clientHeight; if (!W || !H) return; const M = 0.8;
-    s = Math.floor(Math.min(96, W / (C + M), H / (R + M + UP * 2)));
-    bd.style.width = s * C + 'px'; bd.style.height = s * R + 'px'; bd.style.setProperty('--s', s + 'px');
+    s = Math.floor(Math.min(96, W / (C + M), H / ((R + M) * A + UP * 2)));
+    bd.style.width = s * C + 'px'; bd.style.height = s * R * A + 'px'; bd.style.setProperty('--s', s + 'px');
     for (const d of bd.querySelectorAll('.sc-spot')) put(d, +d.dataset.i, 0);
     tiles.forEach((q, i) => q.forEach((t, l) => put(t, i, l)));
   }
@@ -105,12 +106,13 @@ export default function create(stage, ctx) {
       b.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">${PICS[art[k]]}</svg>`; bd.appendChild(b); return b;
     }));
     tiles.forEach(cover); layout(); head();
+    const top = Math.max(...m.h); $('.sc-key').innerHTML = top > 1 ? Array.from({ length: top }, (_, l) => `<b class="f${l}">${l + 1}층</b>`).join('') : ''; // 층 색깔 안내
   }
   /** 맨 위 타일만 누를 수 있고, 아래 타일은 그림을 가림 */
   function cover(q) { q.forEach((t, l) => { const under = l < q.length - 1; t.classList.toggle('under', under); t.tabIndex = under ? -1 : 0; }); }
   function say(t, ms) { msg.textContent = t; msg.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => { msg.hidden = true; }, ms); }
-  function line(p) {
-    const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('class', 'sc-line'); const q = p.map(([x, y]) => at(x, y).map((n) => (n * s).toFixed(1)).join(',')).join(' ');
+  function line(p, l) {
+    const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('class', 'sc-line'); const q = p.map(([x, y]) => { const [X, Y] = at(x, y); return `${(X * s).toFixed(1)},${((Y * A - UP / 2 - l * UP) * s).toFixed(1)}`; }).join(' ');
     v.innerHTML = `<polyline points="${q}" class="o"/><polyline points="${q}"/>`; bd.appendChild(v); later(() => v.remove(), 330);
   }
   const top = (i) => tiles[i][tiles[i].length - 1], kind = (i) => sv.g[i][sv.g[i].length - 1];
@@ -119,11 +121,12 @@ export default function create(stage, ctx) {
     if (!active || busy || !sv.g[i].length) return;
     if (sel === i) { mark(i, false); sel = -1; ctx.sfx.tap(); return; }
     if (sel < 0 || kind(sel) !== kind(i)) { if (sel >= 0) mark(sel, false); sel = i; mark(i, true); ctx.sfx.tap(); return; }
+    if (sv.g[sel].length !== sv.g[i].length) { mark(sel, false); sel = i; mark(i, true); ctx.sfx.bad(); say('같은 층끼리만 이을 수 있어요!', 900); return; }
     const p = link(tops(sv.g), C, R, sel, i);
     if (!p) { // 같은 그림이지만 길이 막힘
       const a = top(sel), b = top(i); mark(sel, false); sel = -1; for (const t of [a, b]) { t.classList.remove('no'); void t.offsetWidth; t.classList.add('no'); } ctx.sfx.bad(); say('길이 막혔어요!', 700); return;
     }
-    line(p); for (const k of [sel, i]) { const t = tiles[k].pop(); sv.g[k].pop(); if (top(k)) { cover(tiles[k]); top(k).classList.remove('in'); top(k).classList.add('open'); } t.classList.remove('sel', 'in'); t.classList.add('out'); later(() => t.remove(), 300); }
+    line(p, sv.g[i].length - 1); for (const k of [sel, i]) { const t = tiles[k].pop(); sv.g[k].pop(); if (top(k)) { cover(tiles[k]); top(k).classList.remove('in'); top(k).classList.add('open'); } t.classList.remove('sel', 'in'); t.classList.add('out'); later(() => t.remove(), 300); }
     sel = -1; ctx.sfx.pop(); check();
   }
   function check() {
