@@ -4,6 +4,7 @@
 // 4) 모두 막으면 기사의 반격 → 고블린 체력 -1. 체력 0이면 승리(빨리 이길수록 높은 순위)
 // 움직임은 캔버스 가이드대로: 발끝(아래 가운데) 기준 정렬, 예비 동작 0.35초 · 타격 0.06초 · 회복 0.18초,
 // 패링 성공 시 히트스톱 0.08초 · 화면 흔들림 ±3px · 밀려남 8px, 찌그러짐·늘어남(squash & stretch)
+import { pixelRatio, watchSize } from '../perf.js';
 import { rng, randInt } from '../rng.js';
 
 export const HP = 5;                    // 반격 5번이면 승리
@@ -42,7 +43,7 @@ export default function create(stage, ctx) {
 
   // ---------- 그림 불러오기 ----------
   const imgs = {};
-  const ready = Promise.all(Object.keys(FR).map((k) => new Promise((res) => { const im = new Image(); im.onload = im.onerror = res; im.src = IMG + k + '.png'; imgs[k] = im; })));
+  const ready = Promise.all(Object.keys(FR).map((k) => new Promise((res) => { const im = new Image(); im.onload = im.onerror = res; im.src = IMG + k + '.webp'; imgs[k] = im; })));
   let grain = null; { const im = new Image(); im.onload = () => (grain = im); im.src = new URL('../../img/grain.png', import.meta.url).href; }
 
   // ---------- 상태 ----------
@@ -54,14 +55,14 @@ export default function create(stage, ctx) {
   const waits = [], tweens = [], parts = [], floats = [];
 
   function layout() {
-    dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    dpr = pixelRatio();
     W = cv.clientWidth; H = cv.clientHeight; if (!W || !H) return;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const tall = H > W * 0.9; ground = H * (tall ? 0.8 : 0.86); ch = Math.min(H * 0.62, W * (tall ? 0.34 : 0.27)); // ch = 캐릭터 키
     kx = W * 0.5 - ch * 0.95; gx = W * 0.5 + ch * 0.95;
     bg = null;
   }
-  const ro = new ResizeObserver(layout); ro.observe(cv); layout();
+  const ro = watchSize(cv, layout); layout();
 
   // ---------- 게임 시간 (히트스톱 동안 멈춤) ----------
   const wait = (ms) => new Promise((res) => waits.push({ at: gt + ms, res }));

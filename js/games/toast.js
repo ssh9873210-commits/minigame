@@ -5,7 +5,7 @@
 // - 재료 그림은 선생님이 준 재료 도감·게임 화면 그림에서 잘라 씀 (img/toast)
 import { rng, randInt, shuffle } from '../rng.js';
 
-const IMG = (n) => `img/toast/${n}.png`;
+const IMG = (n) => `img/toast/${n}.webp`;
 // st: 도마에 쌓일 때 두께(px, 기준 폭 200), w: 기준 폭 대비 크기, ar: 그림 세로/가로 비
 export const ING = {
   bread:   { name: '식빵',        img: 'bread',   st: 26, w: 0.92, ar: 0.97, bread: true },

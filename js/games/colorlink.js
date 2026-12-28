@@ -1,4 +1,5 @@
 // 컬러 링크: 같은 글자(색)의 동그라미 두 개를 선으로 잇기. 선끼리 겹치면 안 됨. 칸을 다 채울 필요는 없음.
+import { pixelRatio, watchSize } from '../perf.js';
 import { rng, shuffle, randInt } from '../rng.js';
 import { burst } from '../fx.js';
 import { COLORLINK, LINK_N } from './colorlink-puzzles.js';
@@ -37,13 +38,13 @@ export default function create(stage, ctx) {
   const cv = stage.querySelector('canvas'); let g = cv.getContext('2d');
   let W = 0, H = 0, dpr = 1, C = 60, OX = 0, OY = 0, boardCv = null, lastSig = '';
   function layout() {
-    dpr = Math.min(1.5, devicePixelRatio || 1); W = stage.clientWidth; H = stage.clientHeight;
+    dpr = pixelRatio(); W = stage.clientWidth; H = stage.clientHeight;
     cv.width = W * dpr; cv.height = H * dpr;
     C = Math.floor(Math.min((W - 24) / N, (H - 84) / N, 90));
     OX = Math.floor((W - C * N) / 2); OY = Math.floor((H - 64 - C * N) / 2);
     boardCv = null; lastSig = '';
   }
-  const ro = new ResizeObserver(layout); ro.observe(stage); layout();
+  const ro = watchSize(stage, layout); layout();
 
   const owner = (c) => paths.findIndex((p) => p.includes(c));
   const done = (k) => { const p = paths[k]; return p.length > 1 && dotAt.get(p[p.length - 1]) === k && p[p.length - 1] !== p[0]; };

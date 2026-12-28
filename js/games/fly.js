@@ -1,6 +1,7 @@
 // 풍선 곰 날기: 누르고 있으면 올라가고, 떼면 내려가며 오른쪽으로 날아감. 위 고드름·아래 얼음 가시를 피해 최대한 멀리
 // 부딪히면 그 자리에서 피격 모션 → 잠깐 느려지고 깜빡이는 동안 무적 → 계속 비행. 땅에 떨어지면 그 자리에서 다시 생겨남
 // 점수 = 제한 시간 동안 날아간 거리
+import { pixelRatio, watchSize } from '../perf.js';
 import { rng } from '../rng.js';
 
 const N = 400;                 // 장애물 수 (시간 안에 다 지날 수 없을 만큼)
@@ -83,13 +84,13 @@ export default function create(stage, ctx) {
   const g = cv.getContext('2d');
   let W = 0, H = 0, U = 0, oy = 0, bx = 0, dpr = 1, bg = null;
   function layout() {
-    dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    dpr = pixelRatio();
     W = stage.clientWidth; H = stage.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
     U = Math.min(H, W / 1.2); oy = (H - U) / 2; bx = Math.min(W * 0.24, U * 0.55);
     tip.style.top = (oy + U * 0.72) + 'px';
     bg = null;
   }
-  const ro = new ResizeObserver(layout); ro.observe(stage); layout();
+  const ro = watchSize(stage, layout); layout();
 
   // 상태: ready(처음 한 번, 눌러서 출발) → fly ⇄ (땅에 떨어지면) respawn
   let phase = 'ready', x = saved ? saved.x || 0 : 0, y = 0.5, vy = 0, tFly = saved ? saved.t || 0 : 0, hold = false, active = false, dead = false, raf = 0, last = 0;

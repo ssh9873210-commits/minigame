@@ -6,6 +6,7 @@
 // - 맞으면 탈락 0점, 살아남으면 +2점
 // - 통신 최소화: 자리 섞기·시작 위치·실탄 차례가 모두 '시드'로 정해져서, 선생님 화면과 학생 화면이
 //   같은 시각(rlT0)부터 각자 똑같은 장면을 그림. 방 상태는 시작 1번·결과 1번만 바뀜
+import { pixelRatio, watchSize } from '../perf.js';
 import { rng, randInt, shuffle } from '../rng.js';
 
 // 옆에서 본 리볼버 아이콘 (안내 글자용 — 🔫 이모지는 기기마다 물총으로 보여서 직접 그림)
@@ -60,7 +61,7 @@ export function mountRoulette(stage, { roster, seed, now, meId = null, sfx = nul
 
   function resize() {
     W = stage.clientWidth; H = stage.clientHeight; if (!W || !H) return;
-    dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    dpr = pixelRatio();
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
     cx = W / 2; cy = (H - MB) / 2 + 4;
     const Rout = Math.max(60, Math.min(W, H - MB) / 2 - 6), dMax = Math.min(120, Rout * 0.4);
@@ -74,7 +75,7 @@ export function mountRoulette(stage, { roster, seed, now, meId = null, sfx = nul
     R0 = Math.max(36, R - d / 2 - Math.max(6, d * 0.14)); // 권총 원판은 카드 바로 안쪽까지
     sprites.clear();
   }
-  const ro = new ResizeObserver(resize); ro.observe(stage); resize();
+  const ro = watchSize(stage, resize); resize();
   const ang = (slot) => -Math.PI / 2 + (2 * Math.PI * slot) / Math.max(n, 1);
   const pos = (slot) => [cx + R * Math.cos(ang(slot)), cy + R * Math.sin(ang(slot))];
 

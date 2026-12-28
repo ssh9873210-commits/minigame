@@ -2,6 +2,7 @@
 // - 터진 구슬 1점, 떨어진 구슬 2점. 못 터뜨린 횟수가 MISS 번이 될 때마다 위에서 새 줄
 // - 구슬이 아래 선을 넘으면 아래쪽 CLEAR 줄이 사라지고 LOSE 점을 잃고 잠깐 쉼
 // - 처음 판·새 줄·나오는 구슬은 시드로 정해 모두 같고, 색만 학생마다 바꿔 보여 줌
+import { pixelRatio, watchSize } from '../perf.js';
 import { rng } from '../rng.js';
 
 export const COLS = 10, ROWS = 11, RH = 0.866, SX = 5, SY = 11.15; // 구슬 지름 = 1
@@ -61,7 +62,7 @@ export default function create(stage, ctx) {
   try { sv = JSON.parse((KEY && localStorage.getItem(KEY)) || 'null'); } catch {}
   if (!sv || sv.hue.length !== HUES) { const h = [0, 1, 2, 3, 4, 5]; for (let i = HUES - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [h[i], h[j]] = [h[j], h[i]]; } sv = { s: newBoard(ctx.seed), hue: h, at: 0, until: 0, shots: 0 }; }
   const s = sv.s, save = () => { try { KEY && localStorage.setItem(KEY, JSON.stringify(sv)); } catch {} };
-  let active = false, dead = false, raf = 0, last = 0, U = 20, OX = 0, OY = 0, W = 1, V = 1, aim = Math.PI / 2, show = false, fly = null, slide = 0, bits = [], pops = [], sign = { x: 0, y: 0, w: 1 }, pid = null, keys = {}, shake = 0;
+  let active = false, dead = false, raf = 0, last = 0, U = 20, OX = 0, OY = 0, W = 1, V = 1, aim = Math.PI / 2, show = false, fly = null, slide = 0, bits = [], pops = [], sign = { x: 0, y: 0, w: 1 }, pid = null, keys = {}, shake = 0, dirty = true, back = null;
 
   stage.classList.add('g-bub'); stage.innerHTML = '<canvas class="game"></canvas>';
   const cv = stage.firstChild, g = cv.getContext('2d'), info = () => ctx.setProgress(`🫧 ${s.score}점`), rest = () => ctx.elapsed() < sv.until;
@@ -90,7 +91,7 @@ export default function create(stage, ctx) {
 
   // ---------- 그리기 ----------
   function layout() {
-    W = stage.clientWidth; V = stage.clientHeight; const d = Math.min(2, window.devicePixelRatio || 1); cv.width = W * d; cv.height = V * d; cv.style.width = W + 'px'; cv.style.height = V + 'px'; g.setTransform(d, 0, 0, d, 0, 0);
+    W = stage.clientWidth; V = stage.clientHeight; const d = pixelRatio(); cv.width = W * d; cv.height = V * d; cv.style.width = W + 'px'; cv.style.height = V + 'px'; g.setTransform(d, 0, 0, d, 0, 0); back = null; dirty = true;
     // 점수판: 위에 자리가 있으면 판 위에, 넓은 화면이면 판 왼쪽 위에 매달아서
     const a = (W - 8) / 10.27, top = Math.min(a, (V - 8) / 13.3), side = Math.min(a, (V - 8) / 12.24), over = top > side * 0.97 || W - side * 10.27 < 220;
     U = over ? top : side; OX = (W - U * COLS) / 2; OY = (V - U * (over ? 13.3 : 12.24)) / 2 + U * (over ? 1.2 : 0.14);
@@ -99,11 +100,18 @@ export default function create(stage, ctx) {
   const X = (x) => OX + x * U, Y = (y) => OY + y * U;
   const ball = (v, x, y, k = 1) => { const n = U * 1.0 * k, im = BALL[sv.hue[v]]; if (im.naturalWidth) g.drawImage(im, X(x) - n / 2, Y(y) - n / 2, n, n); };
   function text(t, x, y, n, c = LINE, o = 0) { g.font = `${n}px Jua, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; if (o) { g.lineWidth = o; g.strokeStyle = '#fff'; g.strokeText(t, x, y); } g.fillStyle = c; g.fillText(t, x, y); }
+  /** 바뀌지 않는 바탕은 한 번만 그려 두고 붙여 씀 */
+  function backdrop() {
+    const d = cv.width / W, bx = X(-0.135), by = Y(-0.14), bw = U * 10.27, bh = U * 12.24; back = document.createElement('canvas'); back.width = cv.width; back.height = cv.height;
+    const q = back.getContext('2d'); q.setTransform(d, 0, 0, d, 0, 0); q.fillStyle = '#A9C79B'; q.fillRect(0, 0, W, V); q.fillStyle = 'rgba(255,255,255,.16)'; for (let i = 0; i < 60; i++) { q.beginPath(); q.arc((i * 137.5) % W, (i * 91.7) % V, 2 + i % 3, 0, 7); q.fill(); }
+    q.beginPath(); q.roundRect(bx, by, bw, bh, U * 0.2); q.clip(); q.fillStyle = '#CDE5EE'; q.fillRect(bx, by, bw, bh); if (ART.bg.naturalWidth) q.drawImage(ART.bg, bx, by, bw, bh); else back.miss = true;
+  }
   function draw(ts) {
-    g.fillStyle = '#A9C79B'; g.fillRect(0, 0, W, V); g.fillStyle = 'rgba(255,255,255,.16)'; for (let i = 0; i < 60; i++) { g.beginPath(); g.arc((i * 137.5) % W, (i * 91.7) % V, 2 + i % 3, 0, 7); g.fill(); }
+    if (!back || back.miss) backdrop();
+    g.drawImage(back, 0, 0, W, V);
     g.save(); if (shake > 0) g.translate(Math.sin(ts / 17) * shake * 14, 0);
     const bx = X(-0.135), by = Y(-0.14), bw = U * 10.27, bh = U * 12.24, L = cy(ROWS - 1) + 0.5;
-    g.save(); g.beginPath(); g.roundRect(bx, by, bw, bh, U * 0.2); g.clip(); g.fillStyle = '#CDE5EE'; g.fillRect(bx, by, bw, bh); if (ART.bg.naturalWidth) g.drawImage(ART.bg, bx, by, bw, bh);
+    g.save(); g.beginPath(); g.roundRect(bx, by, bw, bh, U * 0.2); g.clip();
     if (s.g.length >= ROWS - 1) { g.strokeStyle = Math.floor(ts / 250) % 2 ? '#D9483B' : '#F0A79E'; g.lineWidth = Math.max(3, U * 0.09); g.setLineDash([U * 0.3, U * 0.22]); g.beginPath(); g.moveTo(X(0), Y(L)); g.lineTo(X(COLS), Y(L)); g.stroke(); g.setLineDash([]); } // 넘치기 직전 경고
     s.g.forEach((row, r) => row.forEach((v, c) => { if (v != null) ball(v, cx(s, r, c), cy(r) - slide); }));
     const pause = active && rest();
@@ -122,12 +130,18 @@ export default function create(stage, ctx) {
     g.restore(); g.restore();
     if (ART.sign.naturalWidth) { const n = sign.w, h = n * 72 / 196; g.drawImage(ART.sign, sign.x - n / 2, sign.y, n, h); text(s.score.toLocaleString(), sign.x, sign.y + h * 0.47, h * 0.46); }
   }
+  let lastSig = '', loaded = 0; const pics = [...Object.values(ART), ...BALL].filter((im) => im instanceof Image);
   function loop(ts) {
+    if (loaded < pics.length) loaded = pics.filter((im) => im.complete).length;
     if (dead) return; raf = requestAnimationFrame(loop); const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
     if (active) { if (keys.ArrowLeft) aim = Math.min(HI, aim + dt * 1.3); if (keys.ArrowRight) aim = Math.max(LO, aim - dt * 1.3); if (fly && (fly.d += SPEED * dt) >= fly.len) arrive(); }
-    slide = Math.max(0, slide - dt * 6); shake = Math.max(0, shake - dt); for (const b of bits) { b.t += dt; if (!b.pop && b.t > 0) { b.vy += 34 * dt; b.x += b.vx * dt; b.y += b.vy * dt; } } bits = bits.filter((b) => b.pop ? b.t < 0.22 : b.y < 14); for (const p of pops) p.t += dt; pops = pops.filter((p) => p.t < (p.bad ? 1.6 : 1)); draw(ts);
+    slide = Math.max(0, slide - dt * 6); shake = Math.max(0, shake - dt); for (const b of bits) { b.t += dt; if (!b.pop && b.t > 0) { b.vy += 34 * dt; b.x += b.vx * dt; b.y += b.vy * dt; } } bits = bits.filter((b) => b.pop ? b.t < 0.22 : b.y < 14); for (const p of pops) p.t += dt; pops = pops.filter((p) => p.t < (p.bad ? 1.6 : 1));
+    // 움직이는 것이 없으면 다시 그리지 않음
+    const warn = s.g.length >= ROWS - 1 ? Math.floor(ts / 250) % 2 : -1, sig = `${aim}|${show}|${active}|${active && rest()}|${warn}|${s.cur},${s.next},${s.score}|${loaded}`;
+    const moving = fly || bits.length || pops.length || slide > 0 || shake > 0 || (show && active && (sv.shots || 0) < GUIDE);
+    if (moving || dirty || sig !== lastSig) { dirty = !!moving; lastSig = sig; draw(ts); }
   }
-  const ro = new ResizeObserver(layout); ro.observe(stage); info(); layout(); raf = requestAnimationFrame(loop);
+  const ro = watchSize(stage, layout); info(); layout(); raf = requestAnimationFrame(loop);
   window.__bub = { s, sv, trace: (a) => trace(s, a), busy: () => !!fly || rest(), at: (a, d = 5) => { const r = cv.getBoundingClientRect(); return [r.left + X(SX + Math.cos(a) * d), r.top + Y(SY - Math.sin(a) * d)]; }, box: () => [X(-0.13), Math.min(Y(-0.14), sign.y), X(10.13), Y(12.1)] };
   return {
     start() { active = true; save(); },

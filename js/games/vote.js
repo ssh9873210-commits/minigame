@@ -5,6 +5,7 @@
 import { rng } from '../rng.js';
 import { esc } from '../fx.js';
 import { GAMES } from './index.js';
+import { pickSender } from './honey.js';
 
 // 미리보기 전용 예시 질문
 const DEMO = [
@@ -31,7 +32,7 @@ const cardHTML = (side, [emo, txt]) => `<button type="button" class="vt-card ${s
 /** 학생 화면 한 질문 그리기 도우미 (미리보기와 실제 게임이 함께 씀) */
 function board(stage) {
   stage.classList.add('g-vote');
-  stage.innerHTML = `<div class="vt-idle" hidden><img src="img/bear_yay.png" alt=""><div class="vt-idle-msg"></div></div>
+  stage.innerHTML = `<div class="vt-idle" hidden><img src="img/bear_yay.webp" alt=""><div class="vt-idle-msg"></div></div>
     <div class="vt-head"><span class="vt-no"></span><span class="vt-tag"></span></div>
     <div class="vt-q"></div>
     <div class="vt-cards"></div>
@@ -77,15 +78,17 @@ export function liveVote(root, { me, round, B, sfx }) {
   const stage = root.querySelector('.stage'), timerEl = root.querySelector('.timer'), progEl = root.querySelector('.prog'), barEl = root.querySelector('.tbar i');
   const ui = board(stage);
   const base = `mg_vt_${me.room_code}_${round}`;
-  const picks = JSON.parse(localStorage.getItem(base) || '{}');
-  let vq = null, n = 0, t0 = 0, locked = false, shown = '', raf = 0, dead = false;
+  let dead = false;
+  const send = pickSender(B, () => dead);
+  let picks = {}; try { picks = JSON.parse(localStorage.getItem(base) || '{}'); } catch {}
+  let vq = null, n = 0, t0 = 0, locked = false, shown = '', raf = 0;
 
   ui.cardsEl.addEventListener('click', (e) => {
     const b = e.target.closest('.vt-card'); if (!b || !vq || locked || vq.res) return;
     const p = Number(b.dataset.p); if (picks[n] === p) return;
     picks[n] = p; localStorage.setItem(base, JSON.stringify(picks));
     ui.mark(p); sfx.tap();
-    B.vote({ room_code: me.room_code, round, player_id: me.id, q: n, pick: p }).catch((err) => console.warn(err));
+    send({ room_code: me.room_code, round, player_id: me.id, q: n, pick: p });
   });
 
   function loop() {

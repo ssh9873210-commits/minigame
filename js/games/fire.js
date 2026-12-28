@@ -1,6 +1,8 @@
 // 포화 속으로: 5x5 칸에서 상하좌우로 피하며 2분 동안 살아남기 (살아 있는 시간만큼 점수)
+import { pixelRatio, watchSize } from '../perf.js';
 import { rng, randInt } from '../rng.js';
-import { drawBear } from '../bear.js';
+import { drawBear, loadBears } from '../bear.js';
+loadBears(/^(sol|main|yay)/);
 
 const GAP = 1; // 공격 간격 배율 (공격 횟수 조절)
 const N = 5, LIMIT = 100000, DEAD_MS = 3000, SAFE_MS = 1000, PTS_PER_SEC = 10;
@@ -72,12 +74,12 @@ export default function create(stage, ctx) {
   let g = cv.getContext('2d');
   let W = 0, H = 0, dpr = 1, C = 60, OX = 0, OY = 0, staticCv = null; // staticCv: 움직이지 않는 배경·판·타일을 한 번만 그려 둔 그림
   function layout() {
-    staticCv = null; dpr = Math.min(1.5, devicePixelRatio || 1); W = stage.clientWidth; H = stage.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
+    staticCv = null; dpr = pixelRatio(); W = stage.clientWidth; H = stage.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
     const narrow = W < H * 0.9, padH = narrow ? 186 : 0, padW = narrow ? 0 : 250;
     C = Math.floor(Math.min((W - padW - 4) / 7.0, (H - padH - 4) / 7.0));
     OX = Math.floor((W - padW - C * 5) / 2); OY = Math.floor((H - padH - C * 5) / 2);
   }
-  const ro = new ResizeObserver(layout); ro.observe(stage); layout();
+  const ro = watchSize(stage, layout); layout();
 
   let px = 2, py = 2, vis = { x: 2, y: 2 }, face = 1, active = false, gone = false, raf = 0;
   let deadUntil = -1, safeUntil = -1, aliveMs = 0, lastEl = 0, deaths = 0, done = -1; // done: 처리한 공격 타격 index

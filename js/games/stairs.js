@@ -1,5 +1,7 @@
+import { pixelRatio, watchSize } from '../perf.js';
 import { rng, randInt } from '../rng.js';
-import { drawBear } from '../bear.js';
+import { drawBear, loadBears } from '../bear.js';
+loadBears(/^(st|jp|j\d|fall)/);
 
 const TOTAL = 2000; // 골인 지점 없음: 시간 안에 다 오를 수 없을 만큼 충분히 길게
 
@@ -29,12 +31,12 @@ export default function create(stage, ctx) {
   const offCv = (w, h, fn) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * dpr)); c.height = Math.max(1, Math.ceil(h * dpr)); const prev = g; g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); try { fn(); } finally { g = prev; } return c; };
   const blit = (c, x, y) => g.drawImage(c, Math.round(x * dpr) / dpr, Math.round(y * dpr) / dpr, c.width / dpr, c.height / dpr);
   function layout() {
-    dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    dpr = pixelRatio();
     W = stage.clientWidth; H = stage.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
     sh = Math.max(34, Math.min(H / 10.5, 78)); sw = Math.min(sh * 1.55, W / 4.6);
     cache = {};
   }
-  const ro = new ResizeObserver(layout); ro.observe(stage); layout();
+  const ro = watchSize(stage, layout); layout();
   document.fonts?.ready.then(() => { cache = {}; }); // 글꼴(Jua) 늦게 오면 그림 다시
 
   // 상태

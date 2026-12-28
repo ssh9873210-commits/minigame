@@ -59,5 +59,9 @@ create policy mg_results_anon on mg_results for all to anon using (true) with ch
 -- 실시간(Realtime) 켜기
 alter publication supabase_realtime add table mg_rooms, mg_players, mg_results;
 
+-- 서버 시각(ms): 기기마다 시계가 달라도 선생님·학생 화면의 시간을 맞추는 데 씀
+create or replace function public.mg_now() returns bigint language sql volatile set search_path = '' as $$ select (extract(epoch from clock_timestamp())*1000)::bigint $$;
+grant execute on function public.mg_now() to anon;
+
 -- (선택) 일주일 지난 방 정리: 필요할 때 직접 실행
 -- delete from mg_rooms where created_at < now() - interval '7 days';

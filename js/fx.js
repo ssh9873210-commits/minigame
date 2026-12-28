@@ -98,12 +98,14 @@ export const sfx = {
 
 export function startSnow(canvas, count = 70) {
   const ctx = canvas.getContext('2d');
-  let w, h, flakes = [], raf, dpr = Math.min(2, window.devicePixelRatio || 1);
-  function resize() { w = canvas.clientWidth; h = canvas.clientHeight; canvas.width = w * dpr; canvas.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  let w, h, flakes = [], raf = 0, on = true, dpr = 1; // 작은 눈송이라 고해상도로 그릴 필요 없음
+  function resize() { if (!on) return; w = canvas.clientWidth; h = canvas.clientHeight; canvas.width = w * dpr; canvas.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
   resize(); window.addEventListener('resize', resize);
   for (let i = 0; i < count; i++) flakes.push({ x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * 3, s: 0.3 + Math.random() * 0.9, d: Math.random() * 6 });
   let last = performance.now();
   function loop(t) {
+    raf = requestAnimationFrame(loop);
+    if (t - last < 30) return; // 1초에 30번이면 충분
     const dt = Math.min(50, t - last) / 16; last = t;
     ctx.clearRect(0, 0, w, h); ctx.fillStyle = 'rgba(255,246,223,0.85)';
     for (const f of flakes) {
@@ -111,10 +113,13 @@ export function startSnow(canvas, count = 70) {
       if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
       ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill();
     }
-    raf = requestAnimationFrame(loop);
   }
   raf = requestAnimationFrame(loop);
-  return { stop() { cancelAnimationFrame(raf); ctx.clearRect(0, 0, w, h); }, resume() { cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); } };
+  return {
+    // 게임 중: 캔버스를 비우고 화면에서 빼야 태블릿이 매번 겹쳐 그리지 않음
+    stop() { if (!on) return; on = false; cancelAnimationFrame(raf); canvas.style.display = 'none'; canvas.width = canvas.height = 1; },
+    resume() { if (on) return; on = true; canvas.style.display = ''; resize(); last = performance.now(); raf = requestAnimationFrame(loop); },
+  };
 }
 
 export function confetti(n = 120, x = 0.5, y = 0.4) {

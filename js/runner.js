@@ -1,56 +1,53 @@
 import { sfx, confetti } from './fx.js';
 import { fmtTime } from './scoring.js';
 import { gameDef } from './games/index.js';
+import { frame, resetFrames } from './perf.js';
+import { SPOTS, MEMORY } from './puzzles.js';
 
-const loaders = {
-  spot: () => import('./games/spot.js'),
-  water: () => import('./games/watersort.js'),
-  stairs: () => import('./games/stairs.js'),
-  memory: () => import('./games/memory.js'),
-  numbers: () => import('./games/numbers.js'),
-  parking: () => import('./games/parking.js'),
-  cube: () => import('./games/cube.js'),
-  gems: () => import('./games/gems.js'),
-  fire: () => import('./games/fire.js'),
-  link: () => import('./games/colorlink.js'),
-  balloon: () => import('./games/balloon.js'),
-  duel: () => import('./games/duel.js'),
-  toast: () => import('./games/toast.js'),
-  davinci: () => import('./games/davinci.js'),
-  bear: () => import('./games/bear.js'),
-  pair: () => import('./games/pair.js'),
-  vote: () => import('./games/vote.js'),
-  who: () => import('./games/who.js'),
-  train: () => import('./games/train.js'),
-  roulette: () => import('./games/roulette.js'),
-  greed: () => import('./games/greed.js'),
-  fly: () => import('./games/fly.js'),
-  honey: () => import('./games/honey.js'),
-  lamp: () => import('./games/lamp.js'),
-  pond: () => import('./games/pond.js'),
-  cave: () => import('./games/cave.js'),
-  liar: () => import('./games/liar.js'),
-  penguin: () => import('./games/penguin.js'),
-  hidden: () => import('./games/hidden.js'),
-  snake: () => import('./games/snake.js'),
-  bubble: () => import('./games/bubble.js'),
-};
+// 게임 id 와 파일 이름이 다른 것만
+const FILE = { water: 'watersort', link: 'colorlink' };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+/** 게임 파일 받기. 와이파이가 끊겨 실패하면 될 때까지 다시 (한 번 실패한 주소는 브라우저가 기억할 수 있어 주소를 바꿔 요청) */
+async function load(id, alive = () => true, onFail) {
+  for (let i = 0; alive(); i++) {
+    try { return await import(`./games/${FILE[id] || id}.js${i ? '?r=' + i : ''}`); }
+    catch (e) { console.warn(e); onFail && onFail(); await wait(Math.min(5000, 700 + i * 800)); }
+  }
+  return null;
+}
+
+/** 게임 설명을 보는 동안 게임 파일과 큰 그림을 미리 받아 둠 */
+const kept = [];
+export function preloadGame(gameIdx, variant = 0) {
+  const def = gameDef(gameIdx, false, variant); if (!def || def.gone) return;
+  let tries = 0; load(def.id, () => tries++ < 3).then((m) => m && m.preload && m.preload()).catch(() => {});
+  const P = def.id === 'spot' ? SPOTS[variant] : def.id === 'memory' ? MEMORY : null;
+  const pics = P ? [P.a, P.b] : def.id === 'hidden' ? ['assets/hidden_winter.webp'] : def.id === 'pair' ? ['img/pair/bg.jpg'] : def.id === 'bear' ? ['img/bear/bg.jpg'] : [];
+  kept.length = 0; for (const p of pics) { const im = new Image(); im.src = p; kept.push(im); }
+}
 
 /** 한 라운드 실행: 카운트다운 → 게임 → (완료/시간종료) → onSubmit({score, cleared, time_ms}) */
 export function runGame(opts) {
-  const ctl = { dead: false, game: null, raf: 0, destroy() { this.dead = true; cancelAnimationFrame(this.raf); this.game && this.game.destroy && this.game.destroy(); opts.root.innerHTML = ''; } };
-  start(opts, ctl).catch((e) => console.error(e));
+  const ctl = { dead: false, game: null, raf: 0, iv: 0, destroy() { this.dead = true; cancelAnimationFrame(this.raf); clearInterval(this.iv); this.game && this.game.destroy && this.game.destroy(); opts.root.innerHTML = ''; } };
+  start(opts, ctl).catch((e) => {
+    console.error(e); if (ctl.dead) return;
+    // 게임을 여는 중 오류가 나면 빈 화면 대신 다시 열기 (진행 상황은 저장된 데서 이어짐)
+    const d = document.createElement('div'); d.className = 'overlay-msg'; d.innerHTML = '<div class="big-msg">앗, 게임을 열지 못했어요</div><button class="btn green">🔄 다시 열기</button>';
+    d.querySelector('button').onclick = () => location.reload(); opts.root.appendChild(d);
+  });
   return ctl;
 }
 
-async function start({ root, gameIdx, seed, storeKey, onSubmit, preview = false, fast = false, variant = 0, net = null }, ctl) {
+async function start({ root, gameIdx, seed, storeKey, onSubmit, preview = false, fast = false, variant = 0, net = null, lateMs = 0 }, ctl) {
   const def = gameDef(gameIdx, fast, variant);
   root.innerHTML = `
     <div class="hud"><span class="title">${def.emoji} ${def.title}</span><span class="prog" hidden></span><span class="timer">--:--</span></div>
     <div class="tbar"><i></i></div>
     <div class="stage"></div>`;
   const stage = root.querySelector('.stage'), timerEl = root.querySelector('.timer'), progEl = root.querySelector('.prog'), barEl = root.querySelector('.tbar i');
-  const mod = await loaders[def.id]();
+  const mod = await load(def.id, () => !ctl.dead, () => { stage.innerHTML = '<div class="overlay-msg"><div class="big-msg">게임을 불러오는 중... 📡</div></div>'; });
+  if (!mod || ctl.dead) return;
+  stage.innerHTML = '';
   let startAt = null, done = false, raf = 0;
   const ctx = {
     seed, def, sfx, storeKey, net,
@@ -58,7 +55,6 @@ async function start({ root, gameIdx, seed, storeKey, onSubmit, preview = false,
     elapsed: () => (startAt ? performance.now() - startAt : 0),
     finish(res) { end(res, false); },
   };
-  if (ctl.dead) return;
   const game = mod.default(stage, ctx);
   ctl.game = game;
 
@@ -67,17 +63,24 @@ async function start({ root, gameIdx, seed, storeKey, onSubmit, preview = false,
   const saved = storeKey && Number(localStorage.getItem(storeKey));
   if (saved && Date.now() - saved < def.limitMs + 60000) resumeElapsed = Date.now() - saved;
 
+  // 게임이 한참 진행된 뒤에 들어온 학생: 선생님 화면과 같은 시각에 끝나게 남은 시간만 줌 (끝까지 못 하고 끊기지 않게)
+  else if (lateMs > 3700) resumeElapsed = Math.min(lateMs - 3700, def.limitMs - 5000);
+
   if (!resumeElapsed) await countdown(stage);
   if (ctl.dead) return;
   startAt = performance.now() - resumeElapsed;
-  if (storeKey && !saved) localStorage.setItem(storeKey, String(Date.now()));
+  if (storeKey && !saved) localStorage.setItem(storeKey, String(Date.now() - Math.round(resumeElapsed)));
   try { window.focus(); } catch {} // 키보드가 바로 먹도록
   game.start(resumeElapsed);
+  let prev = 0; resetFrames();
   let lastTxt = '', lastFrac = -1, lastWarn = null;
   tick();
+  // 다른 앱을 보고 있으면 화면 그리기가 멈춤 → 그때도 시간이 끝나면 기록을 보냄
+  ctl.iv = setInterval(() => { if (done || ctl.dead) clearInterval(ctl.iv); else if (document.hidden && ctx.elapsed() >= def.limitMs) end(game.snapshot(), true); }, 1000);
 
-  function tick() {
+  function tick(now) {
     if (done || ctl.dead) return;
+    if (now) { if (prev) frame(now - prev); prev = now; }
     const el = ctx.elapsed();
     const left = Math.max(0, def.limitMs - el);
     const custom = game.timer && game.timer(el);

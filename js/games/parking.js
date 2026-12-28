@@ -8,7 +8,7 @@ const N = 6, ROW = 2;
 /** 자동차 그림 (사용자 제공 그림에서 잘라 낸 위에서 본 차). 가로·세로 그림을 따로 둠 */
 const CAR2 = ['orange', 'lblue', 'taxi', 'icecream', 'ambulance', 'purple', 'green', 'blue'];
 const CAR3 = ['truck', 'tanker'];
-const carURL = (kind, h) => new URL(`../../img/cars/${kind}_${h ? 'h' : 'v'}.png`, import.meta.url).href;
+const carURL = (kind, h) => new URL(`../../img/cars/${kind}_${h ? 'h' : 'v'}.webp`, import.meta.url).href;
 export function carHTML({ h, kind, flip }) {
   const t = flip ? 'rotate(180deg)' : 'none'; // 거울 뒤집기 대신 돌려서 글자(TAXI)가 뒤집히지 않게
   return `<img src="${carURL(kind, h)}" alt="" draggable="false" style="transform:${t}">`;

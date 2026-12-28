@@ -1,4 +1,5 @@
 // 큐브 세기: 천천히 회전하는 큐브 모형을 보고 큐브 개수를 맞히기 (한 번만 제출, 정답 여부는 끝난 뒤 공개)
+import { pixelRatio, watchSize } from '../perf.js';
 import { confirmBox } from './spot.js';
 
 // 위에서 본 칸별 높이 (행 1~5, 열 1~5) — 계단 + (5,5) 기둥, 3열은 1층만 남김
@@ -78,7 +79,7 @@ export function drawModel(g, W, H, model, theta, { layers = 99, hi = -1, hiT = 1
 
 function setupCanvas(cv) {
   const g = cv.getContext('2d'); let W = 0, H = 0;
-  function size() { const r = cv.getBoundingClientRect(), dpr = Math.min(1.5, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  function size() { const r = cv.getBoundingClientRect(), dpr = pixelRatio(); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); }
   return { g, size, get W() { return W; }, get H() { return H; } };
 }
 
@@ -92,7 +93,7 @@ export default function create(stage, ctx) {
       <div class="cb-keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-k="${n}">${n}</button>`).join('')}<button data-k="del">⌫</button><button data-k="0">0</button><button data-k="ok" class="ok">제출</button></div>
       <div class="cb-note">⚠️ 한 번 제출하면 바꿀 수 없어요</div></div>`;
   const cv = stage.querySelector('canvas'), C = setupCanvas(cv), valEl = stage.querySelector('.cb-val');
-  const ro = new ResizeObserver(() => C.size()); ro.observe(cv); C.size();
+  const ro = watchSize(cv, () => C.size()); C.size();
   // 시작 전(카운트다운 동안)에는 모형을 숨김: 미리 추리하지 못하게
   const view = stage.querySelector('.cb-view'); view.classList.add('hidden-model');
   let tStart = 0;

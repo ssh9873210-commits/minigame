@@ -6,6 +6,7 @@
 // - 화면은 선생님이 준 참고 그림(풀밭·나무·울타리·자갈 선로·신호등·레버·차양 달린 역) 느낌으로 캔버스에 그림. 세로 화면은 위→아래로 돌려 그림
 // - 갈림길: 고른 선로를 따라 휘어지는 굵은 초록 화살표 + 막힌 선로엔 빨강·흰 차단 막대 + 옆 레버가 기울어짐
 // - 출발 쪽(왼쪽/위쪽)은 화면 끝에 붙여서, 기차가 늘 화면 밖에서 들어오게 함 (남는 공간은 도착역 쪽으로)
+import { pixelRatio, watchSize } from '../perf.js';
 import { rng, randInt } from '../rng.js';
 
 export const COLORS = [
@@ -140,7 +141,7 @@ export default function create(stage, ctx) {
 
   function resize() {
     const W = stage.clientWidth, H = stage.clientHeight; if (!W || !H) return;
-    dpr = Math.min(1.5, window.devicePixelRatio || 1); // 태블릿 고해상도에서도 1.5배까지만 (그리는 양 절반 가까이 줄어듦)
+    dpr = pixelRatio(); // 태블릿 고해상도에서도 1.5배까지만 (그리는 양 절반 가까이 줄어듦)
     for (const c of [cv, bgc]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px'; }
     land = W >= H * 0.85;
     const lw = land ? LW : LH, lh = land ? LH : LW;
@@ -148,7 +149,7 @@ export default function create(stage, ctx) {
     sc = Math.min(W / lw, H / lh); ox = (W - lw * sc) / 2; oy = (H - lh * sc) / 2;
     if (land) ox = 0; else oy = 0; // 출발 쪽은 화면 끝에 붙임 → 기차가 늘 화면 밖에서 나옴
   }
-  const ro = new ResizeObserver(() => { resize(); draw(); }); ro.observe(stage);
+  const ro = watchSize(stage, () => { resize(); draw(); });
   const tx = (x, y) => (land ? [ox + x * sc, oy + y * sc] : [ox + y * sc, oy + x * sc]);
   const ta = (a) => (land ? a : Math.PI / 2 - a);
   // 논리 좌표 (x,y) 로 옮겨서 그리기 시작 (세로 화면은 축이 바뀜). 건물은 회전 없이 늘 똑바로 섬

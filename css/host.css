@@ -92,3 +92,11 @@
 .hh-jar { display: flex; flex-direction: column; align-items: center; padding: 14px 4px 8px; border-radius: 22px; border: 4px solid #4A3222; background: #FFF6DF; box-shadow: 0 6px 0 #4A3222; font-size: clamp(18px, 2.2vw, 26px); }
 .hh-jar .hn-svg { width: 90%; }
 .vt-live-msg small { font-size: .75em; color: #C9604E; }
+/* 로비: 게임이 많아 화면보다 길어지면 위가 잘리지 않고 스크롤되게. 넓은 화면은 한 줄에 더 많이 */
+.hbar { position: relative; flex: none; }
+#lobby { justify-content: flex-start; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 70px; }
+#lobby > :first-child { margin-top: auto; } #lobby > :last-child { margin-bottom: auto; }
+#lobby .lobby-top { flex: none; } #lobby .code-card { align-self: flex-start; position: sticky; top: 0; }
+.game-cards { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+#lobby .gcard { font-size: 16px; padding: 9px 4px; line-height: 1.25; } #lobby .gcard .e { font-size: 36px; }
+@media (max-width: 960px) { #lobby .code-card { position: static; } }

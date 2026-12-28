@@ -1,8 +1,10 @@
-import { getBackend } from './backend.js';
+import { readJSON, cleanOld } from './safe.js'; // 맨 먼저
+import { getBackend, isTemporary, stateKey, sleep } from './backend.js';
+import { netState, isDown, onBack, keepAwake } from './net.js';
 import { startSnow, toggleMute, isMuted, sfx, confetti, esc } from './fx.js';
 import { bearDataURL } from './bear.js';
 import { GAMES, gameDef, ruleHTML, rulesListHTML } from './games/index.js';
-import { runGame } from './runner.js';
+import { runGame, preloadGame } from './runner.js';
 import { rankCell } from './scoring.js';
 import { liveVote } from './games/vote.js';
 import { liveHoney } from './games/honey.js';
@@ -33,40 +35,51 @@ if (params.has('play')) {
 }
 
 async function init() {
-  B = await getBackend();
-  $('modeBadge').textContent = B.mode === 'local' ? '로컬 테스트 모드' : '';
-  if (params.get('code')) $('code').value = params.get('code');
-  const saved = JSON.parse(localStorage.getItem('mg_me') || 'null');
-  $('nick').value = localStorage.getItem('mg_nick') || '';
-  if (saved) {
-    $('nick').value = saved.nickname;
-    // 자동 재입장 (새로고침 대비) — 끝난 방이면 코드 입력 화면으로
+  const saved = readJSON('mg_me');
+  $('nick').value = (saved && saved.nickname) || localStorage.getItem('mg_nick') || '';
+  $('code').value = params.get('code') || (saved && saved.code) || '';
+  // 자동 재입장 (새로고침 대비). 인터넷이 잠깐 안 되는 것이면 입장 화면으로 내보내지 않고 될 때까지 다시 시도
+  if (saved) { show('wait'); $('waitMsg').textContent = '게임방에 다시 들어가는 중... 🎄'; } else show('join');
+  for (let i = 0; ; i++) {
     try {
-      const r = await B.getRoom(saved.code);
-      const p = r && (await B.getPlayer(saved.id));
-      if (r && p && !roomOver(r)) { $('code').value ||= saved.code; me = p; return enter(r); }
-      localStorage.removeItem('mg_me');
-      if (r && p) $('joinErr').textContent = '지난 게임방은 끝났어요. 새 코드를 입력해요!';
-    } catch (e) { console.warn(e); }
+      B = B || (await getBackend());
+      $('modeBadge').textContent = B.mode === 'local' ? '로컬 테스트 모드' : '';
+      netState('boot', true);
+      if (!saved || me) return;
+      const [r, p] = await Promise.all([B.getRoom(saved.code), B.getPlayer(saved.id), syncClock()]);
+      if (me) return; // 기다리는 동안 직접 입장함
+      if (r && p && !roomOver(r)) { me = p; flushOutbox(); return enter(r); }
+      localStorage.removeItem('mg_me'); show('join');
+      if (r && p) { $('code').value = params.get('code') || ''; $('joinErr').textContent = '지난 게임방은 끝났어요. 새 코드를 입력해요!'; }
+      return;
+    } catch (e) {
+      console.warn(e); netState('boot', false);
+      if (saved && !me) $('waitMsg').textContent = '인터넷이 불안정해요. 다시 연결하는 중... 📡';
+      await sleep(Math.min(8000, 1000 + i * 1000) + Math.random() * 500);
+    }
   }
-  show('join');
 }
 
+let joining = false;
 $('joinForm').onsubmit = async (e) => {
   e.preventDefault();
   const code = $('code').value.trim(), nick = $('nick').value.trim();
   $('joinErr').textContent = '';
   if (!code || !nick) { $('joinErr').textContent = '코드와 닉네임을 모두 입력해요!'; return; }
+  if (joining) return; // 여러 번 눌러도 한 번만
+  joining = true; const btn = $('joinForm').querySelector('button'); btn.disabled = true;
   try {
+    B = B || (await getBackend());
     const r = await B.getRoom(code);
     if (!r) { $('joinErr').textContent = '그런 게임방이 없어요. 코드를 확인해요!'; sfx.bad(); return; }
     if (roomOver(r)) { $('joinErr').textContent = '이미 끝난 게임방이에요. 선생님께 새 코드를 물어봐요!'; sfx.bad(); return; }
-    me = await B.joinPlayer(code, nick);
+    [me] = await Promise.all([B.joinPlayer(code, nick), syncClock()]);
     localStorage.setItem('mg_me', JSON.stringify({ code, id: me.id, nickname: me.nickname }));
     localStorage.setItem('mg_nick', nick);
     sfx.bells();
     enter(r);
-  } catch (err) { console.error(err); $('joinErr').textContent = '접속 오류: ' + (err.message || err); }
+  } catch (err) { console.error(err); $('joinErr').textContent = isTemporary(err) ? '인터넷 연결이 불안정해요. 잠시 뒤 다시 눌러요!' : '접속 오류: ' + (err.message || err); }
+  finally { joining = false; btn.disabled = false; }
 };
 
 // ---------- 방이 끝났는지 ----------
@@ -90,7 +103,7 @@ setInterval(async () => {
 }, 60000);
 
 function leave(msg) {
-  unsub && unsub(); unsub = null;
+  unsub && unsub(); unsub = null; clearTimeout(peekT); netState('room', true);
   runner && runner.destroy(); runner = null; runnerRound = null;
   localStorage.removeItem('mg_me');
   me = null; room = null; lastPhaseKey = '';
@@ -100,20 +113,67 @@ function leave(msg) {
 $('newCode').onclick = () => leave('');
 
 function enter(r) {
-  room = r; seen(r);
+  room = r; seen(r); cleanOld(r.code); keepAwake();
   unsub && unsub();
   unsub = B.onRoom(r.code, (row) => {
     // 방 상태(state)가 크면 '시각만 바뀐' 알림에 state가 빠져 올 수 있음 → 기존 상태를 그대로 두고 새로 받아 옴 (게임이 끊기지 않게)
     if (!row || row.state == null || typeof row.state !== 'object') { if (room) { room = { ...room, updated_at: row && row.updated_at || room.updated_at }; seen(room); } refetch(); return; }
-    room = row; seen(row); render();
-  }, refetch);
-  render();
+    take(row);
+  }, refetch, (up) => netState('room', up));
+  render(); peekLater();
 }
+/** 새로 받은 방 상태 적용. 늦게 도착한 옛날 응답이 새 상태를 덮어 게임이 꺼지는 일을 막음 */
+function take(row) {
+  if (!room || row.code !== room.code) return;
+  if ((row.state || {}).v < (room.state || {}).v) return; // v: 선생님 화면이 저장할 때마다 1씩 커지는 순번
+  room = row; seen(row); render();
+}
+let fetching = false;
 async function refetch() {
-  if (!me) return;
-  try { const r = await B.getRoom(me.room_code); if (r) { room = r; seen(r); render(); } } catch {}
+  if (!me || fetching) return;
+  fetching = true;
+  try { const r = await B.getRoom(me.room_code); if (r && me) take(r); } catch {} finally { fetching = false; }
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refetch(); });
+// 실시간 알림을 놓쳤는지 가끔 짧게 확인 (연결이 이상하면 자주). 학생마다 시각을 흩어 한꺼번에 몰리지 않게
+let peekT = 0;
+function peekLater() {
+  clearTimeout(peekT);
+  peekT = setTimeout(async () => {
+    if (!me || !room) return;
+    if (document.visibilityState === 'visible') {
+      try {
+        const p = await B.peekRoom(me.room_code);
+        if (me && room && p) { if (p.key !== stateKey(room.state)) await refetch(); else if (p.updated_at !== room.updated_at) { room = { ...room, updated_at: p.updated_at }; seen(room); } }
+      } catch {}
+    }
+    if (me) peekLater();
+  }, (isDown() ? 4000 : 15000) * (0.8 + Math.random() * 0.4));
+}
+onBack(() => { if (me) { refetch(); flushOutbox(); peekLater(); } });
+
+// 서버 시각 - 이 기기 시각(ms). 기기마다 시계가 달라도 선생님 화면과 시간을 맞추는 데 씀 (못 재면 null)
+let off = null;
+async function syncClock() { if (off == null) off = await B.clockOffset(); }
+/** 게임이 시작되고 얼마나 지나서 들어왔는지(ms). 8초 이내면 0 (제시간) */
+function lateBy(s) { if (!s.srv || off == null || !s.startedAt) return 0; const l = Date.now() + off - s.startedAt; return l > 8000 ? l : 0; }
+
+// ---------- 결과 보관함: 보내기에 실패해도 기기에 남겨 두고, 받아 줄 때까지 다시 보냄 ----------
+const OUT = 'mg_outbox';
+let flushing = false;
+function putOutbox(row) { const l = readJSON(OUT, []).filter((x) => !(x.r.room_code === row.room_code && x.r.round === row.round && x.r.player_id === row.player_id)); l.push({ r: row, at: Date.now() }); localStorage.setItem(OUT, JSON.stringify(l)); flushOutbox(); }
+async function flushOutbox() {
+  if (flushing || !B) return;
+  flushing = true;
+  try {
+    for (let i = 0; ;) {
+      const x = readJSON(OUT, [])[0]; if (!x) break;
+      let done = Date.now() - x.at > 2 * 3600 * 1000;
+      if (!done) try { await B.submitResult(x.r); done = true; } catch (e) { console.warn(e); done = !isTemporary(e); }
+      if (done) { localStorage.setItem(OUT, JSON.stringify(readJSON(OUT, []).filter((y) => y.at !== x.at))); netState('send', true); i = 0; }
+      else { netState('send', false); await sleep(Math.min(6000, 1000 + i++ * 1000)); }
+    }
+  } finally { flushing = false; }
+}
 
 const doneKey = (round) => `mg_done_${me.room_code}_${round}`;
 
@@ -135,7 +195,7 @@ function render() {
       const g = gameDef(s.game, s.fast, s.sv);
       $('introTitle').innerHTML = `<span class="nw">${g.emoji} ${g.title}</span>`;
       $('introRules').innerHTML = rulesListHTML(g, esc) + (s.fast && g.id === 'memory' ? '<li>⚡ 빠른 테스트 모드: 관찰 10초 · 찾기 30초</li>' : '');
-      show('intro'); sfx.bells(); break;
+      show('intro'); sfx.bells(); preloadGame(s.game, s.sv); break; // 설명을 읽는 동안 게임을 미리 받아 둠
     }
     case 'playing': {
       if (isVote) { // 소수결 게임: 선생님이 질문을 낼 때마다 방 상태로 받음
@@ -149,7 +209,7 @@ function render() {
         break;
       }
       if (GAMES[s.game] && GAMES[s.game].id === 'roulette') { // 러시안 룰렛: 선생님 화면과 같은 시각에 같은 장면을 봄 (누를 것 없음)
-        if (!runner || runnerRound !== s.round) { runner && runner.destroy(); show('play'); runnerRound = s.round; runner = liveRoulette($('play'), { roster: s.rp || [], seed: s.seed, t0: s.rlT0, meId: me.id, sfx, emoji: GAMES[s.game].emoji }); }
+        if (!runner || runnerRound !== s.round) { runner && runner.destroy(); show('play'); runnerRound = s.round; runner = liveRoulette($('play'), { roster: s.rp || [], seed: s.seed, t0: s.srv && off != null ? s.rlT0 - off : s.rlT0, meId: me.id, sfx, emoji: GAMES[s.game].emoji }); }
         break;
       }
       const done = localStorage.getItem(doneKey(s.round));
@@ -158,11 +218,10 @@ function render() {
       show('play');
       runnerRound = s.round;
       runner = runGame({
-        root: $('play'), gameIdx: s.game, seed: s.seed, fast: !!s.fast, variant: s.sv || 0, storeKey: `mg_start_${me.room_code}_${s.round}`,
-        onSubmit: async (res) => {
+        root: $('play'), gameIdx: s.game, seed: s.seed, fast: !!s.fast, variant: s.sv || 0, storeKey: `mg_start_${me.room_code}_${s.round}`, lateMs: lateBy(s),
+        onSubmit: (res) => {
           localStorage.setItem(doneKey(s.round), JSON.stringify(res));
-          const row = { room_code: me.room_code, round: s.round, player_id: me.id, score: res.score, cleared: res.cleared, time_ms: res.time_ms };
-          for (let i = 0; i < 4; i++) { try { await B.submitResult(row); break; } catch (e) { await new Promise((r) => setTimeout(r, 800 * (i + 1))); } }
+          putOutbox({ room_code: me.room_code, round: s.round, player_id: me.id, score: res.score, cleared: res.cleared, time_ms: res.time_ms });
         },
       });
       break;
@@ -185,7 +244,7 @@ function renderResult(s) {
     ? `${g.id === 'roulette' ? (mine.ok ? '<b>🎉 살아남았어요!</b>' : mine.text === '탈락' ? '<b>💥 맞았어요…</b>' : '<b>이번 판은 구경했어요</b>') : g.noRank ? (g.rank === 'clearTime' ? (mine.ok ? '<b>🏆 성공!</b>' : '<b>아쉬워요!</b>') : mine.pts >= 4 ? '<b>🎉 잘했어요!</b>' : '<b>수고했어요!</b>') : mine.rank ? `<b>${mine.rank}등</b>` : g.id === 'cube' || g.rank === 'score' ? '<b>아쉬워요!</b>' : '<b>완주 실패</b>'} · ${esc(mine.text)}<br>${mine.pts > 0 ? `<span style="color:var(--green)">+${mine.pts}점 획득!</span>` : `<span style="color:#8B5A3C">${g.id === 'cube' ? '정답을 맞히지 못해' : g.id === 'vote' ? '아쉽지만' : '시간 안에 끝내지 못해'} 이번엔 0점이에요</span>`}`
     : '이번 게임에는 참여하지 않았어요';
   // 틀린 그림 찾기: 내 답 확인 (정답은 게임이 끝난 뒤에만 공개)
-  const saved = JSON.parse(localStorage.getItem(doneKey(s.round)) || 'null');
+  const saved = readJSON(doneKey(s.round));
   if (g.id === 'spot' && saved && saved.marks) {
     $('resMine').insertAdjacentHTML('beforeend', '<br><button class="btn small gold" id="myAns" style="margin-top:10px">🔍 내 답 확인하기</button>');
     $('myAns').onclick = async () => (await import('./games/spot.js')).showAnswers(saved.marks, s.sv || 0);

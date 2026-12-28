@@ -1,3 +1,4 @@
+import { pixelRatio, watchSize } from '../perf.js';
 import { generate, canMove, CAP } from './watersort-gen.js';
 
 // 곰 캐릭터 화풍: 채도를 낮춘 웜 파스텔 11색 (서로 헷갈리지 않게 밝기·색상 간격 유지)
@@ -42,7 +43,7 @@ export default function create(stage, ctx) {
   let lastSig = '';
 
   function layout() {
-    dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    dpr = pixelRatio();
     W = stage.clientWidth; H = stage.clientHeight;
     cv.width = W * dpr; cv.height = H * dpr;
     const rows = W / H > 2.3 ? 1 : 2, per = Math.ceil(N / rows);
@@ -58,7 +59,7 @@ export default function create(stage, ctx) {
     }
     lvMemo.clear(); lastSig = '';
   }
-  const ro = new ResizeObserver(layout); ro.observe(stage); layout();
+  const ro = watchSize(stage, layout); layout();
 
   // 병 내부 다각형 (로컬: 바닥중앙 원점, 위쪽 -y)
   function localPoly() {

@@ -1,12 +1,13 @@
 // 🔦 어두운 동굴 미로: 곰 둘레만 등불로 보이는 동굴에서 출구 찾기. 먼저 나간 순
 // - 지나온 길에는 빛나는 발자국이 남고, 군데군데 빛나는 버섯이 길을 외우는 표지가 됨
 // - 미로는 모두 같고, 방향만 학생마다 뒤집거나 돌림(8가지) → 길이·난이도는 똑같지만 옆 사람을 따라갈 수 없음
+import { pixelRatio, watchSize } from '../perf.js';
 import { rng } from '../rng.js';
 
 export const N = 14, SPEED = 5.2, PATH = [40, 52]; // 한 변 칸 수 · 1초에 가는 칸 · 출구까지 최단 거리 범위
 const LIGHT = 1.75, SEE = 3.2; // 등불 반지름(칸) · 발자국·버섯·출구 빛이 보이는 거리(칸)
 const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0]; // 0 위 · 1 오른쪽 · 2 아래 · 3 왼쪽
-const img = (n) => { const im = new Image(); im.src = new URL(`../../img/${n}.png`, import.meta.url).href; return im; };
+const img = (n) => { const im = new Image(); im.src = new URL(`../../img/${n}.webp`, import.meta.url).href; return im; };
 const SPR = { l: img('stair_l'), r: img('stair_r'), jl: img('stair_jl'), jr: img('stair_jr') };
 
 export function dist(open, from) {
@@ -116,7 +117,7 @@ export default function create(stage, ctx) {
     const b = stage.getBoundingClientRect(); stage.classList.toggle('wide', b.width > b.height * 1.15);
     W = b.width; H = stage.classList.contains('wide') ? b.height : b.height - pad.offsetHeight - 20;
     C = Math.max(46, Math.min(150, Math.min(W, H) / 5));
-    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    const dpr = pixelRatio();
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; g.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   const X = (v) => W / 2 + (v - camX) * C, Y = (v) => H / 2 + (v - camY) * C;
@@ -132,8 +133,12 @@ export default function create(stage, ctx) {
   }
   function draw(ts) {
     const bx = px(), by = py(), wide = won ? Math.min(1, (ts - won) / 600) : 0;
-    g.fillStyle = '#7A6558'; g.fillRect(0, 0, W, H);
-    const x0 = Math.max(0, Math.floor(camX - W / 2 / C - 1)), x1 = Math.min(N - 1, Math.ceil(camX + W / 2 / C + 1)), y0 = Math.max(0, Math.floor(camY - H / 2 / C - 1)), y1 = Math.min(N - 1, Math.ceil(camY + H / 2 / C + 1));
+    // 불빛이 닿는 곳만 그림: 그 밖은 어차피 완전히 어두움
+    const fx = X(bx), R = C * (LIGHT + Math.sin(ts / 260) * 0.03 + wide * 14), lx = Math.max(0, fx - R), ly = Math.max(0, Y(by) - R), lw = Math.min(W, fx + R) - lx, lh = Math.min(H, Y(by) + R) - ly;
+    g.fillStyle = 'rgb(18,13,30)'; g.fillRect(0, 0, W, H);
+    g.save(); g.beginPath(); g.rect(lx, ly, lw, lh); g.clip();
+    g.fillStyle = '#7A6558'; g.fillRect(lx, ly, lw, lh);
+    const rc = R / C + 1, x0 = Math.max(0, Math.floor(Math.max(bx - rc, camX - W / 2 / C - 1))), x1 = Math.min(N - 1, Math.ceil(Math.min(bx + rc, camX + W / 2 / C + 1))), y0 = Math.max(0, Math.floor(Math.max(by - rc, camY - H / 2 / C - 1))), y1 = Math.min(N - 1, Math.ceil(Math.min(by + rc, camY + H / 2 / C + 1)));
     // 바위 결
     g.fillStyle = '#6B574C'; for (let y = y0 - 1; y <= y1; y++) for (let x = x0 - 1; x <= x1; x++) { const h = hash(x * 31 + y * 17 + 5); g.beginPath(); g.ellipse(X(x + 0.5), Y(y + 0.5), C * (0.07 + h * 0.08), C * (0.05 + h * 0.04), h * 3, 0, 7); g.fill(); }
     // 굴: 굵은 선으로 잇고 테두리 → 바닥
@@ -149,13 +154,13 @@ export default function create(stage, ctx) {
     g.fillStyle = '#fff'; g.beginPath(); g.ellipse(ex, ey + C * 0.23, C * 0.18, C * 0.06, 0, 0, 7); g.fill();
     // 곰
     const moving = to >= 0, swing = moving && Math.floor((prog + (cell % 2)) * 2) % 2, im = face < 0 ? (swing ? SPR.jl : SPR.l) : (swing ? SPR.jr : SPR.r);
-    const fx = X(bx), fy = Y(by) + C * 0.27, bh = C * 0.74, hop = moving ? Math.abs(Math.sin(prog * Math.PI * 2)) * C * 0.04 : 0;
+    const fy = Y(by) + C * 0.27, bh = C * 0.74, hop = moving ? Math.abs(Math.sin(prog * Math.PI * 2)) * C * 0.04 : 0;
     g.fillStyle = 'rgba(74,50,34,.25)'; g.beginPath(); g.ellipse(fx, fy, C * 0.2, C * 0.06, 0, 0, 7); g.fill();
     if (im.complete && im.naturalWidth) { const w = bh * im.naturalWidth / im.naturalHeight; g.drawImage(im, fx - w / 2, fy - bh + C * 0.02 - hop, w, bh); }
     // 어둠
-    const R = C * (LIGHT + Math.sin(ts / 260) * 0.03 + wide * 14), q = g.createRadialGradient(fx, Y(by), 0, fx, Y(by), R);
+    const q = g.createRadialGradient(fx, Y(by), 0, fx, Y(by), R);
     q.addColorStop(0, 'rgba(255,196,96,.10)'); q.addColorStop(0.5, 'rgba(60,34,30,.18)'); q.addColorStop(0.82, 'rgba(22,16,34,.86)'); q.addColorStop(1, 'rgb(18,13,30)');
-    g.fillStyle = q; g.fillRect(0, 0, W, H);
+    g.restore(); g.fillStyle = q; g.fillRect(lx - 3, ly - 3, lw + 6, lh + 6); // 잘린 가장자리까지 덮음
     // 어둠 속에서도 보이는 빛 (기기 크기와 상관없이 같은 거리까지만)
     const vis = (c) => { const d = Math.hypot(c % N - bx, (c / N | 0) - by); return Math.max(0, Math.min(1, (SEE - d) / 0.8)); };
     for (const c of seen) { const a = vis(c); if (!a || c === cell) continue; g.fillStyle = `rgba(255,214,120,${0.55 * a})`; const x = X(c % N), y = Y(c / N | 0) + C * 0.12; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(x + s * C * 0.06, y + s * C * 0.035, C * 0.034, C * 0.045, 0, 0, 7); g.fill(); } }
@@ -169,7 +174,7 @@ export default function create(stage, ctx) {
     const e = Math.min(1, dt * 9); camX += (px() - camX) * e; camY += (py() - camY) * e;
     draw(ts);
   }
-  const ro = new ResizeObserver(layout); ro.observe(stage); layout();
+  const ro = watchSize(stage, layout); layout();
   raf = requestAnimationFrame(loop);
   window.__cave = { m, spin, seen, dist, N, get cell() { return cell; }, get to() { return to; } };
   return {

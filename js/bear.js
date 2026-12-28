@@ -1,18 +1,21 @@
 // '망글 모험가 곰' 캐릭터 (사용자가 준 컨셉 아트 그림을 그대로 사용). (x,y) = 발 아래 중앙
 const SRC = {
-  main: 'bear.png',      // 정면 (검·도토리 가방)
-  yay: 'bear_yay.png',   // 승리 (별 지팡이)
-  sol: 'soldier.png', sol_down: 'soldier_down.png', // 포화 속으로: 군인 곰 (서 있기 · 맞고 쓰러짐)
+  main: 'bear.webp',      // 정면 (검·도토리 가방)
+  yay: 'bear_yay.webp',   // 승리 (별 지팡이)
+  sol: 'soldier.webp', sol_down: 'soldier_down.webp', // 포화 속으로: 군인 곰 (서 있기 · 맞고 쓰러짐)
   // 계단 오르기 전용 (사용자 제공 그림): 서 있기·점프 좌우, 떨어지기
-  st_r: 'stair_r.png', st_l: 'stair_l.png', jp_r: 'stair_jr.png', jp_l: 'stair_jl.png', fall: 'stair_fall.png',
+  st_r: 'stair_r.webp', st_l: 'stair_l.webp', jp_r: 'stair_jr.webp', jp_l: 'stair_jl.webp', fall: 'stair_fall.webp',
   // 점프 스프라이트 시트 (오른쪽 방향): 1 준비 · 2 도약 · 3 최고점 · 4 내려옴 · 5 착지
-  j1: 'jump1.png', j2: 'jump2.png', j3: 'jump3.png', j4: 'jump4.png', j5: 'jump5.png',
+  j1: 'jump1.webp', j2: 'jump2.webp', j3: 'jump3.webp', j4: 'jump4.webp', j5: 'jump5.webp',
 };
 const JUMP_AX = { j1: 166.7, j2: 151.3, j3: 149.1, j4: 168.4, j5: 155.9 }, JUMP_K = 259 / 195; // 시트 그림은 조금 작게 그려져 있어 머리 크기를 맞춤
 // 계단 그림 기준점: 머리 가운데 x (그림 픽셀). 모두 같은 배율로 그려서 크기가 튀지 않게 함
 const ST_AX = { st_r: 189.5, st_l: 136.1, jp_r: 179.2, jp_l: 142.5, fall: 152.1 }, ST_H = 405;
 const IMG = {};
-for (const k in SRC) { SRC[k] = new URL('../img/' + SRC[k], import.meta.url).href; const im = new Image(); im.src = SRC[k]; IMG[k] = im; }
+// 그림은 처음 쓸 때 받음 (입장 화면에서 안 쓰는 게임 그림까지 받지 않게)
+for (const k in SRC) { SRC[k] = new URL('../img/' + SRC[k], import.meta.url).href; let im = null; Object.defineProperty(IMG, k, { get() { if (!im) { im = new Image(); im.src = SRC[k]; } return im; } }); }
+/** 게임에서 쓸 그림 미리 받기 */
+export function loadBears(re) { for (const k in SRC) if (re.test(k)) IMG[k]; }
 const ok = (im) => im && im.complete && im.naturalWidth > 0;
 
 /**

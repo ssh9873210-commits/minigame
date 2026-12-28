@@ -2,11 +2,12 @@
 // - 칸 폭 9, 앞으로는 끝없이. 눈밭(쉬는 곳) → 물 몇 줄 → 눈밭 … 갈수록 빨라지고 발판이 짧아짐
 // - 물에 빠지거나 발판에 실려 화면 밖으로 나가면 마지막 눈밭에서 다시 (기록은 그대로)
 // - 금 간 얼음은 오래 서 있으면 가라앉음. 발판 위치는 시드와 시간으로만 정해져 모두 같은 코스
+import { pixelRatio, watchSize } from '../perf.js';
 import { rng } from '../rng.js';
 
 export const COLS = 9, HOP = 0.15, THIN = 1.6, SPLASH = 1.1, TOL = 0.22;
 const REFORM = 3; // 가라앉은 얼음이 다시 떠오르는 시간(초)
-const img = (n) => { const im = new Image(); im.src = new URL(`../../img/${n}.png`, import.meta.url).href; return im; };
+const img = (n) => { const im = new Image(); im.src = new URL(`../../img/${n}.webp`, import.meta.url).href; return im; };
 const SPR = { l: img('stair_l'), r: img('stair_r'), jl: img('stair_jl'), jr: img('stair_jr'), up: img('jump3'), fall: img('stair_fall') };
 
 /** 줄 목록. 눈밭: { bank } · 물: { type, w, s(간격), n, P(한 바퀴), x0, v } */
@@ -97,7 +98,7 @@ export default function create(stage, ctx) {
     stage.classList.toggle('wide', wide);
     W = b.width; H = wide ? b.height : b.height - btns.offsetHeight;
     C = Math.min(W / COLS, H / (wide ? 7.5 : 7)); ox = (W - C * COLS) / 2;
-    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    const dpr = pixelRatio();
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
@@ -201,7 +202,7 @@ export default function create(stage, ctx) {
   btns.querySelectorAll('button').forEach((b) => { b.addEventListener('pointerdown', (e) => { e.preventDefault(); press(b.dataset.d); }); b.addEventListener('click', (e) => { if (e.detail === 0) press(b.dataset.d); }); });
   cv.addEventListener('pointerdown', (e) => { e.preventDefault(); press('u'); }); // 화면을 눌러도 앞으로
   window.addEventListener('keydown', onKey);
-  const ro = new ResizeObserver(layout); ro.observe(stage); layout();
+  const ro = watchSize(stage, layout); layout();
   ctx.setProgress(`🐾 ${best}줄`);
   raf = requestAnimationFrame(loop);
   window.__pond = { rows, press, now, get row() { return row; }, get x() { return x; }, get phase() { return phase; }, get best() { return best; }, get home() { return home; }, get on() { return on; }, get standT() { return standT; } };

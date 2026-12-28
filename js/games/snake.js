@@ -1,6 +1,7 @@
 // 🐍 스네이크: 먹이를 먹으면 길어지고, 내 몸을 가로지르면 닿은 곳부터 꼬리가 모두 잘림 (죽지 않고 계속)
 // - 벽을 지나면 반대편으로 나옴. 길어질수록 조금씩 빨라짐
 // - 점수 = 시간이 끝난 순간의 길이 (같으면 먼저 그 길이가 된 사람이 앞섬). 먹이 자리는 같은 시드로 정함
+import { pixelRatio, watchSize } from '../perf.js';
 import { rng } from '../rng.js';
 
 export const GW = 20, GH = 14, START = 4;
@@ -70,7 +71,7 @@ export default function create(stage, ctx) {
     const a = stage.clientWidth, b = stage.clientHeight; rot = b > a; stage.classList.toggle('tall', rot);
     const side = $('.sn-side'), w = rot ? a - 16 : a - side.offsetWidth - 34, h = rot ? b - side.offsetHeight - 24 : b - 14, cols = rot ? GH : GW, rows = rot ? GW : GH;
     C = Math.max(8, Math.floor(Math.min((w - 8) / cols, (h - 8) / rows))); W = C * cols; H = C * rows;
-    const d = Math.min(1.5, window.devicePixelRatio || 1); cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px'; g.setTransform(d, 0, 0, d, 0, 0);
+    const d = pixelRatio(); cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px'; g.setTransform(d, 0, 0, d, 0, 0);
   }
   const X = (p) => ((rot ? p[1] : p[0]) + 0.5) * C, Y = (p) => ((rot ? p[0] : p[1]) + 0.5) * C;
   /** a→b 한 칸 이동 (벽을 지나면 양쪽에 나눠 그리도록 조각으로) */
@@ -114,7 +115,7 @@ export default function create(stage, ctx) {
     if (active) { if (wait > 0) wait -= dt; else { q += dt * speed(s.body.length); while (q >= 1) { q -= 1; advance(); } } }
     shake = Math.max(0, shake - dt); chunks = chunks.filter((c) => (c.t += dt) < 0.7); pops = pops.filter((c) => (c.t += dt) < 0.9); draw(ts);
   }
-  const ro = new ResizeObserver(layout); ro.observe(stage); info(); layout(); q = 1; raf = requestAnimationFrame(loop);
+  const ro = watchSize(stage, layout); info(); layout(); q = 1; raf = requestAnimationFrame(loop);
   const result = () => ({ score: s.body.length, cleared: false, at: sv.at });
   window.__snk = { s, sv, turn, get rot() { return rot; }, flip };
   return {
