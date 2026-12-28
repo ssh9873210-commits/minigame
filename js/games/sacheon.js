@@ -1,10 +1,15 @@
 // 🀄 사천성: 같은 그림 2개를 꺾이는 곳 2번 안의 길로 이으면 사라짐. 3라운드를 먼저 끝내는 순서로 순위
+// - 판마다 모양과 층이 다름: 1층 하트 → 2층 트리 → 3층 눈꽃. 위 타일을 없애야 아래 타일이 나타나고, 다 없어져야 길이 뚫림
 // - 판은 끝까지 풀 수 있게 만듦. 하다가 이을 짝이 없어지면 남은 타일을 저절로 섞음
-// - 판은 모두 같고, 그림 종류와 좌우·위아래 방향은 학생마다 다름 (옆 화면을 보고 따라 할 수 없게)
-// - 세로로 긴 화면에서는 판을 눕혀서 타일을 크게 보여 줌
+// - 판은 모두 같고, 그림 종류와 좌우는 학생마다 다름 (옆 화면을 보고 따라 할 수 없게)
 import { rng, shuffle } from '../rng.js';
 
-export const ROUNDS = [[6, 4], [8, 4], [8, 6]]; // 라운드마다 가로 × 세로 (같은 그림은 4장씩)
+// 숫자 = 쌓인 층수, 점 = 빈 곳. 타일 수는 4의 배수 (같은 그림은 4장씩)
+export const MAPS = [
+  ['11..11', '111111', '.1111.', '..11..'], // 하트 16장
+  ['...1...', '..121..', '.11211.', '..121..', '.12221.', '...1...'], // 트리 24장
+  ['1..11..1', '.1.22.1.', '.123321.', '.1.22.1.', '1..11..1'], // 눈꽃 32장
+].map((m) => ({ C: m[0].length, R: m.length, h: [...m.join('')].map((c) => +c || 0) }));
 export const NEXT = 900, MIX = 1000; // 라운드 사이 · 섞을 때 쉬는 시간(ms)
 
 /** a 에서 b 까지 2번 안에 꺾이는 가장 짧은 길 (칸 좌표 목록) 또는 null. 판 바깥 한 줄도 지날 수 있음 */
@@ -24,22 +29,28 @@ export function anyMove(g, C, R) {
   for (let a = 0; a < g.length; a++) if (g[a] >= 0) for (let b = a + 1; b < g.length; b++) if (g[b] === g[a] && link(g, C, R, a, b)) return [a, b];
   return null;
 }
-/** cells 자리에 kinds(한 짝에 하나씩)를 놓음: 이을 수 있는 두 칸을 차례로 비워 가며 정해서 끝까지 풀 수 있음 */
-export function fill(r, C, R, cells, kinds) {
-  for (;;) {
-    const g = Array(C * R).fill(-1), out = g.slice(); let left = shuffle(r, cells.slice()); for (const c of left) g[c] = 0;
-    const ks = shuffle(r, kinds.slice());
-    while (left.length) {
-      let hit = null;
-      for (let i = 0; i < left.length && !hit; i++) for (let j = i + 1; j < left.length; j++) if (link(g, C, R, left[i], left[j])) { hit = [left[i], left[j]]; break; }
+export const tops = (st) => st.map((q) => (q.length ? q[q.length - 1] : -1)); // 칸마다 맨 위 타일
+/** 층수 h 대로 kinds(한 짝에 하나씩)를 쌓음: 이을 수 있는 맨 위 두 장을 차례로 비워 가며 정해서 끝까지 풀 수 있음. 못 만들면 null */
+export function fill(r, C, R, h, kinds, tries = 400) {
+  for (let z = 0; z < tries; z++) {
+    const n = h.slice(), out = h.map(() => []), ks = shuffle(r, kinds.slice());
+    while (ks.length) {
+      const g = n.map((v) => (v ? 0 : -1)), w = n.map((v) => v * 0.45 + r()), on = [...n.keys()].filter((i) => n[i]).sort((a, b) => w[b] - w[a]); let hit = null; // 높은 곳부터 비워야 한 자리에만 쌓여 남지 않음
+      for (let i = 0; i < on.length && !hit; i++) for (let j = i + 1; j < on.length; j++) if (link(g, C, R, on[i], on[j])) { hit = [on[i], on[j]]; break; }
       if (!hit) break;
-      const k = ks.pop(); for (const c of hit) { g[c] = -1; out[c] = k; } left = shuffle(r, left.filter((c) => c !== hit[0] && c !== hit[1]));
+      const k = ks.pop(); for (const c of hit) { n[c]--; out[c].unshift(k); }
     }
-    if (!left.length) return out;
+    if (!ks.length) return out;
   }
+  return null;
 }
 export function board(seed, round) {
-  const [C, R] = ROUNDS[round], n = C * R; return fill(rng((seed ^ Math.imul(round + 1, 0x9E3779B1)) >>> 0), C, R, [...Array(n).keys()], [...Array(n / 2).keys()].map((i) => i >> 1));
+  const { C, R, h } = MAPS[round], n = h.reduce((a, b) => a + b, 0); return fill(rng((seed ^ Math.imul(round + 1, 0x9E3779B1)) >>> 0), C, R, h, [...Array(n / 2).keys()].map((i) => i >> 1), 1e6);
+}
+/** 남은 타일 섞기. 한 자리에만 높이 쌓여 풀 수 없으면 판에 납작하게 다시 폄 */
+export function remix(r, round, st) {
+  const { C, R, h } = MAPS[round], ks = st.flat().sort((a, b) => a - b).filter((_, i) => i % 2 === 0), same = fill(r, C, R, st.map((q) => q.length), ks, 40); if (same) return same;
+  for (;;) { const flat = h.map(() => 0); let n = ks.length * 2; for (let l = 0; n; l++) for (const c of shuffle(r, [...h.keys()])) if (n && h[c] > l) { flat[c]++; n--; } const o = fill(r, C, R, flat, ks, 40); if (o) return o; }
 }
 
 const S = (b) => `<g stroke="#4A3222" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${b}</g>`;
@@ -59,54 +70,60 @@ export const PICS = [
 ];
 
 export default function create(stage, ctx) {
-  const KEY = ctx.storeKey ? ctx.storeKey + '_sac' : null, N = ROUNDS.length;
+  const KEY = ctx.storeKey ? ctx.storeKey + '_sac2' : null, N = MAPS.length;
   let sv = null; try { sv = JSON.parse((KEY && localStorage.getItem(KEY)) || 'null'); } catch {}
   if (!sv) sv = { round: 0, g: null, mixes: 0, me: Math.floor(Math.random() * 1e9) };
   const save = () => { try { KEY && localStorage.setItem(KEY, JSON.stringify(sv)); } catch {} };
-  const mr = rng(sv.me), art = shuffle(mr, [...PICS.keys()]), fx = mr() < 0.5, fy = mr() < 0.5;
+  const mr = rng(sv.me), art = shuffle(mr, [...PICS.keys()]), fx = mr() < 0.5, UP = 0.16; // UP: 한 층 높이(칸 단위)
 
   stage.classList.add('g-sac');
   stage.innerHTML = '<div class="sc-head"><span class="sc-round"></span><span class="sc-left"></span></div><div class="sc-area"><div class="sc-board"></div><div class="sc-msg" hidden></div></div>';
   const $ = (x) => stage.querySelector(x), area = $('.sc-area'), bd = $('.sc-board'), msg = $('.sc-msg');
-  let active = false, dead = false, busy = false, sel = -1, C = 0, R = 0, turn = false, s = 40, tiles = [], timers = [];
+  let active = false, dead = false, busy = false, sel = -1, C = 0, R = 0, s = 40, tiles = [], timers = [];
   const later = (f, ms) => timers.push(setTimeout(() => { if (!dead) f(); }, ms));
-  const left = () => sv.g.reduce((n, k) => n + (k >= 0), 0);
+  const left = () => sv.g.reduce((n, q) => n + q.length, 0);
   const result = () => ({ score: sv.round, cleared: sv.round >= N });
   function head() { const r = Math.min(N, sv.round + 1); $('.sc-round').textContent = `${r} / ${N} 라운드`; $('.sc-left').textContent = sv.g ? `남은 짝 ${left() / 2}` : ''; ctx.setProgress(`🀄 ${sv.round} / ${N}`); }
 
   /** 칸 좌표 → 화면 좌표(칸 단위, 가운데). 판 바깥 길은 가장자리에 바짝 붙임 */
   function at(x, y) {
-    const e = (v, n) => v < 0 ? -0.22 : v >= n ? n + 0.22 : v + 0.5; let X = e(fx ? C - 1 - x : x, C), Y = e(fy ? R - 1 - y : y, R);
-    return turn ? [Y, X] : [X, Y];
+    const e = (v, n) => v < 0 ? -0.22 : v >= n ? n + 0.22 : v + 0.5; return [e(fx ? C - 1 - x : x, C), e(y, R)];
   }
+  const put = (el, i, l) => { const [X, Y] = at(i % C, Math.floor(i / C)); el.style.left = (X - 0.5) * s + 'px'; el.style.top = (Y - 0.5 - l * UP) * s + 'px'; };
   function layout() {
     if (!C) return; const W = area.clientWidth, H = area.clientHeight; if (!W || !H) return; const M = 0.8;
-    const a = Math.min(W / (C + M), H / (R + M)), b = Math.min(W / (R + M), H / (C + M)); turn = b > a; s = Math.floor(Math.min(96, Math.max(a, b)));
-    bd.style.width = s * (turn ? R : C) + 'px'; bd.style.height = s * (turn ? C : R) + 'px'; bd.style.setProperty('--s', s + 'px');
-    tiles.forEach((t, i) => { if (t) { const [X, Y] = at(i % C, Math.floor(i / C)); t.style.left = (X - 0.5) * s + 'px'; t.style.top = (Y - 0.5) * s + 'px'; } });
+    s = Math.floor(Math.min(96, W / (C + M), H / (R + M + UP * 2)));
+    bd.style.width = s * C + 'px'; bd.style.height = s * R + 'px'; bd.style.setProperty('--s', s + 'px');
+    for (const d of bd.querySelectorAll('.sc-spot')) put(d, +d.dataset.i, 0);
+    tiles.forEach((q, i) => q.forEach((t, l) => put(t, i, l)));
   }
   function show(pop) {
-    [C, R] = ROUNDS[sv.round]; if (!sv.g) { sv.g = board(ctx.seed, sv.round); save(); }
-    sel = -1; bd.innerHTML = ''; tiles = sv.g.map((k, i) => {
-      if (k < 0) return null; const b = document.createElement('button'); b.type = 'button'; b.className = 'sc-tile' + (pop ? ' in' : ''); b.dataset.i = i; b.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">${PICS[art[k]]}</svg>`; bd.appendChild(b); return b;
-    });
-    layout(); head();
+    const m = MAPS[sv.round]; C = m.C; R = m.R; if (!sv.g) { sv.g = board(ctx.seed, sv.round); save(); }
+    sel = -1; bd.innerHTML = m.h.map((h, i) => (h ? `<i class="sc-spot" data-i="${i}"></i>` : '')).join('');
+    tiles = sv.g.map((q, i) => q.map((k, l) => {
+      const b = document.createElement('button'), y = Math.floor(i / C); b.type = 'button'; b.className = `sc-tile f${l}` + (pop ? ' in' : ''); b.dataset.i = i; b.style.zIndex = y * 4 + l + 1; if (pop) b.style.animationDelay = (l * 0.12 + (y + i % C) * 0.018).toFixed(3) + 's';
+      b.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">${PICS[art[k]]}</svg>`; bd.appendChild(b); return b;
+    }));
+    tiles.forEach(cover); layout(); head();
   }
+  /** 맨 위 타일만 누를 수 있고, 아래 타일은 그림을 가림 */
+  function cover(q) { q.forEach((t, l) => { const under = l < q.length - 1; t.classList.toggle('under', under); t.tabIndex = under ? -1 : 0; }); }
   function say(t, ms) { msg.textContent = t; msg.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => { msg.hidden = true; }, ms); }
   function line(p) {
     const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('class', 'sc-line'); const q = p.map(([x, y]) => at(x, y).map((n) => (n * s).toFixed(1)).join(',')).join(' ');
     v.innerHTML = `<polyline points="${q}" class="o"/><polyline points="${q}"/>`; bd.appendChild(v); later(() => v.remove(), 330);
   }
-  function mark(i, on) { tiles[i] && tiles[i].classList.toggle('sel', on); }
+  const top = (i) => tiles[i][tiles[i].length - 1], kind = (i) => sv.g[i][sv.g[i].length - 1];
+  function mark(i, on) { top(i) && top(i).classList.toggle('sel', on); }
   function pick(i) {
-    if (!active || busy || sv.g[i] < 0) return;
+    if (!active || busy || !sv.g[i].length) return;
     if (sel === i) { mark(i, false); sel = -1; ctx.sfx.tap(); return; }
-    if (sel < 0 || sv.g[sel] !== sv.g[i]) { if (sel >= 0) mark(sel, false); sel = i; mark(i, true); ctx.sfx.tap(); return; }
-    const p = link(sv.g, C, R, sel, i);
+    if (sel < 0 || kind(sel) !== kind(i)) { if (sel >= 0) mark(sel, false); sel = i; mark(i, true); ctx.sfx.tap(); return; }
+    const p = link(tops(sv.g), C, R, sel, i);
     if (!p) { // 같은 그림이지만 길이 막힘
-      const a = tiles[sel], b = tiles[i]; mark(sel, false); sel = -1; for (const t of [a, b]) { t.classList.remove('no'); void t.offsetWidth; t.classList.add('no'); } ctx.sfx.bad(); say('길이 막혔어요!', 700); return;
+      const a = top(sel), b = top(i); mark(sel, false); sel = -1; for (const t of [a, b]) { t.classList.remove('no'); void t.offsetWidth; t.classList.add('no'); } ctx.sfx.bad(); say('길이 막혔어요!', 700); return;
     }
-    line(p); for (const k of [sel, i]) { const t = tiles[k]; tiles[k] = null; sv.g[k] = -1; t.classList.remove('sel', 'in'); t.classList.add('out'); later(() => t.remove(), 300); }
+    line(p); for (const k of [sel, i]) { const t = tiles[k].pop(); sv.g[k].pop(); if (top(k)) { cover(tiles[k]); top(k).classList.remove('in'); top(k).classList.add('open'); } t.classList.remove('sel', 'in'); t.classList.add('out'); later(() => t.remove(), 300); }
     sel = -1; ctx.sfx.pop(); check();
   }
   function check() {
@@ -115,9 +132,8 @@ export default function create(stage, ctx) {
       if (sv.round >= N) { ctx.setProgress(`🀄 ${N} / ${N}`); $('.sc-left').textContent = ''; active = false; ctx.finish(result()); return; }
       head(); say(`${sv.round}라운드 성공! 🎉`, NEXT); later(() => { busy = false; show(true); }, NEXT); return;
     }
-    if (!anyMove(sv.g, C, R)) {
-      const cells = [], ks = []; sv.g.forEach((k, i) => { if (k >= 0) { cells.push(i); ks.push(k); } }); ks.sort((a, b) => a - b);
-      sv.mixes++; sv.g = fill(rng((ctx.seed ^ Math.imul(sv.mixes * 31 + sv.round, 0x85EBCA6B)) >>> 0), C, R, cells, ks.filter((_, i) => i % 2 === 0));
+    if (!anyMove(tops(sv.g), C, R)) {
+      sv.mixes++; sv.g = remix(rng((ctx.seed ^ Math.imul(sv.mixes * 31 + sv.round, 0x85EBCA6B)) >>> 0), sv.round, sv.g);
       busy = true; say('이을 짝이 없어서 섞었어요! 🔀', MIX + 300); later(() => { busy = false; show(true); }, MIX);
     }
     save(); head();
@@ -125,7 +141,7 @@ export default function create(stage, ctx) {
   bd.addEventListener('pointerdown', (e) => { const t = e.target.closest('.sc-tile'); if (t && !(e.button > 0)) { e.preventDefault(); pick(Number(t.dataset.i)); } });
   bd.addEventListener('click', (e) => { const t = e.target.closest('.sc-tile'); if (t && e.detail === 0) pick(Number(t.dataset.i)); }); // 키보드(Tab·Enter)
   const ro = new ResizeObserver(layout); ro.observe(area); head();
-  window.__sac = { sv, pick, move: () => anyMove(sv.g, C, R), get ready() { return active && !busy; }, get size() { return [s, turn]; } };
+  window.__sac = { sv, pick, move: () => anyMove(tops(sv.g), C, R), get ready() { return active && !busy; }, get size() { return [s]; } };
   return {
     start() { active = true; if (sv.round >= N) { ctx.finish(result()); return; } show(true); if (left()) check(); },
     snapshot: result,
