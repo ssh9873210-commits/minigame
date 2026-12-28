@@ -67,6 +67,7 @@ input.big:focus { border-color: var(--green-l); }
 .rules li + li { margin-top: .8em; }
 .rules .ln { display: block; text-wrap: balance; }
 .rules li::marker { content: '🎄 '; }
+.rules li.goal::marker { content: '⏱️ '; } .rules li.goal { color: #B5472F; } /* 마지막 줄: 시간 · 순위 */
 /* 설명 맨 위 그림 (예: 나쁜곰 잡기의 나쁜곰 · 망글곰) */
 .rules li.rart { list-style: none; display: flex; justify-content: center; gap: 14px; margin: 0 0 .9em -1.4em; }
 .rules li.rart::marker { content: ''; }

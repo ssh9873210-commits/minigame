@@ -47,7 +47,6 @@
     <div class="card" style="width:min(680px,94vw)">
       <h2 class="game-title" id="pvTitle" style="font-size:clamp(24px,4.4vw,40px)"></h2>
       <ul class="rules" id="pvRules"></ul>
-      <div class="pv-meta" id="pvMeta"></div>
     </div>
     <div class="row" style="margin-top:22px;flex-wrap:wrap;justify-content:center">
       <button class="btn ghost" id="pvBack">← 목록</button>
@@ -86,7 +85,6 @@ import { fmtTime } from './js/scoring.js';
     cur = i; const g = gameDef(i, $('fast').checked, sv);
     $('pvTitle').innerHTML = `<span class="nw">${g.emoji} ${g.title}</span>`;
     $('pvRules').innerHTML = rulesListHTML(g) + (g.fast ? '<li>⚡ 빠른 테스트: 관찰 10초 · 찾기 30초</li>' : '');
-    $('pvMeta').textContent = g.limText ? g.limText : g.id === 'memory' ? `관찰 ${fmtTime(g.observeMs).slice(0, -3)} → 5초 → 찾기 ${fmtTime(g.findMs).slice(0, -3)}` : `제한 시간 ${fmtTime(g.limitMs).slice(0, -3)}${g.endAfter ? ' · 15명 성공 시 종료' : ''}`;
     $('hub').classList.remove('on'); $('pvIntro').classList.add('on'); window.scrollTo(0, 0);
   }
   $('pvBack').onclick = () => { $('pvIntro').classList.remove('on'); $('hub').classList.add('on'); };
