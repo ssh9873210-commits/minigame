@@ -35,6 +35,9 @@ const CAVE_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><path
 // 거짓말쟁이 곰: 수상한 곰과 말풍선
 const LIAR_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><defs><clipPath id="lrc"><circle cx="25" cy="39" r="21"/></clipPath></defs><circle cx="25" cy="39" r="22" fill="#fff"/><image href="img/who/w20.webp" x="-1" y="15" width="64" height="50" preserveAspectRatio="xMinYMid meet" clip-path="url(#lrc)"/><circle cx="25" cy="39" r="22" fill="none" stroke="#4A3222" stroke-width="3"/><path d="M35 4h20a6 6 0 0 1 6 6v9a6 6 0 0 1-6 6H45l-8 7 1-7h-3a6 6 0 0 1-6-6v-9a6 6 0 0 1 6-6z" fill="#C2493E" stroke="#4A3222" stroke-width="3" stroke-linejoin="round"/><path d="M41 10l8 9M49 10l-8 9" stroke="#FFF6DF" stroke-width="3.5" stroke-linecap="round"/></svg>';
 
+// 니편내편: 곰과 다람쥐, 양쪽 화살표
+const SIDE_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><image href="img/side/c0.webp" x="1" y="1" width="31" height="42" preserveAspectRatio="xMidYMax meet"/><image href="img/side/c2.webp" x="31" y="5" width="33" height="38" preserveAspectRatio="xMidYMax meet"/><g stroke="#4A3222" stroke-width="2.6" stroke-linejoin="round"><path d="M3 54l11-8v5h14v6H14v5z" fill="#A9C77E"/><path d="M61 54l-11-8v5H36v6h14v5z" fill="#F6B25F"/></g></svg>';
+
 // 펭귄 얼음판
 const PENG_ICON = '<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 32l26 12v8L32 63 6 52v-8z" fill="#8FC3DD" stroke="#4A3222" stroke-width="3" stroke-linejoin="round"/><path d="M32 32l26 12-26 12L6 44z" fill="#EAF6FC" stroke="#4A3222" stroke-width="3" stroke-linejoin="round"/><g transform="translate(32 26) scale(.78)"><ellipse cx="0" cy="27" rx="17" ry="4" fill="rgba(74,50,34,.22)"/><g stroke="#4A3222" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">  <path d="M-9 25q-6 4-8 0 1-4 7-4zM9 25q6 4 8 0-1-4-7-4z" fill="#F2A33C"/><path d="M-15 2q-8 6-7 14 6 0 9-7zM15 2q8 6 7 14-6 0-9-7z" fill="#4F6B8C"/>  <path d="M0-26c13 0 17 10 17 25 0 17-5 25-17 25s-17-8-17-25c0-15 4-25 17-25z" fill="#5E7FA6"/><path d="M0-10c4-6 12-5 12 3 0 4-1 6-1 11 0 11-4 17-11 17S-11 15-11 4c0-5-1-7-1-11 0-8 8-9 12-3z" fill="#FFFDF6" stroke-width="1.6"/>  <path d="M-4-4h8L0 1z" fill="#F2A33C" stroke-width="1.8"/><path d="M-13 6q13 7 26 0v5q-13 7-26 0z" fill="#D9584F"/><path d="M6 11l1 10h6l-2-12z" fill="#D9584F"/></g>  <circle cx="-6" cy="-7" r="2" fill="#4A3222"/><circle cx="6" cy="-7" r="2" fill="#4A3222"/><circle cx="-9" cy="-2" r="2.4" fill="#F5A9A0"/><circle cx="9" cy="-2" r="2.4" fill="#F5A9A0"/><path d="M-1-26q-3-6 2-8M1-26q3-4 6-4" fill="none" stroke="#4A3222" stroke-width="2.4" stroke-linecap="round"/></g></svg>';
 
@@ -115,6 +118,8 @@ export const GAMES = [
   { id: 'tower', title: '탑 쌓기', emoji: '🏗️', gone: true, limitMs: 60000, rank: 'scoreTime', rules: [] },
   { id: 'bubble', title: '버블 슈터', emoji: '🫧', limitMs: 100000, rank: 'scoreTime',
     rules: ['화면을 누른 채 방향을 정하고, 손을 떼면 발사!\n날아갈 길을 알려 주는 점선은 처음 6번만 나와요.', '벽에 튕겨서 쏠 수도 있어요.', '같은 색 3개 이상이 붙으면 터져요.\n터지면 1점, 매달려 있다 떨어지면 2점!', '4번 못 터뜨리면 위에서 새 줄이 내려와요.\n선을 넘으면 15점을 잃고 2초 쉬어요!'] },
+  { id: 'side', title: '니편내편', emoji: SIDE_ICON, limitMs: 90000, rank: 'scoreTime',
+    rules: ['줄 맨 앞에 선 동물을 제 편으로 보내요!\n왼쪽·오른쪽 버튼(방향키)이나 화면 양쪽을 눌러요.', '옳게 보내면 1점, 틀리면 1점을 잃고\n0.4초 쉬어요.', '40초까지는 왼쪽 1마리, 오른쪽 1마리!\n그 뒤로는 2마리씩으로 늘어나요.', '제한 시간은 1분 30초예요.\n점수가 높을수록, 같으면 먼저 낸 사람이 앞서요!'] },
 ];
 
 // 괄호 속 짧은 말은 한 줄에 붙여 보여주기 (줄바꿈 방지 공백). 규칙 속 \n = 줄바꿈

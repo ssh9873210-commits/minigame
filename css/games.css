@@ -847,3 +847,6 @@
 
 /* 버블 슈터 */
 .g-bub { overflow: hidden; background: #6E9A72; cursor: crosshair; user-select: none; -webkit-user-select: none; touch-action: none; } .g-bub canvas { position: absolute; left: 0; top: 0; display: block; }
+
+/* 니편내편 */
+.g-side { overflow: hidden; background: #FBFCFB; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; } .g-side canvas { position: absolute; left: 0; top: 0; display: block; }
