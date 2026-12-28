@@ -158,8 +158,44 @@ function renderLobby() {
     }
     go({ phase: 'intro', game: i, sv: 0 });
   }));
+  const n = fresh().length; $('rndGame').innerHTML = `🎲 랜덤 게임 <small>${n ? `남은 ${n}개` : '모두 했어요'}</small>`;
   renderPlayers(false);
   show('lobby');
+}
+/** 이 방에서 아직 안 한 게임 번호들 (끝까지 한 게임만 '한 것'으로 침) */
+const fresh = () => GAMES.flatMap((g, i) => (g.gone || (state.done || []).includes(i) ? [] : [i]));
+/** 🎲 랜덤 게임: 안 한 게임 중 하나를 뽑아 보여 주고, 선생님이 정하면 설명 화면으로 */
+let drawing = false;
+$('rndGame').onclick = async () => {
+  if (drawing || going || state.phase !== 'lobby') return; drawing = true;
+  try {
+    let pool = fresh();
+    if (!pool.length) { if (!(await ask('모든 게임을 다 했어요! 🎉', '한 게임까지 모두 넣고 다시 뽑을까요?', { ok: '🎲 다시 뽑기', icon: '🎲' }))) return; pool = GAMES.flatMap((g, i) => (g.gone ? [] : [i])); }
+    const i = await drawGame(pool); if (i < 0) return;
+    const kinds = { spot: SPOTS.length, cube: CUBE_TYPES.length }[GAMES[i].id] || 1; // 그림·모형 유형이 있는 게임은 유형도 랜덤
+    await go({ phase: 'intro', game: i, sv: Math.floor(Math.random() * kinds) });
+  } finally { drawing = false; }
+};
+function drawGame(pool) {
+  return new Promise((done) => {
+    const m = document.createElement('div'); m.className = 'modal gdlg rnd';
+    m.innerHTML = '<div class="card" role="dialog" aria-modal="true"><div class="gd-t">오늘의 게임은…</div><div class="rnd-box"></div><div class="row"><button class="btn gd-no">취소</button><button class="btn gold rnd-re">🎲 다시 뽑기</button><button class="btn green gd-ok">이 게임 하기 ▶</button></div></div>';
+    const box = m.querySelector('.rnd-box'), re = m.querySelector('.rnd-re'), ok = m.querySelector('.gd-ok'); let pick = -1, t = 0;
+    const face = (i) => { box.innerHTML = `<span class="e">${GAMES[i].emoji}</span><b>${GAMES[i].title}</b>`; };
+    const any = (not) => { const l = pool.length > 1 ? pool.filter((x) => x !== not) : pool; return l[Math.floor(Math.random() * l.length)]; };
+    function spin() {
+      const goal = any(pick); let n = 0, cur = pick; pick = -1; ok.disabled = re.disabled = true; box.classList.remove('hit');
+      const steps = pool.length > 1 ? 20 : 0;
+      (function next() {
+        if (n >= steps) { pick = goal; face(goal); box.classList.add('hit'); sfx.win(); confetti(60); ok.disabled = false; re.disabled = pool.length < 2; ok.focus(); return; }
+        cur = any(cur); face(cur); sfx.tap(); n++; t = setTimeout(next, 45 + (n / steps) ** 3 * 260); // 점점 느려짐
+      })();
+    }
+    const close = (v) => { clearTimeout(t); removeEventListener('keydown', onKey, true); m.classList.add('out'); setTimeout(() => m.remove(), 160); done(v); };
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(-1); } };
+    m.querySelector('.gd-no').onclick = () => close(-1); re.onclick = spin; ok.onclick = () => { if (pick >= 0) close(pick); };
+    addEventListener('keydown', onKey, true); document.body.appendChild(m); spin();
+  });
 }
 function renderPlayers(animLast) {
   $('hCount').textContent = players.length;
