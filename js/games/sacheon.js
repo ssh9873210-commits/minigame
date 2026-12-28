@@ -1,5 +1,5 @@
 // 🀄 사천성: 같은 그림 2개를 꺾이는 곳 2번 안의 길로 이으면 사라짐. 3라운드를 먼저 끝내는 순서로 순위
-// - 판마다 모양과 층이 다름: 1층 하트 → 2층 트리 → 3층 눈꽃. 위 타일을 없애야 아래 타일이 나타나고, 다 없어져야 길이 뚫림
+// - 판마다 모양과 층이 다름: 1층 하트 → 2층 트리 → 3층 눈꽃. 위 타일을 없애야 아래 타일이 나타나고, 길은 자기 층보다 낮은 곳으로 지나감 (2층 길은 1층 타일 위로)
 // - 같은 그림이라도 같은 층에 있는 타일끼리만 이을 수 있음
 // - 판은 끝까지 풀 수 있게 만듦. 하다가 이을 짝이 없어지면 남은 타일을 저절로 섞음
 // - 판은 모두 같고, 그림 종류와 좌우는 학생마다 다름 (옆 화면을 보고 따라 할 수 없게)
@@ -14,11 +14,11 @@ export const MAPS = [
 ].map((m) => ({ C: m[0].length, R: m.length, h: [...m.join('')].map((c) => +c || 0) }));
 export const NEXT = 900, MIX = 1000; // 라운드 사이 · 섞을 때 쉬는 시간(ms)
 
-/** a 에서 b 까지 2번 안에 꺾이는 가장 짧은 길 (칸 좌표 목록) 또는 null. 판 바깥 한 줄도 지날 수 있음 */
-export function link(g, C, R, a, b) {
-  if (a === b) return null;
+/** 층수 h 의 판에서 같은 층인 a → b 까지 2번 안에 꺾이는 가장 짧은 길 (칸 좌표 목록) 또는 null. 판 바깥 한 줄도 지날 수 있음 */
+export function link(h, C, R, a, b) {
+  const l = h[a]; if (a === b || !l || h[b] !== l) return null;
   const ax = a % C, ay = Math.floor(a / C), bx = b % C, by = Math.floor(b / C);
-  const free = (x, y) => x < 0 || y < 0 || x >= C || y >= R || g[y * C + x] < 0 || (x === ax && y === ay) || (x === bx && y === by);
+  const free = (x, y) => x < 0 || y < 0 || x >= C || y >= R || h[y * C + x] < l || (x === ax && y === ay) || (x === bx && y === by);
   const row = (y, p, q) => { for (let x = Math.min(p, q); x <= Math.max(p, q); x++) if (!free(x, y)) return false; return true; };
   const col = (x, p, q) => { for (let y = Math.min(p, q); y <= Math.max(p, q); y++) if (!free(x, y)) return false; return true; };
   let best = null, len = 1e9;
@@ -26,9 +26,17 @@ export function link(g, C, R, a, b) {
   for (let y = -1; y <= R; y++) { const n = Math.abs(y - ay) + Math.abs(y - by) + Math.abs(ax - bx); if (n < len && col(ax, ay, y) && row(y, ax, bx) && col(bx, y, by)) { len = n; best = [[ax, ay], [ax, y], [bx, y], [bx, by]]; } }
   return best && best.filter((p, i) => !i || p[0] !== best[i - 1][0] || p[1] !== best[i - 1][1]);
 }
+/** 몇 번을 꺾든 이어지는 길이 있는가 (안내 문구용) */
+export function reach(h, C, R, a, b) {
+  const W = C + 2, l = h[a], id = (i) => (Math.floor(i / C) + 1) * W + (i % C) + 1, end = id(b), seen = new Set([id(a)]), q = [id(a)];
+  while (q.length) { const c = q.pop(), x = c % W, y = Math.floor(c / W); for (const [X, Y] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) { const k = Y * W + X; if (k === end) return true; if (X < 0 || Y < 0 || X >= W || Y >= R + 2 || seen.has(k)) continue; if (X > 0 && Y > 0 && X <= C && Y <= R && h[(Y - 1) * C + X - 1] >= l) continue; seen.add(k); q.push(k); } }
+  return false;
+}
+export const highs = (st) => st.map((q) => q.length);
 /** 지금 이을 수 있는 짝 하나 */
-export function anyMove(g, C, R) {
-  for (let a = 0; a < g.length; a++) if (g[a] >= 0) for (let b = a + 1; b < g.length; b++) if (g[b] === g[a] && link(g, C, R, a, b)) return [a, b];
+export function anyMove(st, C, R) {
+  const g = tops(st), h = highs(st);
+  for (let a = 0; a < g.length; a++) if (g[a] >= 0) for (let b = a + 1; b < g.length; b++) if (g[b] === g[a] && link(h, C, R, a, b)) return [a, b];
   return null;
 }
 export const tops = (st) => st.map((q) => (q.length ? q[q.length - 1] * 4 + q.length : -1)); // 칸마다 맨 위 타일: 그림 × 4 + 층 (그림과 층이 모두 같아야 같은 수)
@@ -37,8 +45,8 @@ export function fill(r, C, R, h, kinds, tries = 400) {
   for (let z = 0; z < tries; z++) {
     const n = h.slice(), out = h.map(() => []), ks = shuffle(r, kinds.slice());
     while (ks.length) {
-      const g = n.map((v) => (v ? 0 : -1)), w = n.map((v) => v * 0.45 + r()), on = [...n.keys()].filter((i) => n[i]).sort((a, b) => w[b] - w[a]); let hit = null; // 높은 곳부터 비워야 한 자리에만 쌓여 남지 않음
-      for (let i = 0; i < on.length && !hit; i++) for (let j = i + 1; j < on.length; j++) if (n[on[i]] === n[on[j]] && link(g, C, R, on[i], on[j])) { hit = [on[i], on[j]]; break; }
+      const w = n.map((v) => v * 0.45 + r()), on = [...n.keys()].filter((i) => n[i]).sort((a, b) => w[b] - w[a]); let hit = null; // 높은 곳부터 비워야 한 자리에만 쌓여 남지 않음
+      for (let i = 0; i < on.length && !hit; i++) for (let j = i + 1; j < on.length; j++) if (link(n, C, R, on[i], on[j])) { hit = [on[i], on[j]]; break; }
       if (!hit) break;
       const k = ks.pop(); for (const c of hit) { n[c]--; out[c].unshift(k); }
     }
@@ -51,7 +59,7 @@ export function board(seed, round) {
 }
 /** 남은 타일 섞기. 한 자리에만 높이 쌓여 풀 수 없으면 판에 납작하게 다시 폄 */
 export function remix(r, round, st) {
-  const { C, R, h } = MAPS[round], ks = st.flat().sort((a, b) => a - b).filter((_, i) => i % 2 === 0), same = fill(r, C, R, st.map((q) => q.length), ks, 40); if (same) return same;
+  const { C, R, h } = MAPS[round], ks = st.flat().sort((a, b) => a - b).filter((_, i) => i % 2 === 0), same = fill(r, C, R, highs(st), ks, 40); if (same) return same;
   for (;;) { const flat = h.map(() => 0); let n = ks.length * 2; for (let l = 0; n; l++) for (const c of shuffle(r, [...h.keys()])) if (n && h[c] > l) { flat[c]++; n--; } const o = fill(r, C, R, flat, ks, 40); if (o) return o; }
 }
 
@@ -120,9 +128,20 @@ export default function create(stage, ctx) {
   /** 맨 위 타일만 누를 수 있고, 아래 타일은 그림을 가림 */
   function cover(q) { q.forEach((t, l) => { const under = l < q.length - 1; t.classList.toggle('under', under); t.tabIndex = under ? -1 : 0; }); }
   function say(t, ms) { msg.textContent = t; msg.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => { msg.hidden = true; }, ms); }
+  /** 이어진 길: 첫 타일에서 둘째 타일까지 부드럽게 그려지고 옅어짐 (모서리는 둥글게) */
   function line(p, l) {
-    const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('class', 'sc-line'); const q = p.map(([x, y]) => { const [X, Y] = at(x, y); return `${(X * s).toFixed(1)},${((Y * A - UP / 2 - l * UP) * s).toFixed(1)}`; }).join(' ');
-    v.innerHTML = `<polyline points="${q}" class="o"/><polyline points="${q}"/>`; bd.appendChild(v); later(() => v.remove(), 330);
+    const q = p.map(([x, y]) => { const [X, Y] = at(x, y); return [X * s, (Y * A - UP / 2 - l * UP) * s]; }); let d = 'M' + q[0].map((n) => n.toFixed(1)), len = 0;
+    for (let i = 1; i < q.length; i++) {
+      const [a, b, c] = [q[i - 1], q[i], q[i + 1]], n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; len += n; if (!c) { d += 'L' + b.map((v) => v.toFixed(1)); break; }
+      const m = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, k = Math.min(s * 0.26, n / 2, m / 2), e = (t, z) => [b[0] + (t[0] - b[0]) / z * k, b[1] + (t[1] - b[1]) / z * k].map((v) => v.toFixed(1)); d += `L${e(a, n)}Q${b.map((v) => v.toFixed(1))} ${e(c, m)}`;
+    }
+    const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('class', 'sc-line'); v.style.setProperty('--n', Math.ceil(len) + 2);
+    v.innerHTML = `<path d="${d}" class="o"/><path d="${d}"/>`; bd.appendChild(v); later(() => v.remove(), 620);
+  }
+  /** 이어진 타일: 살짝 떠올랐다가 반짝이며 옅어짐 */
+  function vanish(t) {
+    t.classList.remove('sel', 'in', 'open', 'no'); t.style.animationDelay = ''; t.classList.add('out'); t.style.zIndex = 45;
+    const p = document.createElement('span'); p.className = 'sc-dust'; p.innerHTML = [0, 1, 2, 3, 4, 5].map((k) => { const a = k * Math.PI / 3 + 0.4; return `<i style="--x:${(Math.cos(a) * 0.62).toFixed(2)};--y:${(Math.sin(a) * 0.62).toFixed(2)}"></i>`; }).join(''); t.appendChild(p); later(() => t.remove(), 640);
   }
   const top = (i) => tiles[i][tiles[i].length - 1], kind = (i) => sv.g[i][sv.g[i].length - 1];
   function mark(i, on) { top(i) && top(i).classList.toggle('sel', on); }
@@ -131,11 +150,11 @@ export default function create(stage, ctx) {
     if (sel === i) { mark(i, false); sel = -1; ctx.sfx.tap(); return; }
     if (sel < 0 || kind(sel) !== kind(i)) { if (sel >= 0) mark(sel, false); sel = i; mark(i, true); ctx.sfx.tap(); return; }
     if (sv.g[sel].length !== sv.g[i].length) { mark(sel, false); sel = i; mark(i, true); ctx.sfx.bad(); say('같은 층끼리만 이을 수 있어요!', 900); return; }
-    const p = link(tops(sv.g), C, R, sel, i);
+    const p = link(highs(sv.g), C, R, sel, i);
     if (!p) { // 같은 그림이지만 길이 막힘
-      const a = top(sel), b = top(i); mark(sel, false); sel = -1; for (const t of [a, b]) { t.classList.remove('no'); void t.offsetWidth; t.classList.add('no'); } ctx.sfx.bad(); say('길이 막혔어요!', 700); return;
+      const a = top(sel), b = top(i), far = reach(highs(sv.g), C, R, sel, i); mark(sel, false); sel = -1; for (const t of [a, b]) { t.classList.remove('no'); void t.offsetWidth; t.classList.add('no'); } ctx.sfx.bad(); say(far ? '길은 2번까지만 꺾을 수 있어요!' : '길이 막혔어요!', 900); return;
     }
-    line(p, sv.g[i].length - 1); for (const k of [sel, i]) { const t = tiles[k].pop(); sv.g[k].pop(); if (top(k)) { cover(tiles[k]); top(k).classList.remove('in'); top(k).classList.add('open'); } t.classList.remove('sel', 'in'); t.classList.add('out'); later(() => t.remove(), 300); }
+    line(p, sv.g[i].length - 1); for (const k of [sel, i]) { const t = tiles[k].pop(); sv.g[k].pop(); if (top(k)) { cover(tiles[k]); top(k).classList.remove('in'); top(k).classList.add('open'); } vanish(t); }
     sel = -1; ctx.sfx.pop(); check();
   }
   function check() {
@@ -144,7 +163,7 @@ export default function create(stage, ctx) {
       if (sv.round >= N) { ctx.setProgress(`🀄 ${N} / ${N}`); $('.sc-left').textContent = ''; active = false; ctx.finish(result()); return; }
       head(); say(`${sv.round}라운드 성공! 🎉`, NEXT); later(() => { busy = false; show(true); }, NEXT); return;
     }
-    if (!anyMove(tops(sv.g), C, R)) {
+    if (!anyMove(sv.g, C, R)) {
       sv.mixes++; sv.g = remix(rng((ctx.seed ^ Math.imul(sv.mixes * 31 + sv.round, 0x85EBCA6B)) >>> 0), sv.round, sv.g);
       busy = true; say('이을 짝이 없어서 섞었어요! 🔀', MIX + 300); later(() => { busy = false; show(true); }, MIX);
     }
@@ -153,7 +172,7 @@ export default function create(stage, ctx) {
   bd.addEventListener('pointerdown', (e) => { const t = e.target.closest('.sc-tile'); if (t && !(e.button > 0)) { e.preventDefault(); pick(Number(t.dataset.i)); } });
   bd.addEventListener('click', (e) => { const t = e.target.closest('.sc-tile'); if (t && e.detail === 0) pick(Number(t.dataset.i)); }); // 키보드(Tab·Enter)
   const ro = new ResizeObserver(layout); ro.observe(area); head();
-  window.__sac = { sv, pick, move: () => anyMove(tops(sv.g), C, R), get ready() { return active && !busy; }, get size() { return [s]; } };
+  window.__sac = { sv, pick, get h() { return highs(sv.g); }, move: () => anyMove(sv.g, C, R), get ready() { return active && !busy; }, get size() { return [s]; } };
   return {
     start() { active = true; if (sv.round >= N) { ctx.finish(result()); return; } show(true); if (left()) check(); },
     snapshot: result,
