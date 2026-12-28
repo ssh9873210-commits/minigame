@@ -5,7 +5,7 @@
 import { rng } from '../rng.js';
 import { pixelRatio, watchSize } from '../perf.js';
 
-export const SWITCH = 40000, STUN = 400, MAX = 3000; // 틀리면 0.4초 쉼 (마구 누르기 방지)
+export const SWITCH = 40000, MAX = 3000;
 /** 줄 순서: [편(0 왼쪽·1 오른쪽), 그 편의 몇 번째 동물(0·1)] — 같은 편은 4번까지만 이어짐 */
 export function makeLine(seed, n = MAX) {
   const r = rng(seed), out = []; let run = 0, prev = -1;
@@ -32,15 +32,14 @@ export default function create(stage, ctx) {
   stage.classList.add('g-side'); stage.innerHTML = '<canvas class="game"></canvas>';
   const cv = stage.firstChild, g = cv.getContext('2d');
   let active = false, dead = false, raf = 0, last = 0, W = 1, H = 1, U = 1, VH = 900, dx = 260, back = null, dirty = true, seen = 0;
-  let slide = 0, stun = 0, join = sv.sw != null ? 1 : 0, tip = 0, outs = [], pops = [], hit = [0, 0, 0, 0], push = [0, 0];
+  let slide = 0, shake = 0, join = sv.sw != null ? 1 : 0, tip = 0, outs = [], pops = [], hit = [0, 0, 0, 0], push = [0, 0];
   const info = () => ctx.setProgress(`⭐ ${sv.score}점`);
 
   function send(d) {
     if (!active) return; push[d] = 1; dirty = true;
-    if (stun > 0) return;
     const i = sv.i, ok = side(i) === d, c = who(i); sv.i++; sv.score += ok ? 1 : -1; sv.at = Math.round(ctx.elapsed());
     outs.push({ c, d, ok, t: 0, y: sv.p.indexOf(c) >= 2 ? 1 : 0 }); slide = 1;
-    pops = pops.filter((p) => p.d !== d); pops.push({ d, ok, t: 0 }); if (ok) { hit[sv.p.indexOf(c)] = 1; ctx.sfx.tap(); } else { stun = STUN / 1000; ctx.sfx.bad(); }
+    pops = pops.filter((p) => p.d !== d); pops.push({ d, ok, t: 0 }); if (ok) { hit[sv.p.indexOf(c)] = 1; ctx.sfx.tap(); } else { shake = 0.25; ctx.sfx.bad(); }
     info(); save();
   }
   stage.addEventListener('pointerdown', (e) => { e.preventDefault(); if (e.button > 0) return; const b = cv.getBoundingClientRect(); send(e.clientX - b.left < b.width / 2 ? 0 : 1); });
@@ -101,7 +100,7 @@ export default function create(stage, ctx) {
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(back, 0, 0); g.restore();
     const M = MOUTH(), L = FRONT() - M, k = K();
     // 줄: 뒤에서부터
-    const jig = stun > 0 ? Math.sin(stun * 70) * 7 : 0;
+    const jig = shake > 0 ? Math.sin(shake * 70) * 7 : 0; // 틀리면 살짝 흔들림 (누르는 데는 지장 없음)
     for (let d = SHOW; d >= 0; d--) {
       const at = d + slide, a = Math.floor(at), t = at - a; if (a >= SHOW) continue;
       const foot = M + L * mix(FOOT, a, t), h = mix(TALL, a, t) * k, c = who(sv.i + d), front = d === 0 && slide < 0.5;
@@ -124,14 +123,14 @@ export default function create(stage, ctx) {
     if (dead) return; raf = requestAnimationFrame(loop); const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
     if (active && sv.sw == null && ctx.elapsed() >= SWITCH) { sv.sw = sv.i + 2; tip = 2.2; ctx.sfx.good(); save(); } // 바로 앞 2마리는 그대로 두고 그 뒤부터 섞임
     const n = pics.filter((im) => im.complete).length; if (n !== seen) { seen = n; dirty = true; }
-    const move = slide > 0 || stun > 0 || tip > 0 || outs.length || pops.length || (sv.sw != null && join < 1) || hit.some((v) => v > 0) || push.some((v) => v > 0);
+    const move = slide > 0 || shake > 0 || tip > 0 || outs.length || pops.length || (sv.sw != null && join < 1) || hit.some((v) => v > 0) || push.some((v) => v > 0);
     if (!move && !dirty) return; // 움직이는 것이 없으면 다시 그리지 않음
-    slide = Math.max(0, slide - dt / 0.12); stun = Math.max(0, stun - dt); tip = Math.max(0, tip - dt); if (sv.sw != null) join = Math.min(1, join + dt / 0.45);
+    slide = Math.max(0, slide - dt / 0.12); shake = Math.max(0, shake - dt); tip = Math.max(0, tip - dt); if (sv.sw != null) join = Math.min(1, join + dt / 0.45);
     hit = hit.map((v) => Math.max(0, v - dt * 5)); push = push.map((v) => Math.max(0, v - dt * 8)); for (const o of outs) o.t += dt; outs = outs.filter((o) => o.t < 0.26); for (const p of pops) p.t += dt; pops = pops.filter((p) => p.t < 0.6);
     dirty = false; if (W > 1) draw();
   }
   const ro = watchSize(stage, layout); info(); layout(); raf = requestAnimationFrame(loop);
-  window.__side = { sv, side, who, send, get stun() { return stun; }, front: () => side(sv.i) };
+  window.__side = { sv, side, who, send, front: () => side(sv.i) };
   return {
     start() { active = true; save(); },
     snapshot: () => ({ score: sv.score, cleared: false, at: sv.at }),
