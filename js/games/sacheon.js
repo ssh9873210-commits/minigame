@@ -1,16 +1,16 @@
 // 🀄 사천성: 같은 그림 2개를 꺾이는 곳 2번 안의 길로 이으면 사라짐. 3라운드를 먼저 끝내는 순서로 순위
-// - 판마다 모양과 층이 다름: 1층 하트 → 2층 트리 → 3층 눈꽃. 위 타일을 없애야 아래 타일이 나타나고, 길은 자기 층보다 낮은 곳으로 지나감 (2층 길은 1층 타일 위로)
+// - 판마다 모양과 층이 다름: 2층 하트 → 3층 트리 → 3층 보석 산. 위 타일을 없애야 아래 타일이 나타나고, 길은 자기 층보다 낮은 곳으로 지나감 (2층 길은 1층 타일 위로)
 // - 같은 그림이라도 같은 층에 있는 타일끼리만 이을 수 있음
 // - 판은 끝까지 풀 수 있게 만듦. 하다가 이을 짝이 없어지면 남은 타일을 저절로 섞음
 // - 판은 모두 같고, 그림 종류와 좌우는 학생마다 다름 (옆 화면을 보고 따라 할 수 없게)
 import { rng, shuffle } from '../rng.js';
 
 // 숫자 = 쌓인 층수, 점 = 빈 곳. 층마다 타일 수는 짝수. KINDS: 라운드마다 그림 종류 수 (한 그림이 4장 또는 2장)
-export const KINDS = [7, 10, 14];
+export const KINDS = [10, 14, 18];
 export const MAPS = [
-  ['.11..11.', '11111111', '.111111.', '..1111..', '...11...'], // 하트 24장
-  ['...11...', '..1221..', '.112211.', '11222211', '...22...'], // 트리 32장
-  ['.1221.', '123321', '123321', '.1331.', '..11..'], // 보석 산 40장
+  ['.11..11.', '12222221', '.112211.', '..1111..', '...11...'], // 하트 32장
+  ['...22...', '..2332..', '.123321.', '12233221', '...33...'], // 트리 48장
+  ['..2332..', '.123321.', '12333321', '.223322.', '..2332..'], // 보석 산 64장
 ].map((m) => ({ C: m[0].length, R: m.length, h: [...m.join('')].map((c) => +c || 0) }));
 export const NEXT = 900, MIX = 1000; // 라운드 사이 · 섞을 때 쉬는 시간(ms)
 
@@ -88,7 +88,7 @@ export const PICS = [
 ];
 
 export default function create(stage, ctx) {
-  const KEY = ctx.storeKey ? ctx.storeKey + '_sac4' : null, N = MAPS.length;
+  const KEY = ctx.storeKey ? ctx.storeKey + '_sac5' : null, N = MAPS.length;
   let sv = null; try { sv = JSON.parse((KEY && localStorage.getItem(KEY)) || 'null'); } catch {}
   if (!sv) sv = { round: 0, g: null, mixes: 0, me: Math.floor(Math.random() * 1e9) };
   const save = () => { try { KEY && localStorage.setItem(KEY, JSON.stringify(sv)); } catch {} };
